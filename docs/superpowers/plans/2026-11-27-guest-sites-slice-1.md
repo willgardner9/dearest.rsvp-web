@@ -58,7 +58,7 @@ A trial used the installed Vite+ and React in a scratch folder. It did not insta
 2. **The API restarts while guests open the site.** Guests see the last copy. With no copy, they see a clear "try again" page, not a stack trace. Test: Task 3.
 3. **`sites` deploys while a browser holds an old page.** The browser gets the new HTML, not a `304` that points to a deleted CSS file. Test: Task 4.
 4. **A `main` run fails or is cancelled, and the next push changes only documents.** CI still builds the image that did not deploy. Test: Task 5.
-5. **The route takes marketing site paths.** `dearest.rsvp/tos` must not go to `sites`. Check: "Rollout", step 6.
+5. **The route takes marketing site paths.** `dearest.rsvp/tos` must not go to `sites`. Check: "Rollout", step 7.
 
 ---
 
@@ -96,14 +96,14 @@ CREATE TABLE sites (
 );
 ```
 
-`default_document()` returns this shape. The two page IDs are new UUID v7 strings at each call.
+`default_document()` returns this shape. The two page IDs are new UUID v7 strings at each call. The gate slug starts with `_`, so it cannot collide with a page slug of a couple, which cannot start with `_`.
 
 ```json
 {
   "schemaVersion": 1,
   "theme": { "preset": "classic", "overrides": {} },
   "pages": [
-    { "id": "<uuid>", "kind": "gate", "slug": "gate", "title": "Welcome", "blocks": [] },
+    { "id": "<uuid>", "kind": "gate", "slug": "_gate", "title": "Welcome", "blocks": [] },
     { "id": "<uuid>", "kind": "page", "slug": "", "title": "Home", "blocks": [] }
   ]
 }
@@ -116,7 +116,7 @@ Add unit tests in `src/sites.rs`:
 - `normalize_slug_trims_and_lowercases`: `" Alex-And-Sam "` gives `"alex-and-sam"`.
 - `normalize_slug_accepts_limits`: `"abc"`, `"a".repeat(63)`, `"2027-wedding"`.
 - `normalize_slug_rejects_bad_input`: `""`, `"ab"`, `"a".repeat(64)`, `"-abc"`, `"abc-"`, `"a--b"`, `"a_b"`, `"a b"`, `"alex&sam"`, `"zoë-sam"`, `"_assets"`, `"a/b"`. Each gives `AppError::InvalidInput`.
-- `default_document_has_one_gate_and_one_home_page`: `schemaVersion == 1`, the kinds are `["gate", "page"]`, the home slug is `""`, and the two IDs are different.
+- `default_document_has_one_gate_and_one_home_page`: `schemaVersion == 1`, the kinds are `["gate", "page"]`, the gate slug is `"_gate"`, the home slug is `""`, and the two IDs are different.
 
 Add integration tests in `tests/sites.rs`:
 
@@ -218,7 +218,7 @@ In `src/main.rs`, bind both listeners before the server starts, so a used port s
 - [ ] **Step 4: Update the local setup and the README**
 
 - `docker-compose.yml`: add `INTERNAL_BIND_ADDR: 0.0.0.0:3001` and the port `"127.0.0.1:${INTERNAL_PORT:-3001}:3001"`.
-- `.env.example`: add `INTERNAL_BIND_ADDR=0.0.0.0:3001`.
+- `.env.example`: add `INTERNAL_BIND_ADDR=127.0.0.1:3001`. An API that runs on the host then keeps the internal port local.
 - `README.md`: add `INTERNAL_BIND_ADDR` and `INTERNAL_PORT` to the table. Change the `API_PORT=3001` example to `API_PORT=3002`, because the internal port uses 3001. Say that the internal port must not have a domain or a published port in production, because its response holds the password and the gated pages.
 
 - [ ] **Step 5: Run the tests and a real request**
@@ -684,15 +684,51 @@ The owner does these steps, because they change production.
 
 1. In Dokploy, make sure that the API app has no domain and no published port for `3001`.
 2. Merge the API pull request. After the deploy, run `curl -i https://api.dearest.rsvp/internal/sites/none`. Expected: `404` with an empty body.
-3. Make sure that the DNS of `dearest.rsvp` points to the VPS.
-4. In Dokploy, make an application for `sites`:
+3. Check what `dearest.rsvp` serves today, because a DNS change moves it. Run `dig +short dearest.rsvp` and `curl -sI https://dearest.rsvp/`. If a different server serves a page that you must keep, move that page first.
+4. Make sure that the DNS of `dearest.rsvp` points to the VPS.
+5. In Dokploy, make an application for `sites`. Do not deploy it yet: the image exists only after the web merge. The merge builds the image and calls the webhook.
    - Image: `ghcr.io/<owner>/dearest.rsvp-web/sites:latest`, with the same registry access as the web app.
    - Environment: `API_INTERNAL_URL=http://<API app name in Dokploy>:3001`.
    - Domain: host `dearest.rsvp`, path `/to/`, container port `3000`, HTTPS on, "strip path" off.
-5. Add the deploy webhook of that application as the GitHub secret `DOKPLOY_SITES_WEBHOOK_URL`. Do this before the merge. Then merge the web pull request.
-6. Do these checks:
+   - Update order: "start-first". The new container then becomes healthy before the old container stops.
+6. Add the deploy webhook of that application as the GitHub secret `DOKPLOY_SITES_WEBHOOK_URL`. Do this before the merge. Then merge the web pull request.
+7. Do these checks:
    - Set a slug in `app.dearest.rsvp`. Open `https://dearest.rsvp/to/<slug>` on a phone. It shows the names.
    - `curl -i https://dearest.rsvp/to/_health` gives `200 ok`.
+   - `curl -i https://dearest.rsvp/to` (no final slash) gives a sensible page from the marketing router.
    - `curl -i https://dearest.rsvp/tos` does not come from `sites` (no "Page not found. Check the address in your invitation.").
    - `curl --max-time 5 http://<VPS IP>:3001/internal/sites/<slug>` does not connect.
    - A Lighthouse mobile run shows an LCP of 2.0 s or less, a CLS of 0.05 or less, and 0 KB of JavaScript.
+
+### Roll back the API
+
+The database keeps the name of each applied migration. After the API deploys, `m20261127_000001_create_sites_table` is applied. The previous API image does not have that migration file. If you deploy it again, it stops at the start (`Migrator::up`) with the error `Migration file of version 'm20261127_000001_create_sites_table' is missing`. The whole API is then down.
+
+Prefer to roll forward: correct the fault, and deploy a new image.
+
+Warning: `down` removes the `sites` table. All slugs and site documents are lost, and the links that guests have stop. `sites` can show its last copy of a page for 1 hour at most.
+
+To go back to the previous API image:
+
+1. Keep the new image. The old image cannot run `down`, because it does not have the migration file.
+2. Run this command in the container of the new image, which has `DATABASE_URL`:
+
+   ```bash
+   migration down -n 1
+   ```
+
+3. If the new container cannot start, run the command in a temporary container of the new image:
+
+   ```bash
+   docker run --rm --network <database network> -e DATABASE_URL='<connection string>' \
+     ghcr.io/<owner>/dearest.rsvp-api:<new commit SHA> migration down -n 1
+   ```
+
+   The container must reach the database. In a default Dokploy setup, the network is `dokploy-network`. Check the name on the server.
+
+4. Deploy the old image immediately: in Dokploy, set the image tag to the old commit SHA. Do not restart the new API before this step, because it applies the migration again when it starts.
+5. Revert the change on API `main`. If you do not, the next deploy applies the migration again.
+
+`-n 1` removes only the last applied migration. If a later release adds more migrations, count them and change the number.
+
+Do not only delete the row in `seaql_migrations`. The table stays, so the next deploy of the new code fails when it tries to create the table (`relation "sites" already exists`).
