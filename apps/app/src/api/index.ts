@@ -4,6 +4,7 @@ export * from "./clientConfig";
 export * from "./errors";
 export * from "./health";
 export * from "./invites";
+export * from "./sites";
 export * from "./tenants";
 export type {
   ErrorCode,
@@ -13,5 +14,7 @@ export type {
   Me,
   Member,
   MembershipSummary,
+  Site,
+  SiteState,
   Tenant,
 } from "./generated";
