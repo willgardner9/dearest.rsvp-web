@@ -99,7 +99,7 @@ jobs:
         run: |
           base=$(gh run list --workflow ci.yml --branch main --event push --status success \
             --limit 1 --json headSha --jq '.[0].headSha // empty') || base=""
-          if [ -n "$base" ] && files=$(git diff --no-renames --name-only "$base" "$GITHUB_SHA"); then
+          if [ -n "$base" ] && files=$(git -c core.quotePath=false diff --no-renames --name-only "$base" "$GITHUB_SHA"); then
             printf '%s\n' "$files" | sh .github/scripts/changed-images.sh >> "$GITHUB_OUTPUT"
           else
             printf '%s\n' web=true sites=true >> "$GITHUB_OUTPUT"
