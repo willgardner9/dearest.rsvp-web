@@ -11,5 +11,5 @@ export function WeddingHomePage() {
   const { isPending } = useTenant(tenantId);
 
   if (isPending) return <Loader />;
-  return <WeddingGuide />;
+  return <WeddingGuide tenantId={tenantId} />;
 }
