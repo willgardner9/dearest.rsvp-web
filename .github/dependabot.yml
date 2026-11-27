@@ -22,3 +22,8 @@ updates:
     directory: /apps/app
     schedule:
       interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/sites
+    schedule:
+      interval: weekly
