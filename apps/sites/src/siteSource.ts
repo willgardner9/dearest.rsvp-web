@@ -9,7 +9,7 @@ export const STALE_MS = 3_600_000;
 export const RETRY_MS = 5_000;
 // Stop a fetch after this time.
 export const TIMEOUT_MS = 2_000;
-// Above this number of entries, remove the oldest entry.
+// Above this number of entries, remove the oldest `missing` entry, or else the oldest entry.
 export const MAX_ENTRIES = 1_000;
 
 export type PublishedSite = {
@@ -62,6 +62,8 @@ export function createSiteSource(options: {
     now = Date.now,
     log = (message: string) => console.error(message),
   } = options;
+  // A final `/` gives a `//internal` path, and the API does not know that path.
+  const baseUrl = apiUrl.replace(/\/+$/, "");
   // A `Map` keeps the insert order, so the first key is the oldest entry.
   const entries = new Map<string, Entry>();
   // The fetches that did not end.
@@ -71,7 +73,7 @@ export function createSiteSource(options: {
   async function fetchSite(slug: string): Promise<KeptResult | null> {
     let reason: string;
     try {
-      const response = await request(`${apiUrl}/internal/sites/${encodeURIComponent(slug)}`, {
+      const response = await request(`${baseUrl}/internal/sites/${encodeURIComponent(slug)}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.status === 200) {
@@ -97,9 +99,20 @@ export function createSiteSource(options: {
     // Delete first, so that this entry becomes the newest one.
     entries.delete(slug);
     entries.set(slug, { result, fetchedAt: time, retryAt: time });
-    if (entries.size > MAX_ENTRIES) {
-      entries.delete(entries.keys().next().value!);
+    if (entries.size > MAX_ENTRIES) removeOne(slug);
+  }
+
+  // Remove a `missing` entry first. Thus unknown slugs do not remove the copies that the
+  // source needs when the API fails. The newest entry stays.
+  function removeOne(newest: string) {
+    for (const [slug, entry] of entries) {
+      if (slug !== newest && entry.result.kind === "missing") {
+        entries.delete(slug);
+        return;
+      }
     }
+    // All other entries are `found`. Remove the oldest one.
+    entries.delete(entries.keys().next().value!);
   }
 
   // A copy that the source can return when a fetch fails.
