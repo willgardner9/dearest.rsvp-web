@@ -1,0 +1,16 @@
+/* The content is in the centre of the screen. */
+body {
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1.5rem;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+/* A long name breaks, so it fits a phone. */
+h1 {
+  overflow-wrap: anywhere;
+}
