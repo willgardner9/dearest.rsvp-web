@@ -15,11 +15,11 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { GlobeIcon, HouseIcon, UsersIcon } from "@phosphor-icons/react";
 import { Link, getRouteApi, Outlet, useNavigate } from "@tanstack/react-router";
-import { useLogout, useMe } from "../api";
-import { GUIDE_GROUPS } from "../onboarding/guideContent";
+import { useLogout, useMe, useSite } from "../api";
+import { GUIDE_GROUPS, isStepReady } from "../onboarding/guideContent";
 import { STEP_ICONS } from "../onboarding/stepIcons";
 import { showSwitcher } from "../routing";
-import { weddingSlug } from "../slug";
+import { headerSlug } from "../slug";
 import { NavItemLink } from "./NavItemLink";
 import classes from "./WeddingLayout.module.css";
 
@@ -32,7 +32,8 @@ export function WeddingLayout() {
   const logout = useLogout();
   const [opened, { toggle, close }] = useDisclosure();
   const current = me?.memberships.find((m) => m.tenant_id === tenantId);
-  const slug = current ? weddingSlug(current.tenant_name) : "";
+  const { data: site } = useSite(tenantId);
+  const slug = current ? headerSlug(site, current.tenant_name) : "";
 
   return (
     <AppShell
@@ -98,6 +99,21 @@ export function WeddingLayout() {
               </Text>
               {group.steps.map((step) => {
                 const StepIcon = STEP_ICONS[step.id];
+                // The Website page is the only page of a ready step.
+                if (isStepReady(step.id)) {
+                  return (
+                    <NavItemLink
+                      key={step.id}
+                      to="/w/$tenantId/website"
+                      params={{ tenantId }}
+                      label={step.navLabel}
+                      leftSection={<StepIcon size={18} />}
+                      classNames={{ root: classes.navItem, section: classes.navIcon }}
+                      activeProps={{ active: true }}
+                      onClick={close}
+                    />
+                  );
+                }
                 // Not a link until the feature ships. A div is not focusable, so a keyboard user skips it.
                 return (
                   <NavLink

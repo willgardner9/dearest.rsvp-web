@@ -92,6 +92,11 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
   },
 ];
 
+// A ready step has a page in the app. The guide and the navigation link to it.
+export function isStepReady(id: GuideStepId): boolean {
+  return id === "website";
+}
+
 export function guideStep(id: GuideStepId): GuideStep {
   for (const group of GUIDE_GROUPS) {
     const step = group.steps.find((s) => s.id === id);

@@ -19,6 +19,7 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SignupPage } from "./pages/SignupPage";
 import { VerifyEmailConfirmPage } from "./pages/VerifyEmailConfirmPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
+import { WebsitePage } from "./pages/WebsitePage";
 import { WeddingHomePage } from "./pages/WeddingHomePage";
 import { WeddingLayout } from "./components/WeddingLayout";
 import { queryClient } from "./queryClient";
@@ -185,6 +186,12 @@ const weddingHomeRoute = createRoute({
   component: WeddingHomePage,
 });
 
+const websiteRoute = createRoute({
+  getParentRoute: () => weddingRoute,
+  path: "/website",
+  component: WebsitePage,
+});
+
 const membersRoute = createRoute({
   getParentRoute: () => weddingRoute,
   path: "/members",
@@ -202,7 +209,7 @@ const routeTree = rootRoute.addChildren([
   inviteRoute,
   onboardingRoute,
   newWeddingRoute,
-  weddingRoute.addChildren([weddingHomeRoute, membersRoute]),
+  weddingRoute.addChildren([weddingHomeRoute, websiteRoute, membersRoute]),
 ]);
 
 export const router = createRouter({ routeTree, context: { queryClient } });
