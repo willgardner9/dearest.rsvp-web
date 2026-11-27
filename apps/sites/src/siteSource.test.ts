@@ -30,12 +30,12 @@ const respond = (text: string, status = 200) => {
 };
 
 // Make a source with a fake `fetch` and a fake clock. A test moves the clock with `clock.time`.
-function setup(answer: () => Promise<Response> = ok) {
+function setup(answer: () => Promise<Response> = ok, apiUrl = "http://api:3001") {
   const clock = { time: 0 };
   const fetch = vi.fn<typeof globalThis.fetch>(answer);
   const log = vi.fn<(message: string) => void>();
   const getSite = createSiteSource({
-    apiUrl: "http://api:3001",
+    apiUrl,
     fetch,
     now: () => clock.time,
     log,
@@ -54,6 +54,17 @@ describe("createSiteSource", () => {
     await expect(getSite("alex-and-sam")).resolves.toEqual(found);
     expect(fetch.mock.calls[0][0]).toBe("http://api:3001/internal/sites/alex-and-sam");
   });
+
+  it.each(["http://api:3001/", "http://api:3001//"])(
+    "removes_each_final_slash_from_the_api_url: %s",
+    async (apiUrl) => {
+      const { fetch, getSite } = setup(ok, apiUrl);
+
+      await getSite("alex-and-sam");
+
+      expect(fetch.mock.calls[0][0]).toBe("http://api:3001/internal/sites/alex-and-sam");
+    },
+  );
 
   it("keeps_a_result_for_30_seconds", async () => {
     const { clock, fetch, getSite } = setup();
@@ -174,6 +185,53 @@ describe("createSiteSource", () => {
     await getSite("site-1000");
     expect(fetch).toHaveBeenCalledTimes(1_001);
 
+    await getSite("site-0");
+    expect(fetch).toHaveBeenCalledTimes(1_002);
+  });
+
+  it("keeps_a_found_copy_when_many_unknown_slugs_arrive", async () => {
+    const { clock, fetch, getSite } = setup();
+    await getSite("alex-and-sam");
+    fetch.mockImplementation(notFound);
+    for (let index = 0; index < 1_001; index += 1) {
+      await getSite(`unknown-${index}`);
+    }
+
+    fetch.mockImplementation(down);
+    clock.time = 30_000;
+
+    await expect(getSite("alex-and-sam")).resolves.toEqual(found);
+    expect(fetch).toHaveBeenCalledTimes(1_003);
+  });
+
+  it("removes_the_oldest_missing_entry_first", async () => {
+    const { fetch, getSite } = setup();
+    await getSite("alex-and-sam");
+    fetch.mockImplementation(notFound);
+    for (let index = 0; index < 1_001; index += 1) {
+      await getSite(`unknown-${index}`);
+    }
+
+    // The limit removed `unknown-0` and `unknown-1`.
+    await getSite("unknown-2");
+    expect(fetch).toHaveBeenCalledTimes(1_002);
+    await getSite("unknown-1");
+    expect(fetch).toHaveBeenCalledTimes(1_003);
+  });
+
+  it("keeps_the_newest_entry_when_all_other_entries_are_found", async () => {
+    const { fetch, getSite } = setup();
+    for (let index = 0; index < 1_000; index += 1) {
+      await getSite(`site-${index}`);
+    }
+    fetch.mockImplementation(notFound);
+    await getSite("none-here");
+
+    await expect(getSite("none-here")).resolves.toEqual({ kind: "missing" });
+    await getSite("site-1");
+    expect(fetch).toHaveBeenCalledTimes(1_001);
+
+    // The limit removed the oldest `found` entry.
     await getSite("site-0");
     expect(fetch).toHaveBeenCalledTimes(1_002);
   });
