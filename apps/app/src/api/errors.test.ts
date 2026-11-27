@@ -17,6 +17,11 @@ describe("errors", () => {
     expect(errorMessage(new Error("network"))).toBe("Something went wrong. Try again.");
   });
 
+  it("maps_slug_taken", () => {
+    const error = new ApiError(409, { error: "slug_taken" });
+    expect(errorMessage(error)).toBe("Another wedding uses this address. Choose a different one.");
+  });
+
   it("errorCode_reads_body", () => {
     expect(errorCode(new ApiError(409, { error: "email_taken" }))).toBe("email_taken");
     expect(errorCode(new ApiError(500, "oops"))).toBeNull();
