@@ -42,16 +42,16 @@ __metadata:
   resolution: "@dearest/app@workspace:apps/app"
   dependencies:
     "@hey-api/openapi-ts": "npm:0.99.0"
-    "@mantine/core": "npm:9.9.0"
-    "@mantine/form": "npm:9.9.0"
-    "@mantine/hooks": "npm:9.9.0"
+    "@mantine/core": "npm:9.9.1"
+    "@mantine/form": "npm:9.9.1"
+    "@mantine/hooks": "npm:9.9.1"
     "@phosphor-icons/react": "npm:^2.1.10"
     "@tanstack/react-query": "npm:^5.108.7"
     "@tanstack/react-router": "npm:^1.171.0"
-    "@types/react": "npm:^19.3.3"
+    "@types/react": "npm:^19.3.4"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-preset-mantine: "npm:1.18.0"
     postcss-simple-vars: "npm:^7.0.1"
     react: "npm:^19.3.1"
@@ -243,9 +243,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mantine/core@npm:9.9.0":
-  version: 9.9.0
-  resolution: "@mantine/core@npm:9.9.0"
+"@mantine/core@npm:9.9.1":
+  version: 9.9.1
+  resolution: "@mantine/core@npm:9.9.1"
   dependencies:
     "@floating-ui/react": "npm:^0.27.20"
     clsx: "npm:^2.1.1"
@@ -253,32 +253,33 @@ __metadata:
     react-remove-scroll: "npm:^2.7.2"
     type-fest: "npm:^5.10.0"
   peerDependencies:
-    "@mantine/hooks": 9.9.0
+    "@mantine/hooks": 9.9.1
     react: ^19.2.0
     react-dom: ^19.2.0
-  checksum: 10c0/cdba3fb23578a1524eb13aeb3c494e89b360265a9b40c05e8c34a5b429b4a8737a6a88c62c76448ae9137bee869896f0ab1a4dfe5e2aac700653637389a0df48
+  checksum: 10c0/4dca3a1f16e02f1d30b671c031e382e871ad12b1b50fdea11fece817939e9123151e8194783cb2786cdd671f5f2169e53570a91c6f54c028cc35138fea772281
   languageName: node
   linkType: hard
 
-"@mantine/form@npm:9.9.0":
-  version: 9.9.0
-  resolution: "@mantine/form@npm:9.9.0"
+"@mantine/form@npm:9.9.1":
+  version: 9.9.1
+  resolution: "@mantine/form@npm:9.9.1"
   dependencies:
     "@standard-schema/spec": "npm:^1.1.0"
     fast-deep-equal: "npm:^3.1.3"
     klona: "npm:^2.0.6"
   peerDependencies:
     react: ^19.2.0
-  checksum: 10c0/5acd81684a907aee2b2a70e128769c26ae437364a983eaaabca4a28530a6fe396f390d23db2845cfdc0715390fc42bf8285117eeff8810529989cc2400141a52
+  checksum: 10c0/10678148bae9a795460dcd0b8565b9439f6471981e9ad5de14c0d08a14a2c2839d7e97cdc2f014d8c9c1cdc0529bac29caf38472772aa3cd09029dd5740a2abf
   languageName: node
   linkType: hard
 
-"@mantine/hooks@npm:9.9.0":
-  version: 9.9.0
-  resolution: "@mantine/hooks@npm:9.9.0"
+"@mantine/hooks@npm:9.9.1":
+  version: 9.9.1
+  resolution: "@mantine/hooks@npm:9.9.1"
   peerDependencies:
     react: ^19.2.0
-  checksum: 10c0/f743d0a2aceac18721265784ec68873e8b2af46e1511f14fc43c7d93f804ddda41dc50353bd20dbda13e0298f13b63681a66f4bba3e3b3687df5eb1d587b39dd
+    react-dom: ^19.2.0
+  checksum: 10c0/cca1bcaa9e0c472e4cbe33630340b06f3bb654d918182821a007cd438f15d3e51362d678380e5499ae4da26bd9f8d5584491a147fbe8406186377bcb12781a96
   languageName: node
   linkType: hard
 
@@ -819,12 +820,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react@npm:^19.3.3":
-  version: 19.3.3
-  resolution: "@types/react@npm:19.3.3"
+"@types/react@npm:^19.3.4":
+  version: 19.3.4
+  resolution: "@types/react@npm:19.3.4"
   dependencies:
     csstype: "npm:^3.2.2"
-  checksum: 10c0/b435951e715578f769df747431bcdd95e07b93238008365622b76d46e3ec76235c869d3007b2ea9063c30f05c35dc3baa2d9833bf09c3faf1e548f0e028f79ec
+  checksum: 10c0/e064123fbae0fc1440a97737f1a54f344aae2d324f53822845c55fb2f11b5adfd55a93125200c70febbd14ee3018baf308c9c417e3a2c7179cfe9aad47a8173c
   languageName: node
   linkType: hard
 
@@ -2800,14 +2801,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:^8.5.34":
-  version: 8.5.34
-  resolution: "postcss@npm:8.5.34"
+"postcss@npm:^8.5.35":
+  version: 8.5.35
+  resolution: "postcss@npm:8.5.35"
   dependencies:
     nanoid: "npm:^3.3.20"
     picocolors: "npm:^1.1.1"
-    source-map-js: "npm:^1.2.4"
-  checksum: 10c0/8345019777ceeda8c4a9b8c3155840b591ebb63e1b659762f9ea88f897b3d29dd1d0915fca9359704a515b6d49c3a0761ec77a13d469090979c3b405699960d0
+    source-map-js: "npm:^1.3.0"
+  checksum: 10c0/18ccb23e09799740b784e8ed2d17c0a925f5f200b333da39527b6d97ffeac062eff782215c4421f38cfa7b9d1bc7fbe3e9a7a4f211429e62dd6b3b245d95f70a
   languageName: node
   linkType: hard
 
@@ -3107,7 +3108,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map-js@npm:^1.2.4":
+"source-map-js@npm:^1.3.0":
   version: 1.3.0
   resolution: "source-map-js@npm:1.3.0"
   checksum: 10c0/c74634dba914a96d6da21a7adb0a9830f5c42d23e9f63ab7d07d13c1668ea152544ae5ea84de0b111e8c7f1830beb6293587c5649c7e896cb06743b23aba4545
