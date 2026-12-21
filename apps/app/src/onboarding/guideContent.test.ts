@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { GUIDE_GROUPS, guideStep } from "./guideContent";
+import { GUIDE_GROUPS, guideStep, isStepReady } from "./guideContent";
 
 const allSteps = GUIDE_GROUPS.flatMap((g) => g.steps);
 
@@ -40,6 +40,13 @@ describe("guideContent", () => {
       save_the_dates: ["guest_list"],
       rsvps: ["events", "guest_list", "website"],
     });
+  });
+
+  it("guide_only_the_website_step_is_ready", () => {
+    expect(isStepReady("website")).toBe(true);
+    for (const step of allSteps) {
+      if (step.id !== "website") expect(isStepReady(step.id)).toBe(false);
+    }
   });
 
   it("guide_step_finds_each_step_by_id", () => {

@@ -1,12 +1,32 @@
-import { Badge, Card, Group, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
+import {
+  Badge,
+  Card,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  type CardProps,
+} from "@mantine/core";
 import { ArrowBendDownRightIcon } from "@phosphor-icons/react";
-import { GUIDE_GROUPS, guideStep } from "../onboarding/guideContent";
+import { createLink } from "@tanstack/react-router";
+import { forwardRef, type AnchorHTMLAttributes } from "react";
+import { GUIDE_GROUPS, guideStep, isStepReady } from "../onboarding/guideContent";
 import type { GuideStep } from "../onboarding/guideContent";
 import { STEP_ICONS } from "../onboarding/stepIcons";
 
-// The guide on the wedding home page. It has no props, so every member sees the same guide.
+const MantineCardLink = forwardRef<
+  HTMLAnchorElement,
+  CardProps & AnchorHTMLAttributes<HTMLAnchorElement>
+>((props, ref) => <Card ref={ref} component="a" {...props} />);
+
+// A Mantine Card with typed router links.
+const CardLink = createLink(MantineCardLink);
+
+// The guide on the wedding home page. Every member sees the same guide.
+// `tenantId` sets only the target of the links.
 // A card is not a link until its feature ships.
-export function WeddingGuide() {
+export function WeddingGuide({ tenantId }: { tenantId: string }) {
   return (
     <Stack gap="xl">
       {GUIDE_GROUPS.map((group) => (
@@ -16,7 +36,7 @@ export function WeddingGuide() {
           </Text>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             {group.steps.map((step) => (
-              <StepCard key={step.id} step={step} />
+              <StepCard key={step.id} step={step} tenantId={tenantId} />
             ))}
           </SimpleGrid>
         </Stack>
@@ -25,17 +45,20 @@ export function WeddingGuide() {
   );
 }
 
-function StepCard({ step }: { step: GuideStep }) {
+function StepCard({ step, tenantId }: { step: GuideStep; tenantId: string }) {
   const StepIcon = STEP_ICONS[step.id];
-  return (
-    <Card withBorder padding="lg" h="100%">
+  const ready = isStepReady(step.id);
+  const content = (
+    <>
       <Group justify="space-between" wrap="nowrap" align="flex-start" mb="md">
         <ThemeIcon variant="light" size={40} radius="md" aria-hidden>
           <StepIcon size={22} />
         </ThemeIcon>
-        <Badge variant="light" color="stone" size="sm" style={{ flexShrink: 0 }}>
-          Coming soon
-        </Badge>
+        {!ready && (
+          <Badge variant="light" color="stone" size="sm" style={{ flexShrink: 0 }}>
+            Coming soon
+          </Badge>
+        )}
       </Group>
       <Text fw={600}>{step.title}</Text>
       <Text size="sm" c="dimmed" mt={4}>
@@ -47,6 +70,28 @@ function StepCard({ step }: { step: GuideStep }) {
           <Text size="xs">Needs: {step.needs.map((id) => guideStep(id).shortName).join(", ")}</Text>
         </Group>
       )}
-    </Card>
+    </>
+  );
+
+  if (!ready) {
+    return (
+      <Card withBorder padding="lg" h="100%">
+        {content}
+      </Card>
+    );
+  }
+  // The Website page is the only page of a ready step.
+  // A Card removes the outline, so the class shows the keyboard focus.
+  return (
+    <CardLink
+      to="/w/$tenantId/website"
+      params={{ tenantId }}
+      className="mantine-focus-auto"
+      withBorder
+      padding="lg"
+      h="100%"
+    >
+      {content}
+    </CardLink>
   );
 }

@@ -9,6 +9,8 @@ The API is in the `dearest.rsvp-api` repository. The deployed API is `https://ap
 The repository uses yarn workspaces. Run all commands from the root.
 
 - `apps/app/`: the builder. This is the app that couples use. Its `Dockerfile`, `nginx.conf` and `openapi-ts.config.ts` are in this folder.
+- `apps/sites/`: the server of the guest sites. It renders the pages that guests see at `/to/<slug>`. Its `Dockerfile` is in this folder.
+  Run `yarn workspace @dearest/sites dev` to build it and start it on port `3100`. It needs the internal port of the API (see "Environment variables").
 - `packages/`: shared packages. The folder is empty now. The Text block slice of the guest sites design adds the first package.
 
 ## Setup
@@ -104,31 +106,35 @@ The hook was tested with `@hey-api/openapi-ts` 0.99.0. Remove the hook and the
 
 ## Environment variables
 
-| Variable               | Used in      | Purpose                                                    |
-| ---------------------- | ------------ | ---------------------------------------------------------- |
-| `VITE_API_BASE_URL`    | Browser code | Base URL for API calls                                     |
-| `DEV_API_PROXY_TARGET` | Dev server   | Where Vite sends `/api` calls. Default is `localhost:3000` |
+| Variable               | Used in        | Purpose                                                                                                                                       |
+| ---------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`    | Browser code   | Base URL for API calls                                                                                                                        |
+| `VITE_SITES_BASE_URL`  | Browser code   | Base URL of the guest sites. The app adds `/` and the slug                                                                                    |
+| `DEV_API_PROXY_TARGET` | Dev server     | Where Vite sends `/api` calls. Default is `localhost:3000`                                                                                    |
+| `API_INTERNAL_URL`     | `sites` server | URL of the internal port of the API. The server does not start without it. The `dev` script uses `http://localhost:3001` if you do not set it |
+| `PORT`                 | `sites` server | Port of the `sites` server. Default is `3000`. The `dev` script always uses `3100`                                                            |
 
-`apps/app/.env.development` and `apps/app/.env.production` have the default values.
+`apps/app/.env.development` and `apps/app/.env.production` have the default values of the builder.
 In development, the browser calls `/api`. Vite removes the `/api` prefix and forwards the call to `DEV_API_PROXY_TARGET`.
 This avoids CORS in development.
 In production, the browser calls `https://api.dearest.rsvp` directly. The API must allow the frontend origin with CORS.
 
 ## Pages
 
-| Path                    | Who                 | Purpose                                                  |
-| ----------------------- | ------------------- | -------------------------------------------------------- |
-| `/login`                | logged out          | Log in with email and password                           |
-| `/signup`               | logged out          | Create an account                                        |
-| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out            |
-| `/verify-email/confirm` | anyone              | Open the link from the verification email                |
-| `/forgot-password`      | logged out          | Request a password reset email                           |
-| `/reset-password`       | anyone              | Set a new password from the reset email link             |
-| `/invite/$token`        | anyone              | Join a wedding from an invite                            |
-| `/onboarding`           | verified, 0 wedding | Create the first wedding                                 |
-| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it. |
-| `/w/$tenantId`          | member              | Wedding home                                             |
-| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form            |
+| Path                    | Who                 | Purpose                                                       |
+| ----------------------- | ------------------- | ------------------------------------------------------------- |
+| `/login`                | logged out          | Log in with email and password                                |
+| `/signup`               | logged out          | Create an account                                             |
+| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                 |
+| `/verify-email/confirm` | anyone              | Open the link from the verification email                     |
+| `/forgot-password`      | logged out          | Request a password reset email                                |
+| `/reset-password`       | anyone              | Set a new password from the reset email link                  |
+| `/invite/$token`        | anyone              | Join a wedding from an invite                                 |
+| `/onboarding`           | verified, 0 wedding | Create the first wedding                                      |
+| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.      |
+| `/w/$tenantId`          | member              | Wedding home                                                  |
+| `/w/$tenantId/website`  | member              | The address of the wedding website, and a link to the website |
+| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                 |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.
 The session is an `HttpOnly` cookie from the API. The web app never reads a token.
@@ -161,3 +167,13 @@ To skip the hook one time, add `--no-verify` to the Git command.
 ## CI
 
 GitHub Actions makes the API client, runs the format check, the typecheck, the unit tests, and the build on each pull request and each push to `main`.
+
+A push to `main` builds and deploys only the images that changed. There are two images: web and `sites`.
+CI compares the new commit with the commit of the last successful run on `main`.
+`.github/scripts/changed-images.sh` has the paths of each image. A change to documents only builds no image.
+If CI cannot find the changes, it builds the two images.
+
+The deploy needs two GitHub secrets:
+
+- `DOKPLOY_WEBHOOK_URL`: the deploy webhook of the web application.
+- `DOKPLOY_SITES_WEBHOOK_URL`: the deploy webhook of the `sites` application.

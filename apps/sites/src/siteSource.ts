@@ -1,0 +1,153 @@
+// Read published sites from the internal port of the API, and keep them in memory.
+// WARNING: A response body can hold the site password. Do not write a body to a log.
+
+// Keep a `found` or `missing` result for this time.
+export const TTL_MS = 30_000;
+// If a fetch fails, return a `found` copy that is younger than this.
+export const STALE_MS = 3_600_000;
+// After a failed fetch with a copy, do not fetch again for this time.
+export const RETRY_MS = 5_000;
+// Stop a fetch after this time.
+export const TIMEOUT_MS = 2_000;
+// Above this number of entries, remove the oldest `missing` entry, or else the oldest entry.
+export const MAX_ENTRIES = 1_000;
+
+export type PublishedSite = {
+  name: string;
+  publishedAt: string;
+  securityLevel: string;
+  password: string | null;
+  document: unknown;
+};
+export type SiteResult =
+  | { kind: "found"; site: PublishedSite }
+  | { kind: "missing" }
+  | { kind: "unavailable" };
+export type SiteSource = (slug: string) => Promise<SiteResult>;
+
+type KeptResult = Exclude<SiteResult, { kind: "unavailable" }>;
+// `fetchedAt` is the time of the last good fetch. `retryAt` is the end of the wait after a failure.
+type Entry = { result: KeptResult; fetchedAt: number; retryAt: number };
+
+// Give null if the body does not have the necessary strings.
+function parseSite(body: unknown): PublishedSite | null {
+  if (typeof body !== "object" || body === null) return null;
+  const fields = body as Record<string, unknown>;
+  const { name, published_at, security_level, password, document } = fields;
+  if (
+    typeof name !== "string" ||
+    typeof published_at !== "string" ||
+    typeof security_level !== "string"
+  ) {
+    return null;
+  }
+  return {
+    name,
+    publishedAt: published_at,
+    securityLevel: security_level,
+    password: typeof password === "string" ? password : null,
+    document,
+  };
+}
+
+export function createSiteSource(options: {
+  apiUrl: string;
+  fetch?: typeof fetch;
+  now?: () => number;
+  log?: (message: string) => void;
+}): SiteSource {
+  const {
+    apiUrl,
+    fetch: request = fetch,
+    now = Date.now,
+    log = (message: string) => console.error(message),
+  } = options;
+  // A final `/` gives a `//internal` path, and the API does not know that path.
+  const baseUrl = apiUrl.replace(/\/+$/, "");
+  // A `Map` keeps the insert order, so the first key is the oldest entry.
+  const entries = new Map<string, Entry>();
+  // The fetches that did not end.
+  const pending = new Map<string, Promise<SiteResult>>();
+
+  // Give the result of the API, or null if the fetch fails.
+  async function fetchSite(slug: string): Promise<KeptResult | null> {
+    let reason: string;
+    try {
+      const response = await request(`${baseUrl}/internal/sites/${encodeURIComponent(slug)}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (response.status === 200) {
+        const site = parseSite(await response.json());
+        if (site) return { kind: "found", site };
+        reason = "bad body";
+      } else {
+        // Release the connection. The source does not read this body.
+        await response.body?.cancel();
+        if (response.status === 404) return { kind: "missing" };
+        reason = `status ${response.status}`;
+      }
+    } catch (error) {
+      // Use only the name. The message of a parse error can hold a part of the body.
+      reason = error instanceof Error ? error.name : "unknown error";
+    }
+    log(`sites: a fetch from the API failed (${reason})`);
+    return null;
+  }
+
+  function keep(slug: string, result: KeptResult) {
+    const time = now();
+    // Delete first, so that this entry becomes the newest one.
+    entries.delete(slug);
+    entries.set(slug, { result, fetchedAt: time, retryAt: time });
+    if (entries.size > MAX_ENTRIES) removeOne(slug);
+  }
+
+  // Remove a `missing` entry first. Thus unknown slugs do not remove the copies that the
+  // source needs when the API fails. The newest entry stays.
+  function removeOne(newest: string) {
+    for (const [slug, entry] of entries) {
+      if (slug !== newest && entry.result.kind === "missing") {
+        entries.delete(slug);
+        return;
+      }
+    }
+    // All other entries are `found`. Remove the oldest one.
+    entries.delete(entries.keys().next().value!);
+  }
+
+  // A copy that the source can return when a fetch fails.
+  function isUsable(entry: Entry, time: number) {
+    return entry.result.kind === "found" && time - entry.fetchedAt < STALE_MS;
+  }
+
+  async function refresh(slug: string): Promise<SiteResult> {
+    const result = await fetchSite(slug);
+    if (result) {
+      keep(slug, result);
+      return result;
+    }
+    const time = now();
+    const old = entries.get(slug);
+    if (old && isUsable(old, time)) {
+      old.retryAt = time + RETRY_MS;
+      return old.result;
+    }
+    entries.delete(slug);
+    return { kind: "unavailable" };
+  }
+
+  return async (slug) => {
+    const entry = entries.get(slug);
+    if (entry) {
+      const time = now();
+      if (time - entry.fetchedAt < TTL_MS) return entry.result;
+      if (time < entry.retryAt && isUsable(entry, time)) return entry.result;
+    }
+    let fetched = pending.get(slug);
+    if (!fetched) {
+      fetched = refresh(slug).finally(() => pending.delete(slug));
+      pending.set(slug, fetched);
+    }
+    return fetched;
+  };
+}
