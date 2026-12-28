@@ -6,6 +6,7 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { loadAssets } from "./assets";
 import { createSiteSource } from "./siteSource";
+import "./styles.css";
 
 const apiUrl = process.env.API_INTERNAL_URL;
 if (!apiUrl) {
@@ -16,7 +17,7 @@ const port = Number(process.env.PORT || 3000);
 
 const app = createApp({
   getSite: createSiteSource({ apiUrl }),
-  assets: loadAssets(fileURLToPath(new URL("../client", import.meta.url))),
+  assets: loadAssets(fileURLToPath(new URL(".", import.meta.url))),
   // A new build changes this file. Thus each ETag changes too.
   version: createHash("sha256")
     .update(readFileSync(fileURLToPath(import.meta.url)))

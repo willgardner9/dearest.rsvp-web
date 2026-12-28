@@ -1,0 +1,25 @@
+/* One column in the centre of the screen. A long page starts at the top. */
+.site {
+  --site-color-text: #2b2622;
+  --site-color-background: #ffffff;
+  --site-color-accent: #9c3d54;
+  --site-font-heading: Georgia, serif;
+  --site-font-body: system-ui, sans-serif;
+
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 40rem);
+  place-content: center;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  color: var(--site-color-text);
+  background: var(--site-color-background);
+  font-family: var(--site-font-body);
+}
+
+/* A long name breaks, so it fits a phone. */
+.title {
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: var(--site-font-heading);
+}

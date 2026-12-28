@@ -1,6 +1,8 @@
 // Read published sites from the internal port of the API, and keep them in memory.
 // WARNING: A response body can hold the site password. Do not write a body to a log.
 
+import { parseBlock, parseDocument, type SiteDocument } from "@dearest/blocks";
+
 // Keep a `found` or `missing` result for this time.
 export const TTL_MS = 30_000;
 // If a fetch fails, return a `found` copy that is younger than this.
@@ -17,7 +19,8 @@ export type PublishedSite = {
   publishedAt: string;
   securityLevel: string;
   password: string | null;
-  document: unknown;
+  // `null` if the document of the API is not valid.
+  document: SiteDocument | null;
 };
 export type SiteResult =
   | { kind: "found"; site: PublishedSite }
@@ -29,8 +32,25 @@ type KeptResult = Exclude<SiteResult, { kind: "unavailable" }>;
 // `fetchedAt` is the time of the last good fetch. `retryAt` is the end of the wait after a failure.
 type Entry = { result: KeptResult; fetchedAt: number; retryAt: number };
 
+// The log has the ID and the type of a bad block. It does not have the content.
+function readDocument(raw: unknown, slug: string, log: (message: string) => void) {
+  const document = parseDocument(raw);
+  if (!document) {
+    log(`sites: the document of ${slug} is not valid`);
+    return null;
+  }
+  for (const block of document.pages.flatMap((page) => page.blocks)) {
+    if (!parseBlock(block)) log(`sites: skipped the block ${block.id} (${block.type}) of ${slug}`);
+  }
+  return document;
+}
+
 // Give null if the body does not have the necessary strings.
-function parseSite(body: unknown): PublishedSite | null {
+function parseSite(
+  body: unknown,
+  slug: string,
+  log: (message: string) => void,
+): PublishedSite | null {
   if (typeof body !== "object" || body === null) return null;
   const fields = body as Record<string, unknown>;
   const { name, published_at, security_level, password, document } = fields;
@@ -46,7 +66,7 @@ function parseSite(body: unknown): PublishedSite | null {
     publishedAt: published_at,
     securityLevel: security_level,
     password: typeof password === "string" ? password : null,
-    document,
+    document: readDocument(document, slug, log),
   };
 }
 
@@ -77,7 +97,7 @@ export function createSiteSource(options: {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (response.status === 200) {
-        const site = parseSite(await response.json());
+        const site = parseSite(await response.json(), slug, log);
         if (site) return { kind: "found", site };
         reason = "bad body";
       } else {
