@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && vp build && vp build --ssr src/server.ts",
+    "build": "tsc && vp build",
     "dev": "yarn build && PORT=3100 API_INTERNAL_URL=${API_INTERNAL_URL:-http://localhost:3001} node dist/server/server.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vp test run"
   },
   "dependencies": {
+    "@dearest/blocks": "workspace:*",
     "@hono/node-server": "2.1.11",
     "hono": "4.13.23",
     "react": "^19.3.1",

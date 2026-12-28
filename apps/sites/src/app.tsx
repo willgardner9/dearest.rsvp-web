@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { type Context, Hono } from "hono";
 import type { Assets } from "./assets";
-import { MessagePage, renderPage, SitePage } from "./pages";
+import { HomePage, MessagePage, renderPage } from "./pages";
 import type { PublishedSite, SiteSource } from "./siteSource";
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -90,7 +90,7 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
 
     const headers = { "Cache-Control": "no-cache", ETag: etagOf(result.site) };
     if (matches(c.req.header("If-None-Match"), headers.ETag)) return c.body(null, 304, headers);
-    const page = <SitePage name={result.site.name} cssHref={cssHref} />;
+    const page = <HomePage site={result.site} cssHref={cssHref} />;
     return c.html(await renderPage(page), 200, headers);
   });
 

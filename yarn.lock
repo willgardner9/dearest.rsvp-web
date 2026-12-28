@@ -62,7 +62,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@dearest/blocks@workspace:packages/blocks":
+"@dearest/blocks@workspace:*, @dearest/blocks@workspace:packages/blocks":
   version: 0.0.0-use.local
   resolution: "@dearest/blocks@workspace:packages/blocks"
   dependencies:
@@ -81,6 +81,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@dearest/sites@workspace:apps/sites"
   dependencies:
+    "@dearest/blocks": "workspace:*"
     "@hono/node-server": "npm:2.1.11"
     "@types/node": "npm:^24"
     "@types/react": "npm:^19.3.3"

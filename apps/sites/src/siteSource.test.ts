@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createSiteSource } from "./siteSource";
 
+const home = { id: "p1", kind: "home", slug: "", title: "Home", blocks: [] };
+const document = { schemaVersion: 1, pages: [home] };
+
 const body = {
-  document: { blocks: [] },
+  document,
   published_at: "2026-11-27T10:00:00Z",
   security_level: "open",
   password: null,
@@ -16,7 +19,7 @@ const found = {
     publishedAt: "2026-11-27T10:00:00Z",
     securityLevel: "open",
     password: null,
-    document: { blocks: [] },
+    document,
   },
 };
 
@@ -53,6 +56,40 @@ describe("createSiteSource", () => {
 
     await expect(getSite("alex-and-sam")).resolves.toEqual(found);
     expect(fetch.mock.calls[0][0]).toBe("http://api:3001/internal/sites/alex-and-sam");
+  });
+
+  it("parses_the_document", async () => {
+    const block = { id: "b1", type: "text", content: { heading: "Travel" } };
+    const valid = { schemaVersion: 1, pages: [{ ...home, blocks: [block] }] };
+    const { log, getSite } = setup(respond(JSON.stringify({ ...body, document: valid })));
+
+    await expect(getSite("alex-and-sam")).resolves.toMatchObject({
+      kind: "found",
+      site: { document: valid },
+    });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("bad_document_gives_null", async () => {
+    const { log, getSite } = setup(respond(JSON.stringify({ ...body, document: { pages: 1 } })));
+
+    await expect(getSite("alex-and-sam")).resolves.toMatchObject({
+      kind: "found",
+      site: { document: null },
+    });
+    expect(log.mock.calls).toEqual([["sites: the document of alex-and-sam is not valid"]]);
+  });
+
+  it("logs_a_bad_block_without_its_content", async () => {
+    const block = { id: "b1", type: "photo", content: "secret-text" };
+    const bad = { schemaVersion: 1, pages: [{ ...home, blocks: [block] }] };
+    const { clock, log, getSite } = setup(respond(JSON.stringify({ ...body, document: bad })));
+
+    await getSite("alex-and-sam");
+    clock.time = 29_999;
+    await getSite("alex-and-sam");
+
+    expect(log.mock.calls).toEqual([["sites: skipped the block b1 (photo) of alex-and-sam"]]);
   });
 
   it.each(["http://api:3001/", "http://api:3001//"])(

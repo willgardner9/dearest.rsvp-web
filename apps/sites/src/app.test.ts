@@ -3,12 +3,32 @@ import { createApp } from "./app";
 import type { Assets } from "./assets";
 import type { PublishedSite, SiteResult, SiteSource } from "./siteSource";
 
+const textBlock = (id: string, heading: string, text: string) => ({
+  id,
+  type: "text",
+  content: {
+    heading,
+    body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
+  },
+});
+
+function documentWith(
+  pages: { id: string; kind: string; slug: string; blocks: unknown[] }[],
+): PublishedSite["document"] {
+  return {
+    schemaVersion: 1,
+    pages: pages.map((page) => ({ ...page, title: page.id })),
+  } as PublishedSite["document"];
+}
+
+const travel = textBlock("b1", "Travel", "Take the train.");
+
 const site: PublishedSite = {
   name: "Alex & Sam",
   publishedAt: "2026-11-27T10:00:00Z",
   securityLevel: "open",
   password: null,
-  document: { blocks: [] },
+  document: documentWith([{ id: "home", kind: "home", slug: "", blocks: [travel] }]),
 };
 
 const css = "h1 { overflow-wrap: anywhere; }";
@@ -56,7 +76,7 @@ describe("createApp", () => {
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1"/>');
     expect(html).toContain("<title>Alex &amp; Sam</title>");
     expect(html).toContain('<link rel="stylesheet" href="/to/_assets/styles-abc123.css"/>');
-    expect(html).toMatch(/<main>.*<h1>Alex &amp; Sam<\/h1>.*<\/main>/);
+    expect(html).toMatch(/<main[^>]*>.*<h1[^>]*>Alex &amp; Sam<\/h1>.*<\/main>/);
     expect(getSite.mock.calls).toEqual([["alex-and-sam"]]);
   });
 
@@ -66,7 +86,7 @@ describe("createApp", () => {
     const html = await (await app.request("/to/alex-and-sam")).text();
 
     expect(html).not.toContain("<script");
-    expect(html).toContain("<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>");
+    expect(html).toMatch(/<h1[^>]*>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/h1>/);
   });
 
   it.each<SiteResult>([found(), { kind: "missing" }, { kind: "unavailable" }])(
@@ -74,10 +94,42 @@ describe("createApp", () => {
     async (result) => {
       const html = await (await setup(result).app.request("/to/alex-and-sam")).text();
 
-      expect(html).toContain("<h1>");
+      expect(html).toContain("<h1");
       expect(html).not.toContain("<script");
     },
   );
+
+  it("shows_the_blocks_of_the_home_page", async () => {
+    const { app } = setup();
+
+    const html = await (await app.request("/to/alex-and-sam")).text();
+
+    expect(html).toMatch(/<h2[^>]*>Travel<\/h2>/);
+    expect(html).toContain("<p>Take the train.</p>");
+    expect(html).not.toContain("<script");
+  });
+
+  it("does_not_show_the_gate_page", async () => {
+    const document = documentWith([
+      { id: "gate", kind: "gate", slug: "gate", blocks: [textBlock("b2", "Gate", "Gate text.")] },
+      { id: "home", kind: "home", slug: "", blocks: [travel] },
+    ]);
+    const { app } = setup(found({ document }));
+
+    const html = await (await app.request("/to/alex-and-sam")).text();
+
+    expect(html).toContain("Take the train.");
+    expect(html).not.toContain("Gate text.");
+  });
+
+  it("bad_document_shows_the_names", async () => {
+    const { app } = setup(found({ document: null }));
+
+    const response = await app.request("/to/alex-and-sam");
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toMatch(/<h1[^>]*>Alex &amp; Sam<\/h1>/);
+  });
 
   it("accepts_a_final_slash", async () => {
     const { app, getSite } = setup();
