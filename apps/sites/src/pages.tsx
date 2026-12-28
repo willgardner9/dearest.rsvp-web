@@ -1,5 +1,5 @@
 // The HTML pages. A page has no JavaScript.
-import { homePage, type SiteDocument, SitePage } from "@dearest/blocks";
+import { type SiteDocument, SitePage, type SitePageData } from "@dearest/blocks";
 import type { ReactElement, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import type { PublishedSite } from "./siteSource";
@@ -29,11 +29,21 @@ function Page({
 // A site with a document that is not valid shows only the names.
 const NO_PAGES: SiteDocument = { schemaVersion: 1, pages: [] };
 
-export function HomePage({ site, cssHref }: { site: PublishedSite; cssHref: string }) {
-  const document = site.document ?? NO_PAGES;
+export function GuestPage({
+  site,
+  siteSlug,
+  page,
+  cssHref,
+}: {
+  site: PublishedSite;
+  siteSlug: string;
+  page: SitePageData | undefined;
+  cssHref: string;
+}) {
+  const hrefOf = ({ slug }: SitePageData) => (slug ? `/to/${siteSlug}/${slug}` : `/to/${siteSlug}`);
   return (
-    <Page title={site.name} cssHref={cssHref}>
-      <SitePage name={site.name} document={document} page={homePage(document)} />
+    <Page title={page?.slug ? `${page.title} – ${site.name}` : site.name} cssHref={cssHref}>
+      <SitePage name={site.name} document={site.document ?? NO_PAGES} page={page} hrefOf={hrefOf} />
     </Page>
   );
 }

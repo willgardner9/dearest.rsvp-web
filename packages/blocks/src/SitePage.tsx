@@ -1,22 +1,62 @@
-import type { SiteDocument, SitePageData } from "./document";
+import { findPage, sitePages, type SiteDocument, type SitePageData } from "./document";
 import { parseBlock, renderBlock } from "./registry";
 import styles from "./SitePage.module.css";
 
 // One full page, without `<html>` or `<head>`, so a preview can use it too.
-// `document` has no use now. The theme and the navigation need it later.
+// A site with two pages or more has a header with the navigation.
 export function SitePage({
   name,
+  document,
   page,
+  hrefOf,
 }: {
   name: string;
   document: SiteDocument;
   page: SitePageData | undefined;
+  hrefOf: (page: SitePageData) => string;
 }) {
   const blocks = (page?.blocks ?? []).flatMap((block) => parseBlock(block) ?? []);
+  const pages = sitePages(document);
+  const title = <h1 className={styles.title}>{name}</h1>;
+  if (pages.length < 2 || !page) {
+    return (
+      <div className={styles.site}>
+        <main>
+          {title}
+          {blocks.map(renderBlock)}
+        </main>
+      </div>
+    );
+  }
+
+  const isHome = page.slug === "";
+  const home = findPage(document, "");
+  const links = pages.map((item) => (
+    <li key={item.slug}>
+      <a href={hrefOf(item)} aria-current={item.slug === page.slug ? "page" : undefined}>
+        {item.title}
+      </a>
+    </li>
+  ));
   return (
     <div className={styles.site}>
+      <header>
+        {isHome ? (
+          title
+        ) : (
+          <p className={styles.title}>{home ? <a href={hrefOf(home)}>{name}</a> : name}</p>
+        )}
+        {/* CSS shows only one of the two lists, so a screen reader gets one list. */}
+        <nav aria-label="Pages">
+          <details className={styles.menu}>
+            <summary>Menu</summary>
+            <ul>{links}</ul>
+          </details>
+          <ul className={styles.links}>{links}</ul>
+        </nav>
+      </header>
       <main>
-        <h1 className={styles.title}>{name}</h1>
+        {!isHome && <h1 className={styles.pageTitle}>{page.title}</h1>}
         {blocks.map(renderBlock)}
       </main>
     </div>

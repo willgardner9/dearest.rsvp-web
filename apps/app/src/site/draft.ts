@@ -1,4 +1,4 @@
-import { homePage, textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
+import { findPage, textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
 
 // Each edit changes only the blocks of the home page. It copies each object that it
 // changes, so all the fields that the builder does not know stay in the document.
@@ -7,7 +7,7 @@ function editHomeBlocks(
   document: SiteDocument,
   edit: (blocks: SiteBlock[]) => SiteBlock[],
 ): SiteDocument {
-  const home = homePage(document);
+  const home = findPage(document, "");
   if (!home) return document;
   const blocks = edit(home.blocks);
   if (blocks === home.blocks) return document;

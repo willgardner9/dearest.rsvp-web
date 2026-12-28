@@ -39,6 +39,27 @@ export function parseDocument(raw: unknown): SiteDocument | null {
   return result.success ? (result.output as SiteDocument) : null;
 }
 
-export function homePage(document: SiteDocument): SitePageData | undefined {
-  return document.pages.find((page) => page.slug === "");
+const PAGE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Tell if the text is a valid page slug. Home has the slug `""`, which is not in this rule. */
+export function isPageSlug(text: string): boolean {
+  return text.length <= 63 && PAGE_SLUG.test(text);
+}
+
+/**
+ * The pages that guests can open, in navigation order. Home is first.
+ * WARNING: A gate page must never be in this list.
+ */
+export function sitePages(document: SiteDocument): SitePageData[] {
+  const bySlug = new Map<string, SitePageData>();
+  for (const page of document.pages) {
+    if (page.kind === "gate" || (page.slug !== "" && !isPageSlug(page.slug))) continue;
+    // The first page with a slug wins.
+    if (!bySlug.has(page.slug)) bySlug.set(page.slug, page);
+  }
+  return [...bySlug.values()].sort((a, b) => Number(b.slug === "") - Number(a.slug === ""));
+}
+
+export function findPage(document: SiteDocument, slug: string): SitePageData | undefined {
+  return sitePages(document).find((page) => page.slug === slug);
 }

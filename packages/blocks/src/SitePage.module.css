@@ -20,14 +20,84 @@
 /*
  * A page that shows a block starts at the top. An empty block renders no `section`,
  * so a page with only empty blocks stays in the centre.
+ * A page with navigation also starts at the top, so the header does not move.
  */
-.site:has(section) {
+.site:has(section),
+.site:has(nav) {
   align-content: start;
 }
 
 /* A long name breaks, so it fits a phone. */
-.title {
+.title,
+.pageTitle {
   overflow-wrap: anywhere;
   text-align: center;
   font-family: var(--site-font-heading);
+}
+
+/* On a page that is not Home, the names are not a heading. */
+p.title {
+  font-size: 1.5rem;
+}
+
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A phone shows the menu. A wide screen shows the links in a row. */
+.menu {
+  text-align: center;
+}
+
+/* Each target is 44 px high or more. */
+.menu summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.menu ul,
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.menu a,
+.links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--site-color-text);
+  text-decoration: none;
+}
+
+.menu a[aria-current],
+.links a[aria-current] {
+  color: var(--site-color-accent);
+  text-decoration: underline;
+}
+
+.links {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .menu {
+    display: none;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1.5rem;
+  }
+
+  .links li {
+    min-width: 0;
+  }
 }

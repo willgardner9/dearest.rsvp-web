@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { homePage, parseDocument, type SiteDocument } from "./document";
+import { findPage, isPageSlug, parseDocument, sitePages, type SiteDocument } from "./document";
 import { parseBlock } from "./registry";
 
 const gate = { id: "p1", kind: "gate", slug: "_gate", title: "Welcome", blocks: [] };
@@ -57,15 +57,59 @@ describe("parseDocument", () => {
   });
 });
 
-describe("homePage", () => {
-  const document = (...pages: SiteDocument["pages"]): SiteDocument => ({
+describe("sitePages", () => {
+  const page = (id: string, slug: string, kind = "page") => ({
+    id,
+    kind,
+    slug,
+    title: id,
+    blocks: [],
+  });
+  const documentOf = (...pages: SiteDocument["pages"]): SiteDocument => ({
     schemaVersion: 1,
     pages,
   });
+  const ids = (document: SiteDocument) => sitePages(document).map(({ id }) => id);
 
-  it("home_page_is_the_page_with_the_empty_slug", () => {
-    expect(homePage(document(gate, home))).toBe(home);
-    expect(homePage(document(home, gate))).toBe(home);
-    expect(homePage(document(gate))).toBeUndefined();
+  it("site_pages_puts_home_first_and_keeps_the_order", () => {
+    expect(ids(documentOf(page("b", "b"), page("home", ""), page("a", "a")))).toEqual([
+      "home",
+      "b",
+      "a",
+    ]);
   });
+
+  it("site_pages_leaves_out_pages_that_guests_cannot_open", () => {
+    const document = documentOf(
+      page("gate", "_gate", "gate"),
+      page("open-gate", "welcome", "gate"),
+      page("empty-gate", "", "gate"),
+      page("home", ""),
+      page("bad", "Bad Slug"),
+      page("first", "travel"),
+      page("second", "travel"),
+    );
+
+    expect(ids(document)).toEqual(["home", "first"]);
+  });
+
+  it("find_page_does_not_find_the_gate_page", () => {
+    const home = page("home", "");
+    const document = documentOf(page("gate", "welcome", "gate"), home);
+
+    expect(findPage(document, "")).toBe(home);
+    expect(findPage(document, "welcome")).toBeUndefined();
+  });
+
+  it.each([
+    ["a", true],
+    ["travel-2", true],
+    ["a".repeat(63), true],
+    ["", false],
+    ["a".repeat(64), false],
+    ["_gate", false],
+    ["Travel", false],
+    ["a--b", false],
+    ["-a", false],
+  ])("is_page_slug: %j", (slug, expected) => expect(isPageSlug(slug)).toBe(expected));
 });
