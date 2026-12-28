@@ -1,0 +1,15 @@
+/*
+ * The bar stays at the bottom of the screen while the editor scrolls. It is above the
+ * cards, and below the navigation and the popovers. Many alerts make the bar scroll,
+ * so that it does not fill a small screen.
+ */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding-block: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-stone-2);
+  background-color: var(--mantine-color-body);
+}

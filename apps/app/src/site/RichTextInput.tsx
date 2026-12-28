@@ -21,6 +21,9 @@ export function RichTextInput({
     // An empty string makes a document with one empty paragraph.
     content: initialValue.content.length > 0 ? initialValue : "",
     editorProps: {
+      // The bar of the editor covers the bottom of the screen. Keep the cursor above it.
+      scrollThreshold: { top: 0, right: 0, bottom: 96, left: 0 },
+      scrollMargin: { top: 5, right: 5, bottom: 96, left: 5 },
       attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
     },
   }));

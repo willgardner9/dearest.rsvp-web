@@ -29,6 +29,7 @@ import {
   updateBlockContent,
 } from "./draft";
 import type { SaveState } from "./draftSaver";
+import classes from "./SiteEditor.module.css";
 import { useDraftEditor } from "./useDraftEditor";
 
 const STATUS: Record<SaveState["kind"], string> = {
@@ -104,43 +105,7 @@ function HomePageEditor({
 
   return (
     <Stack>
-      <Group justify="space-between">
-        <Title order={3}>Home page</Title>
-        <Text role="status" size="sm" c="dimmed">
-          {STATUS[saveState.kind]}
-        </Text>
-      </Group>
-
-      {saveState.kind === "error" && (
-        <AppAlert kind="error" title="Could not save the changes">
-          <Stack gap="xs" align="flex-start">
-            {errorMessage(saveState.error)}
-            <Button size="xs" variant="default" onClick={editor.retry}>
-              Try again
-            </Button>
-          </Stack>
-        </AppAlert>
-      )}
-      {conflict && (
-        <AppAlert kind="error" title="Someone else changed the website">
-          <Stack gap="xs" align="flex-start">
-            Load the latest version to continue. You lose your changes that are not saved.
-            <Button
-              size="xs"
-              variant="default"
-              loading={reload.isPending}
-              onClick={() => reload.mutate()}
-            >
-              Load the latest version
-            </Button>
-          </Stack>
-        </AppAlert>
-      )}
-      {reload.isError && (
-        <AppAlert kind="error" title="Could not load the latest version">
-          {errorMessage(reload.error)}
-        </AppAlert>
-      )}
+      <Title order={3}>Home page</Title>
 
       <Fieldset variant="unstyled" miw={0} disabled={conflict}>
         <Stack>
@@ -181,30 +146,65 @@ function HomePageEditor({
         </Stack>
       </Fieldset>
 
-      {publish.isError && (
-        <AppAlert kind="error" title="Could not publish the website">
-          {errorMessage(publish.error)}
-        </AppAlert>
-      )}
-      <Group>
-        <Button
-          disabled={conflict || !canPublish}
-          loading={publish.isPending}
-          onClick={() => publish.mutate()}
-        >
-          Publish
-        </Button>
-        {canPublish && (
-          <Text size="sm" c="dimmed">
-            Guests do not see your latest changes yet.
+      <Stack gap="xs" className={classes.bar}>
+        {saveState.kind === "error" && (
+          <AppAlert kind="error" title="Could not save the changes">
+            <Stack gap="xs" align="flex-start">
+              {errorMessage(saveState.error)}
+              <Button size="xs" variant="default" onClick={editor.retry}>
+                Try again
+              </Button>
+            </Stack>
+          </AppAlert>
+        )}
+        {conflict && (
+          <AppAlert kind="error" title="Someone else changed the website">
+            <Stack gap="xs" align="flex-start">
+              Load the latest version to continue. You lose your changes that are not saved.
+              <Button
+                size="xs"
+                variant="default"
+                loading={reload.isPending}
+                onClick={() => reload.mutate()}
+              >
+                Load the latest version
+              </Button>
+            </Stack>
+          </AppAlert>
+        )}
+        {reload.isError && (
+          <AppAlert kind="error" title="Could not load the latest version">
+            {errorMessage(reload.error)}
+          </AppAlert>
+        )}
+        {publish.isError && (
+          <AppAlert kind="error" title="Could not publish the website">
+            {errorMessage(publish.error)}
+          </AppAlert>
+        )}
+        {published && (
+          <Text role="status" size="sm">
+            Published. Guests can see the changes in 30 seconds or less.
           </Text>
         )}
-      </Group>
-      {published && (
-        <Text role="status" size="sm">
-          Published. Guests can see the changes in 30 seconds or less.
-        </Text>
-      )}
+        <Group gap="sm">
+          <Button
+            disabled={conflict || !canPublish}
+            loading={publish.isPending}
+            onClick={() => publish.mutate()}
+          >
+            Publish
+          </Button>
+          <Text role="status" size="sm" c="dimmed">
+            {STATUS[saveState.kind]}
+          </Text>
+          {canPublish && (
+            <Text size="sm" c="dimmed">
+              Guests do not see your latest changes yet.
+            </Text>
+          )}
+        </Group>
+      </Stack>
     </Stack>
   );
 }
