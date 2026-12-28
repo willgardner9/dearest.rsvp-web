@@ -90,6 +90,8 @@ function HomePageEditor({
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
   const [view, setView] = useState("edit");
+  // The preview must not get the pointer during a drag.
+  const [dragging, setDragging] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -108,6 +110,7 @@ function HomePageEditor({
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragging(false);
     if (over) edit((current) => moveBlock(current, String(active.id), String(over.id)));
   };
 
@@ -123,7 +126,7 @@ function HomePageEditor({
         value={view}
         onChange={setView}
       />
-      <div className={classes.layout} data-view={view}>
+      <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
             <Title order={3}>Home page</Title>
@@ -138,7 +141,9 @@ function HomePageEditor({
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
+                  onDragStart={() => setDragging(true)}
                   onDragEnd={onDragEnd}
+                  onDragCancel={() => setDragging(false)}
                 >
                   <SortableContext
                     items={blocks.map((block) => block.id)}
