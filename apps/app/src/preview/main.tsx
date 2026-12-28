@@ -1,12 +1,13 @@
 // The page in the iframe of the editor. It shows the draft of a site.
 // WARNING: Do not import Mantine, the router or the API layer. The preview must
 // look the same as the guest page.
-import { findPage, SitePage } from "@dearest/blocks";
+import { SitePage } from "@dearest/blocks";
 import "@dearest/blocks/base.css";
 import ReactDOM from "react-dom/client";
-import { readPreviewMessage } from "./message";
+import { previewPage, readPreviewMessage, selectMessage } from "./message";
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+let shownId: string | undefined;
 
 window.addEventListener("message", (event) => {
   // WARNING: Accept a message only from the builder, which is the parent window.
@@ -14,12 +15,27 @@ window.addEventListener("message", (event) => {
   const content = readPreviewMessage(event.data);
   if (!content) return;
   const { name, document: draft } = content;
+  const page = previewPage(content);
+  // A new page starts at the top. An edit of the same page must not move it.
+  if (page?.id !== shownId) window.scrollTo(0, 0);
+  shownId = page?.id;
+  // The key makes a new page element, so the phone menu closes.
   root.render(
     <SitePage
+      key={page?.id}
       name={name}
       document={draft}
-      page={findPage(draft, "")}
-      hrefOf={(page) => `#${page.id}`}
+      page={page}
+      hrefOf={(item) => `#${item.id}`}
     />,
   );
+});
+
+// Only a page link starts with "#", because rich text does not accept such a link.
+// A page link selects the page in the builder. Other links open a new tab.
+document.addEventListener("click", (event) => {
+  const href = (event.target as Element).closest("a")?.getAttribute("href");
+  if (!href?.startsWith("#")) return;
+  event.preventDefault();
+  window.parent.postMessage(selectMessage(href.slice(1)), window.location.origin);
 });

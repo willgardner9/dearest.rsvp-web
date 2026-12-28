@@ -2,7 +2,7 @@ import type { SiteDocument } from "@dearest/blocks";
 import { SegmentedControl } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { previewMessage } from "../preview/message";
+import { previewMessage, readSelectMessage } from "../preview/message";
 import { PREVIEW_WIDTHS, previewScale, type PreviewDevice } from "./previewSize";
 import classes from "./SitePreview.module.css";
 
@@ -12,7 +12,14 @@ const DEVICES: { value: PreviewDevice; label: string }[] = [
   { value: "desktop", label: "Desktop" },
 ];
 
-export function SitePreview({ name, document }: { name: string; document: SiteDocument }) {
+type SitePreviewProps = {
+  name: string;
+  document: SiteDocument;
+  pageId: string;
+  onSelectPage: (pageId: string) => void;
+};
+
+export function SitePreview({ name, document, pageId, onSelectPage }: SitePreviewProps) {
   const [device, setDevice] = useState<PreviewDevice>("phone");
   // The size must not include the padding of the frame area.
   const frame = useElementSize({ box: "content-box" });
@@ -20,12 +27,24 @@ export function SitePreview({ name, document }: { name: string; document: SiteDo
 
   const send = useCallback(() => {
     iframe.current?.contentWindow?.postMessage(
-      previewMessage({ name, document }),
+      previewMessage({ name, document, pageId }),
       window.location.origin,
     );
-  }, [name, document]);
+  }, [name, document, pageId]);
   // The `load` event sends the draft to a new page. This effect sends each change.
   useEffect(send, [send]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      // WARNING: Accept a message only from the preview in the iframe.
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== iframe.current?.contentWindow) return;
+      const selected = readSelectMessage(event.data);
+      if (selected !== null) onSelectPage(selected);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [onSelectPage]);
 
   const width = PREVIEW_WIDTHS[device];
   const scale = previewScale(frame.width, width);
