@@ -1,7 +1,7 @@
 // The page in the iframe of the editor. It shows the draft of a site.
 // WARNING: Do not import Mantine, the router or the API layer. The preview must
 // look the same as the guest page.
-import { homePage, SitePage } from "@dearest/blocks";
+import { findPage, SitePage } from "@dearest/blocks";
 import "@dearest/blocks/base.css";
 import ReactDOM from "react-dom/client";
 import { readPreviewMessage } from "./message";
@@ -14,5 +14,12 @@ window.addEventListener("message", (event) => {
   const content = readPreviewMessage(event.data);
   if (!content) return;
   const { name, document: draft } = content;
-  root.render(<SitePage name={name} document={draft} page={homePage(draft)} />);
+  root.render(
+    <SitePage
+      name={name}
+      document={draft}
+      page={findPage(draft, "")}
+      hrefOf={(page) => `#${page.id}`}
+    />,
+  );
 });

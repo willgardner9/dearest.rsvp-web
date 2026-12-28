@@ -1,10 +1,11 @@
 // The routes of the guest sites.
-// WARNING: A site can hold its password. A page shows only the name and the published
-// home page blocks of an open site. Never send the password or the gate page to a page.
+// WARNING: A site can hold its password. A response shows only the name and the published
+// pages from `sitePages` of an open site. Never send the password or the gate page.
 import { createHash } from "node:crypto";
+import { findPage, isPageSlug } from "@dearest/blocks";
 import { type Context, Hono } from "hono";
 import type { Assets } from "./assets";
-import { HomePage, MessagePage, renderPage } from "./pages";
+import { GuestPage, MessagePage, renderPage } from "./pages";
 import type { PublishedSite, SiteSource } from "./siteSource";
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -38,7 +39,7 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
     const page = (
       <MessagePage
         title="Page not found"
-        message="Check the address in your invitation."
+        message="Check the link in your invitation."
         cssHref={cssHref}
       />
     );
@@ -77,11 +78,17 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
     });
   });
 
-  app.get("/to/:slug", async (c) => {
-    const slug = c.req.param("slug");
-    if (!isSlug(slug)) {
+  // Home has no page slug in its link.
+  async function sitePage(c: Context) {
+    const slug = c.req.param("slug") ?? "";
+    const pageSlug = c.req.param("page") ?? "";
+    const isValid = (site: string, page: string) =>
+      isSlug(site) && (page === "" || isPageSlug(page));
+    if (!isValid(slug, pageSlug)) {
       const lower = slug.toLowerCase();
-      return isSlug(lower) ? c.redirect(`/to/${lower}`, 301) : notFoundPage(c);
+      const lowerPage = pageSlug.toLowerCase();
+      if (!isValid(lower, lowerPage)) return notFoundPage(c);
+      return c.redirect(lowerPage ? `/to/${lower}/${lowerPage}` : `/to/${lower}`, 301);
     }
 
     const result = await getSite(slug);
@@ -89,11 +96,20 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
     // A locked site looks the same as a missing site.
     if (result.kind === "missing" || result.site.securityLevel !== "open") return notFoundPage(c);
 
+    // Look for the page before the ETag check, so a removed page does not give 304.
+    // Home with no document still shows the names.
+    const { document } = result.site;
+    const page = document ? findPage(document, pageSlug) : undefined;
+    if (pageSlug && !page) return notFoundPage(c);
+
     const headers = { "Cache-Control": "no-cache", ETag: etagOf(result.site) };
     if (matches(c.req.header("If-None-Match"), headers.ETag)) return c.body(null, 304, headers);
-    const page = <HomePage site={result.site} cssHref={cssHref} />;
-    return c.html(await renderPage(page), 200, headers);
-  });
+    const html = <GuestPage site={result.site} siteSlug={slug} page={page} cssHref={cssHref} />;
+    return c.html(await renderPage(html), 200, headers);
+  }
+
+  app.get("/to/:slug", sitePage);
+  app.get("/to/:slug/:page", sitePage);
 
   app.notFound(notFoundPage);
 

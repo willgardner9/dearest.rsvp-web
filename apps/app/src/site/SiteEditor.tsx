@@ -1,4 +1,4 @@
-import { homePage, parseDocument, type SiteDocument } from "@dearest/blocks";
+import { findPage, parseDocument, type SiteDocument } from "@dearest/blocks";
 import {
   closestCenter,
   DndContext,
@@ -97,7 +97,7 @@ function HomePageEditor({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const blocks = homePage(document)?.blocks ?? [];
+  const blocks = findPage(document, "")?.blocks ?? [];
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
   // The message stays until the next edit.

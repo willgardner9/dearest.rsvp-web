@@ -1,4 +1,4 @@
-export { homePage, parseDocument } from "./document";
+export { findPage, isPageSlug, parseDocument, sitePages } from "./document";
 export type { SiteBlock, SiteDocument, SitePageData } from "./document";
 export { parseBlock, renderBlock } from "./registry";
 export type { BlockDefinition, ParsedBlock } from "./registry";

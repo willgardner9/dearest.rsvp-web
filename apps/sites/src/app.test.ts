@@ -13,11 +13,11 @@ const textBlock = (id: string, heading: string, text: string) => ({
 });
 
 function documentWith(
-  pages: { id: string; kind: string; slug: string; blocks: unknown[] }[],
+  pages: { id: string; kind: string; slug: string; title?: string; blocks: unknown[] }[],
 ): PublishedSite["document"] {
   return {
     schemaVersion: 1,
-    pages: pages.map((page) => ({ ...page, title: page.id })),
+    pages: pages.map((page) => ({ title: page.id, ...page })),
   } as PublishedSite["document"];
 }
 
@@ -186,7 +186,7 @@ describe("createApp", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-cache");
     expect(html).toContain("<title>Page not found</title>");
     expect(html).toContain("<h1>Page not found</h1>");
-    expect(html).toContain("Check the address in your invitation.");
+    expect(html).toContain("Check the link in your invitation.");
   });
 
   it.each(["password", "pin"])("locked_site_gives_404: %s", async (securityLevel) => {
@@ -290,7 +290,6 @@ describe("createApp", () => {
   });
 
   it.each([
-    ["GET", "/to/alex-and-sam/travel"],
     ["GET", "/"],
     ["GET", "/to/"],
     ["POST", "/to/alex-and-sam"],
@@ -302,6 +301,107 @@ describe("createApp", () => {
     expect(response.status).toBe(404);
     expect(await response.text()).toContain("Page not found");
     expect(getSite).not.toHaveBeenCalled();
+  });
+
+  describe("pages", () => {
+    const platform = textBlock("b2", "Platform", "Platform two.");
+    const gateText = textBlock("b3", "Gate", "Gate text.");
+    const document = documentWith([
+      { id: "gate", kind: "gate", slug: "welcome", title: "Welcome", blocks: [gateText] },
+      { id: "home", kind: "home", slug: "", title: "Home", blocks: [travel] },
+      { id: "travel", kind: "page", slug: "travel", title: "Travel", blocks: [platform] },
+    ]);
+    const withPages = () => found({ document });
+
+    it.each(["/to/alex-and-sam/travel", "/to/alex-and-sam/travel/"])(
+      "shows_a_page: %s",
+      async (path) => {
+        const { app } = setup(withPages());
+
+        const response = await app.request(path);
+        const html = await response.text();
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Cache-Control")).toBe("no-cache");
+        expect(response.headers.get("ETag")).toMatch(/^W\/"[\w-]{43}"$/);
+        expect(html).toContain("<title>Travel – Alex &amp; Sam</title>");
+        expect(html).toContain("Platform two.");
+        expect(html).not.toContain("Take the train.");
+        expect(html).not.toContain("Gate text.");
+        expect(html).not.toContain("<script");
+        expect(html).toContain('href="/to/alex-and-sam"');
+        expect(html).toContain('href="/to/alex-and-sam/travel"');
+      },
+    );
+
+    it.each([
+      ["nope", withPages()],
+      ["welcome", withPages()],
+      ["travel", found({ document: null })],
+    ])("unknown_page_gives_404: %s", async (page, result) => {
+      const response = await setup(result).app.request(`/to/alex-and-sam/${page}`);
+
+      expect(response.status).toBe(404);
+      expect(response.headers.get("ETag")).toBeNull();
+      expect(await response.text()).toContain("Page not found");
+    });
+
+    it.each(["_gate", "_unlock", "a%2Fb", "a--b", "a".repeat(64)])(
+      "bad_page_slug_gives_404_without_a_fetch: %s",
+      async (page) => {
+        const { app, getSite } = setup(withPages());
+
+        const response = await app.request(`/to/alex-and-sam/${page}`);
+
+        expect(response.status).toBe(404);
+        expect(getSite).not.toHaveBeenCalled();
+      },
+    );
+
+    it("removed_page_gives_404_with_a_matching_etag", async () => {
+      const etag = await etagOf(withPages());
+
+      const response = await setup(withPages()).app.request("/to/alex-and-sam/nope", {
+        headers: { "If-None-Match": etag },
+      });
+
+      expect(response.status).toBe(404);
+    });
+
+    it("matching_etag_on_a_page_gives_304", async () => {
+      const { app } = setup(withPages());
+      const first = await app.request("/to/alex-and-sam/travel");
+
+      const response = await app.request("/to/alex-and-sam/travel", {
+        headers: { "If-None-Match": first.headers.get("ETag")! },
+      });
+
+      expect(response.status).toBe(304);
+    });
+
+    it.each(["password", "pin"])("locked_site_hides_its_pages: %s", async (securityLevel) => {
+      const { app } = setup(found({ document, securityLevel }));
+
+      const response = await app.request("/to/alex-and-sam/travel");
+      const html = await response.text();
+
+      expect(response.status).toBe(404);
+      expect(html).not.toContain("Alex");
+      expect(html).not.toContain("Travel");
+    });
+
+    it.each(["/to/Alex-And-Sam/Travel", "/to/alex-and-sam/Travel"])(
+      "redirects_capital_letters_in_a_page_link: %s",
+      async (path) => {
+        const { app, getSite } = setup(withPages());
+
+        const response = await app.request(path);
+
+        expect(response.status).toBe(301);
+        expect(response.headers.get("Location")).toBe("/to/alex-and-sam/travel");
+        expect(getSite).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it.each([
