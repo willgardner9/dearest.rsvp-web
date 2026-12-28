@@ -61,7 +61,8 @@ The document gets an optional `theme` object: `preset`, and the optional overrid
 
 ### Colours
 
-- The text is `#2b2622` or `#ffffff`: the one with more contrast on the background.
+- The text is `#2b2622` if its contrast on the background is 4.5 or more. If not, the text
+  is `#000000` or `#ffffff`: the one with more contrast. This always gives 4.5 or more.
 - The editor shows a warning if the contrast of the accent on the background is less than
   4.5. The warning does not stop a save or "Publish".
 
@@ -69,6 +70,7 @@ The document gets an optional `theme` object: `preset`, and the optional overrid
 
 - The font files are self-hosted, with `font-display: swap`. Their licence is OFL-1.1.
 - The files cover the Latin and extended Latin letters. Other letters use the system font.
+- The text fonts also have italic files, because the couple can write italic text.
 - The guest page preloads the basic Latin files of its font pair. Classic has no font file.
 
 ### Editor
