@@ -16,5 +16,6 @@ export type {
   MembershipSummary,
   Site,
   SiteState,
+  SiteVersions,
   Tenant,
 } from "./generated";

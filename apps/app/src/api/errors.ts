@@ -14,6 +14,8 @@ const ERROR_CODES = [
   "email_taken",
   "already_member",
   "slug_taken",
+  "draft_conflict",
+  "document_too_large",
   "rate_limited",
   "internal",
 ] as const satisfies readonly ErrorCode[];
@@ -30,6 +32,8 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   already_member: "This person is already a member of the wedding.",
   invite_email_mismatch: "This invite is for a different email address.",
   slug_taken: "Another wedding uses this address. Choose a different one.",
+  draft_conflict: "Someone else changed the website. Load the latest version.",
+  document_too_large: "The website is too large. Remove some text and try again.",
   rate_limited: "Too many attempts. Wait a few minutes and try again.",
   not_found: "We could not find that.",
 };
