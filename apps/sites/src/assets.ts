@@ -12,7 +12,10 @@ const SERVER_ENTRY = "src/server.ts";
 // This path is the same as `base` in `vite.config.ts`.
 const BASE_PATH = "/to/_assets/";
 
-const CONTENT_TYPES: Record<string, string> = { ".css": "text/css; charset=utf-8" };
+const CONTENT_TYPES: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".woff2": "font/woff2",
+};
 
 type ManifestEntry = { file: string; css?: string[]; assets?: string[] };
 

@@ -52,7 +52,6 @@ export function isColor(value: unknown): value is string {
 
 /**
  * The theme of a document. A bad value uses the value of the preset. A bad preset gives Classic.
- * WARNING: The values go into CSS. Give only a valid colour or an ID from our lists.
  */
 export function readTheme(document: SiteDocument): SiteTheme {
   const theme = (
@@ -91,7 +90,10 @@ export function textColor(background: string): string {
   return contrast("#000000", background) > contrast("#ffffff", background) ? "#000000" : "#ffffff";
 }
 
-/** The CSS custom properties that the blocks read. */
+/**
+ * The CSS custom properties that the blocks read.
+ * WARNING: The values go into CSS. Give only a valid colour or an ID from our lists.
+ */
 export function themeStyle({ accent, background, fonts }: ThemeValues): CSSProperties {
   const pair = FONT_PAIRS.find((item) => item.id === fonts) ?? FONT_PAIRS[0];
   return {

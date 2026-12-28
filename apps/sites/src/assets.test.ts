@@ -31,6 +31,19 @@ describe("loadAssets", () => {
     expect(files.get("server-abc123.css")?.contentType).toBe("text/css; charset=utf-8");
   });
 
+  it("serves_a_font_file", () => {
+    const dir = buildDir({
+      file: "server.mjs",
+      css: ["server-abc123.css"],
+      assets: ["jost-abc123.woff2"],
+    });
+    writeFileSync(join(dir, "jost-abc123.woff2"), "font");
+
+    const { files } = loadAssets(dir);
+
+    expect(files.get("jost-abc123.woff2")?.contentType).toBe("font/woff2");
+  });
+
   it("fails_with_no_css", () => {
     const dir = buildDir({ file: "server.mjs" });
 
