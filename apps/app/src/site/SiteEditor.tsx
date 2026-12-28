@@ -1,4 +1,4 @@
-import { parseDocument, sitePages, type SiteDocument } from "@dearest/blocks";
+import { parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
 import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
@@ -23,6 +23,8 @@ import { PageTree } from "./PageTree";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
 import { SortableList } from "./SortableList";
+import { applyPreset, changeTheme } from "./theme";
+import { ThemeSettings } from "./ThemeSettings";
 import { useDraftEditor } from "./useDraftEditor";
 
 const STATUS: Record<SaveState["kind"], string> = {
@@ -173,6 +175,13 @@ function PagesEditor({
               onSelect={selectPage}
               onAdd={addNewPage}
               onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
+              onDragging={setDragging}
+            />
+            <ThemeSettings
+              theme={readTheme(document)}
+              disabled={conflict}
+              onPreset={(preset) => edit((current) => applyPreset(current, preset))}
+              onChange={(changes) => edit((current) => changeTheme(current, changes))}
               onDragging={setDragging}
             />
             {/* The title gets the focus only from the code, so it has no outline. */}
