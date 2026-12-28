@@ -13,6 +13,6 @@ window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== window.parent) return;
   const content = readPreviewMessage(event.data);
   if (!content) return;
-  const { name, document } = content;
-  root.render(<SitePage name={name} document={document} page={homePage(document)} />);
+  const { name, document: draft } = content;
+  root.render(<SitePage name={name} document={draft} page={homePage(draft)} />);
 });

@@ -23,6 +23,14 @@
   height: 70dvh;
 }
 
+/*
+ * The iframe keeps the pointer events that occur on it. Without this rule, a block
+ * drag does not end when the pointer is over the preview.
+ */
+.layout[data-dragging] .preview {
+  pointer-events: none;
+}
+
 @media not all and (min-width: $mantine-breakpoint-lg) {
   .layout[data-view="edit"] .preview,
   .layout[data-view="preview"] .blocks {
