@@ -10,6 +10,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      // The editor shows `preview.html` in an iframe.
+      rollupOptions: { input: ["index.html", "preview.html"] },
+    },
     server: {
       proxy: {
         "/api": {
