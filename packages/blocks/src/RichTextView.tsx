@@ -56,6 +56,6 @@ function renderNode(node: RichTextNode, key: number): ReactNode {
   }
 }
 
-export function RichText({ doc }: { doc: RichTextDoc }) {
+export function RichTextView({ doc }: { doc: RichTextDoc }) {
   return doc.content.map(renderNode);
 }

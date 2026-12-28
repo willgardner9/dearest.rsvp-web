@@ -1,13 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
-// Keep the extension. Without it, macOS reads this as `richText.ts`.
-import { RichText } from "./RichText.tsx";
+import { RichTextView } from "./RichTextView";
 import { isEmptyRichText, isSafeHref, richTextSchema, type RichTextDoc } from "./richText";
 
 const parse = (input: unknown) => v.parse(richTextSchema, input);
 const fails = (input: unknown) => !v.safeParse(richTextSchema, input).success;
-const render = (input: unknown) => renderToStaticMarkup(<RichText doc={parse(input)} />);
+const render = (input: unknown) => renderToStaticMarkup(<RichTextView doc={parse(input)} />);
 
 const doc = (...content: unknown[]) => ({ type: "doc", content });
 const paragraph = (...content: unknown[]) => ({ type: "paragraph", content });
@@ -95,7 +94,7 @@ describe("richTextSchema", () => {
   });
 });
 
-describe("RichText", () => {
+describe("RichTextView", () => {
   it("renders_each_node", () => {
     const input = doc(
       paragraph(
