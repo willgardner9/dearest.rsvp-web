@@ -158,6 +158,17 @@ describe("createApp", () => {
     expect(await response.text()).not.toContain('rel="preload"');
   });
 
+  // A phone can scroll past the page. The body then shows, so it needs the same background.
+  it("gives_the_body_the_background_of_the_theme", async () => {
+    const document = { ...site.document!, theme: { preset: "evening" } };
+
+    const html = await (await setup(found({ document })).app.request("/to/alex-and-sam")).text();
+    const missing = await setup({ kind: "missing" }).app.request("/to/alex-and-sam");
+
+    expect(/<body[^>]*>/.exec(html)?.[0]).toContain("#1e2433");
+    expect(await missing.text()).toContain("<body>");
+  });
+
   it("accepts_a_final_slash", async () => {
     const { app, getSite } = setup();
 
