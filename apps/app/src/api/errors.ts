@@ -25,6 +25,7 @@ const _exhaustive: ErrorCode extends (typeof ERROR_CODES)[number] ? true : never
 void _exhaustive;
 
 const MESSAGES: Partial<Record<ErrorCode, string>> = {
+  unauthenticated: "Your session ended. Log in again in a new tab, then try again.",
   invalid_credentials: "The email or password is not correct.",
   email_taken: "An account with this email already exists. Log in instead.",
   invalid_input: "Check the fields and try again.",
