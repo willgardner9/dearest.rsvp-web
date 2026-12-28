@@ -1,8 +1,7 @@
 import * as v from "valibot";
 import type { BlockDefinition } from "./registry";
 import { isEmptyRichText, richTextSchema, type RichTextDoc } from "./richText";
-// Keep the extension. Without it, macOS reads this as `richText.ts`.
-import { RichText } from "./RichText.tsx";
+import { RichTextView } from "./RichTextView";
 import styles from "./textBlock.module.css";
 
 export type TextContent = { heading: string; body: RichTextDoc };
@@ -20,7 +19,7 @@ function TextBlock({ content: { heading, body } }: { content: TextContent }) {
       {hasHeading && <h2 className={styles.heading}>{heading}</h2>}
       {hasBody && (
         <div className={styles.body}>
-          <RichText doc={body} />
+          <RichTextView doc={body} />
         </div>
       )}
     </section>
