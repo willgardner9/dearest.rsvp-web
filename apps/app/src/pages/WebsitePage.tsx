@@ -5,7 +5,7 @@ import { errorMessage, useSaveSiteSettings, useSite, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { SiteEditor } from "../site/SiteEditor";
 import type { Site } from "../api";
-import { siteUrl, slugError, weddingSlug } from "../slug";
+import { siteUrl, slugError, slugFromText } from "../slug";
 
 const route = getRouteApi("/w/$tenantId/website");
 
@@ -66,7 +66,7 @@ function AddressForm({
   const save = useSaveSiteSettings(tenantId);
   const form = useForm({
     mode: "uncontrolled",
-    initialValues: { slug: site?.slug ?? weddingSlug(weddingName) },
+    initialValues: { slug: site?.slug ?? slugFromText(weddingName) },
     validate: { slug: (value) => slugError(normalizeSlug(value)) },
   });
 

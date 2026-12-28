@@ -97,7 +97,9 @@ function HomePageEditor({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const blocks = findPage(document, "")?.blocks ?? [];
+  const home = findPage(document, "");
+  const homeId = home?.id ?? "";
+  const blocks = home?.blocks ?? [];
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
   // The message stays until the next edit.
@@ -106,12 +108,12 @@ function HomePageEditor({
   const addBlock = () => {
     const id = crypto.randomUUID();
     setNewBlockId(id);
-    edit((current) => addTextBlock(current, id));
+    edit((current) => addTextBlock(current, homeId, id));
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(false);
-    if (over) edit((current) => moveBlock(current, String(active.id), String(over.id)));
+    if (over) edit((current) => moveBlock(current, homeId, String(active.id), String(over.id)));
   };
 
   return (
@@ -157,9 +159,9 @@ function HomePageEditor({
                         autoFocus={block.id === newBlockId}
                         disabled={conflict}
                         onChange={(changes) =>
-                          edit((current) => updateBlockContent(current, block.id, changes))
+                          edit((current) => updateBlockContent(current, homeId, block.id, changes))
                         }
-                        onRemove={() => edit((current) => removeBlock(current, block.id))}
+                        onRemove={() => edit((current) => removeBlock(current, homeId, block.id))}
                       />
                     ))}
                   </SortableContext>
