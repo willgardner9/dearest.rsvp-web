@@ -32,6 +32,13 @@ describe("errors", () => {
     expect(errorMessage(error)).toBe("The website is too large. Remove some text and try again.");
   });
 
+  it("maps_unauthenticated", () => {
+    const error = new ApiError(401, { error: "unauthenticated" });
+    expect(errorMessage(error)).toBe(
+      "Your session ended. Log in again in a new tab, then try again.",
+    );
+  });
+
   it("errorCode_reads_body", () => {
     expect(errorCode(new ApiError(409, { error: "email_taken" }))).toBe("email_taken");
     expect(errorCode(new ApiError(500, "oops"))).toBeNull();

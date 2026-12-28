@@ -1,52 +1,9 @@
 import { Input } from "@mantine/core";
 import { RichTextEditor } from "@mantine/tiptap";
-import { Link } from "@tiptap/extension-link";
-import { ListItem } from "@tiptap/extension-list";
 import { useEditor } from "@tiptap/react";
-import { StarterKit } from "@tiptap/starter-kit";
-import { isSafeHref, type RichTextDoc } from "@dearest/blocks";
+import type { RichTextDoc } from "@dearest/blocks";
 import { useEffect, useState } from "react";
-import { normalizeHref } from "./linkHref";
-
-// The link control gives the text that the user typed. Change it to a safe address.
-const SafeLink = Link.extend({
-  addCommands() {
-    const commands = this.parent!();
-    return {
-      ...commands,
-      setLink: (attributes) => (props) => {
-        const href = normalizeHref(attributes.href);
-        return href === null ? false : commands.setLink!({ ...attributes, href })(props);
-      },
-    };
-  },
-});
-
-// The editor can only make the nodes and marks of the rich text format.
-// `trailingNode` changes a document when the editor opens, so it is off.
-const extensions = [
-  StarterKit.configure({
-    heading: false,
-    blockquote: false,
-    code: false,
-    codeBlock: false,
-    horizontalRule: false,
-    strike: false,
-    underline: false,
-    link: false,
-    listItem: false,
-    trailingNode: false,
-  }),
-  // A list does not nest.
-  ListItem.extend({ content: "paragraph" }),
-  SafeLink.configure({
-    openOnClick: false,
-    defaultProtocol: "https",
-    isAllowedUri: (url) => isSafeHref(url),
-    // A paste of an address on selected text uses this check, not `isAllowedUri`.
-    shouldAutoLink: (url) => isSafeHref(url),
-  }),
-];
+import { extensions } from "./richTextExtensions";
 
 export function RichTextInput({
   label,
