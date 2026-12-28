@@ -19,7 +19,7 @@ describe("errors", () => {
 
   it("maps_slug_taken", () => {
     const error = new ApiError(409, { error: "slug_taken" });
-    expect(errorMessage(error)).toBe("Another wedding uses this address. Choose a different one.");
+    expect(errorMessage(error)).toBe("Another wedding uses this link. Choose a different one.");
   });
 
   it("maps_draft_conflict", () => {

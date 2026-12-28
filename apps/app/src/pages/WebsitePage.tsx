@@ -45,7 +45,7 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
   return (
     <>
       <Stack maw={600}>
-        <AddressForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
+        <LinkForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
       </Stack>
       {site.data && (
         <SiteEditor tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
@@ -54,7 +54,7 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
   );
 }
 
-function AddressForm({
+function LinkForm({
   tenantId,
   site,
   weddingName,
@@ -77,12 +77,12 @@ function AddressForm({
       <form onSubmit={onSubmit}>
         <Stack>
           {save.isError && (
-            <AppAlert kind="error" title="Could not save the address">
+            <AppAlert kind="error" title="Could not save the link">
               {errorMessage(save.error)}
             </AppAlert>
           )}
           <TextInput
-            label="Website address"
+            label="Website link"
             description={site ? "Links you already sent will stop working." : undefined}
             leftSection={
               <Text size="sm" c="dimmed">
@@ -96,7 +96,7 @@ function AddressForm({
           />
           <Group>
             <Button type="submit" loading={save.isPending}>
-              {site ? "Save address" : "Create website"}
+              {site ? "Save link" : "Create website"}
             </Button>
           </Group>
         </Stack>

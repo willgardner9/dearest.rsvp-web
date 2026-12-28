@@ -1,0 +1,117 @@
+/* The page folder looks like the folder view of a file explorer. */
+.folder {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 2.25rem;
+  padding-inline: var(--mantine-spacing-xs);
+}
+
+.icon {
+  flex: none;
+}
+
+/* The indent puts the tree line below the center of the folder icon. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  padding-left: calc(var(--mantine-spacing-xs) + 0.625rem);
+}
+
+/*
+ * The tree lines. Each item has a part of the vertical line and a short branch to
+ * its row. The line of the last item stops at its branch.
+ */
+.item {
+  --branch: 1.375rem;
+
+  position: relative;
+  padding-block: 0.125rem;
+  padding-left: 1rem;
+}
+
+.item::before,
+.item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-color: var(--mantine-color-stone-3);
+  border-style: solid;
+  border-width: 0;
+}
+
+.item::before {
+  top: 0;
+  bottom: 0;
+  border-left-width: 1px;
+}
+
+.item:last-child::before {
+  bottom: auto;
+  height: var(--branch);
+}
+
+.item::after {
+  top: var(--branch);
+  width: 0.75rem;
+  border-top-width: 1px;
+}
+
+/* The row that moves is above the other rows. */
+.item[data-moving] {
+  z-index: 1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  border-radius: var(--mantine-radius-md);
+}
+
+.row:hover {
+  background-color: var(--mantine-color-stone-1);
+}
+
+.item[data-moving] .row {
+  background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.row[data-selected] {
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+  font-weight: 600;
+}
+
+/* A long title ends with an ellipsis. */
+.page {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+  min-height: 2.5rem;
+  padding-inline: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+}
+
+.page:disabled {
+  color: var(--mantine-color-disabled-color);
+  cursor: not-allowed;
+}
+
+.handle {
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.form {
+  padding-block: 0.125rem;
+}
+
+.name {
+  flex: 1 1 10rem;
+}
