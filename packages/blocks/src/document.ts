@@ -8,7 +8,8 @@ export type SitePageData = {
   title: string;
   blocks: SiteBlock[];
 };
-export type SiteDocument = { schemaVersion: 1; pages: SitePageData[] };
+// `theme` can be any value. `readTheme` checks it.
+export type SiteDocument = { schemaVersion: 1; theme?: unknown; pages: SitePageData[] };
 
 // Each object is loose. The builder saves the document again, so unknown fields must stay.
 // The content of a block stays as it is. `parseBlock` checks it.
