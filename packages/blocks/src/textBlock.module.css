@@ -1,0 +1,12 @@
+/* A long word must fit the width of a phone. */
+.section {
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  font-family: var(--site-font-heading);
+}
+
+.body a {
+  color: var(--site-color-accent);
+}
