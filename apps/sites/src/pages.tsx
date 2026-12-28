@@ -9,12 +9,15 @@ function Page({
   title,
   cssHref,
   fonts = [],
+  background,
   children,
 }: {
   title: string;
   cssHref: string;
   // The font files that the browser gets before it reads the CSS.
   fonts?: string[];
+  // WARNING: The value goes into CSS. Give only a colour of `readTheme`.
+  background?: string;
   children: ReactNode;
 }) {
   return (
@@ -36,7 +39,8 @@ function Page({
         ))}
         <link rel="stylesheet" href={cssHref} />
       </head>
-      <body>{children}</body>
+      {/* A scroll past the end of the page shows the body, for example on a phone. */}
+      <body style={background ? { background } : undefined}>{children}</body>
     </html>
   );
 }
@@ -57,11 +61,13 @@ export function GuestPage({
 }) {
   const hrefOf = ({ slug }: SitePageData) => (slug ? `/to/${siteSlug}/${slug}` : `/to/${siteSlug}`);
   const document = site.document ?? NO_PAGES;
+  const theme = readTheme(document);
   return (
     <Page
       title={page?.slug ? `${page.title} – ${site.name}` : site.name}
       cssHref={cssHref}
-      fonts={PRELOAD_FONTS[readTheme(document).fonts]}
+      fonts={PRELOAD_FONTS[theme.fonts]}
+      background={theme.background}
     >
       <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} />
     </Page>

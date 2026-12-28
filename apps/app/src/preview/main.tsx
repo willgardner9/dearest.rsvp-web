@@ -1,7 +1,7 @@
 // The page in the iframe of the editor. It shows the draft of a site.
 // WARNING: Do not import Mantine, the router or the API layer. The preview must
 // look the same as the guest page.
-import { SitePage } from "@dearest/blocks";
+import { readTheme, SitePage } from "@dearest/blocks";
 import "@dearest/blocks/base.css";
 import "@dearest/blocks/fonts.css";
 import ReactDOM from "react-dom/client";
@@ -20,6 +20,8 @@ window.addEventListener("message", (event) => {
   // A new page starts at the top. An edit of the same page must not move it.
   if (page?.id !== shownId) window.scrollTo(0, 0);
   shownId = page?.id;
+  // The guest page gives its body the same background.
+  document.body.style.background = readTheme(draft).background;
   // The key makes a new page element, so the phone menu closes.
   root.render(
     <SitePage
