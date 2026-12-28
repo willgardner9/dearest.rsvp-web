@@ -1,4 +1,4 @@
-import { findPage, parseDocument, type SiteDocument } from "@dearest/blocks";
+import { parseDocument, type SiteDocument } from "@dearest/blocks";
 import {
   closestCenter,
   DndContext,
@@ -20,6 +20,7 @@ import { useState } from "react";
 import { errorMessage } from "../api/errors";
 import type { Site } from "../api/generated";
 import { AppAlert } from "../components/AppAlert";
+import { previewPage } from "../preview/message";
 import { BlockCard } from "./BlockCard";
 import {
   addTextBlock,
@@ -88,6 +89,8 @@ function HomePageEditor({
     onSuccess: (latest) => latest && onReload(latest),
   });
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
+  // `null` selects Home.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
   const [view, setView] = useState("edit");
   // The preview must not get the pointer during a drag.
@@ -97,23 +100,30 @@ function HomePageEditor({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const home = findPage(document, "");
-  const homeId = home?.id ?? "";
-  const blocks = home?.blocks ?? [];
+  // The editor and the preview use the same rule to find the page.
+  const page = previewPage({ name: weddingName, document, pageId: selectedId ?? "" });
+  const pageId = page?.id ?? "";
+  const blocks = page?.blocks ?? [];
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
   // The message stays until the next edit.
   const published = publish.data === document;
 
+  const selectPage = (id: string) => {
+    setSelectedId(id);
+    // No text field of the new page gets the focus.
+    setNewBlockId(null);
+  };
+
   const addBlock = () => {
     const id = crypto.randomUUID();
     setNewBlockId(id);
-    edit((current) => addTextBlock(current, homeId, id));
+    edit((current) => addTextBlock(current, pageId, id));
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(false);
-    if (over) edit((current) => moveBlock(current, homeId, String(active.id), String(over.id)));
+    if (over) edit((current) => moveBlock(current, pageId, String(active.id), String(over.id)));
   };
 
   return (
@@ -131,13 +141,15 @@ function HomePageEditor({
       <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
-            <Title order={3}>Home page</Title>
+            <Title order={3}>{page?.title}</Title>
 
             <Fieldset variant="unstyled" miw={0} disabled={conflict}>
               <Stack>
                 {blocks.length === 0 && (
                   <Text c="dimmed">
-                    Your home page shows only your names. Add text to tell guests more.
+                    {page?.slug
+                      ? "This page has no text. Add text to tell guests more."
+                      : "Your home page shows only your names. Add text to tell guests more."}
                   </Text>
                 )}
                 <DndContext
@@ -159,9 +171,9 @@ function HomePageEditor({
                         autoFocus={block.id === newBlockId}
                         disabled={conflict}
                         onChange={(changes) =>
-                          edit((current) => updateBlockContent(current, homeId, block.id, changes))
+                          edit((current) => updateBlockContent(current, pageId, block.id, changes))
                         }
-                        onRemove={() => edit((current) => removeBlock(current, homeId, block.id))}
+                        onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
                       />
                     ))}
                   </SortableContext>
@@ -240,7 +252,12 @@ function HomePageEditor({
           </Stack>
         </div>
         <div className={classes.preview}>
-          <SitePreview name={weddingName} document={document} />
+          <SitePreview
+            name={weddingName}
+            document={document}
+            pageId={pageId}
+            onSelectPage={selectPage}
+          />
         </div>
       </div>
     </Stack>
