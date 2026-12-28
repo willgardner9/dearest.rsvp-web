@@ -74,27 +74,30 @@ export function ThemeSettings({
                   ))}
                 </div>
               </div>
-              {/* React also sends the events of the colour picker portal to this element. */}
-              <Box onPointerDown={startDrag}>
-                <Stack gap="sm">
-                  <ColorField
-                    label="Accent colour"
-                    value={theme.accent}
-                    disabled={disabled}
-                    onChange={(accent) => onChange({ accent })}
-                  />
-                  <ColorField
-                    label="Background colour"
-                    value={theme.background}
-                    disabled={disabled}
-                    onChange={(background) => onChange({ background })}
-                  />
-                </Stack>
-              </Box>
-              {/* The element is always there, so a screen reader tells a new warning. */}
-              <Text role="status" size="sm" c="orange.9">
-                {hardToRead && CONTRAST_WARNING}
-              </Text>
+              {/* The warning is in this element, so an empty warning adds no gap. */}
+              <div>
+                {/* React also sends the events of the colour picker portal to this element. */}
+                <Box onPointerDown={startDrag}>
+                  <Stack gap="sm">
+                    <ColorField
+                      label="Accent colour"
+                      value={theme.accent}
+                      disabled={disabled}
+                      onChange={(accent) => onChange({ accent })}
+                    />
+                    <ColorField
+                      label="Background colour"
+                      value={theme.background}
+                      disabled={disabled}
+                      onChange={(background) => onChange({ background })}
+                    />
+                  </Stack>
+                </Box>
+                {/* The element is always there, so a screen reader tells a new warning. */}
+                <Text role="status" size="sm" c="orange.9" mt={hardToRead ? "sm" : 0}>
+                  {hardToRead && CONTRAST_WARNING}
+                </Text>
+              </div>
               <Select
                 label="Fonts"
                 data={FONT_PAIRS.map((pair) => ({ value: pair.id, label: pair.name }))}
@@ -155,6 +158,9 @@ function ColorField({
       withEyeDropper={false}
       disabled={disabled}
       value={text ?? value}
+      // The picker opens below the input, and a blur removes the error. Thus the error is
+      // above the input, or the couple cannot see it.
+      inputWrapperOrder={["label", "error", "input", "description"]}
       // Only a bad text stays in the state.
       error={text === null ? null : COLOR_ERROR}
       onChange={change}
