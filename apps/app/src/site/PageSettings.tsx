@@ -28,6 +28,18 @@ export function PageSettings({
   // draft during an edit, so the draft can have only a part of a new value.
   const firstName = useRef(page.title);
   const firstSlug = useRef(page.slug);
+  // True after the window lost the focus. The field then keeps the focus, and it gets
+  // a new focus event when the couple comes back.
+  const windowLeft = useRef(false);
+
+  const enter = (remember: () => void) => {
+    if (!windowLeft.current) remember();
+  };
+
+  const leave = (field: HTMLInputElement, restore: () => void) => {
+    windowLeft.current = document.activeElement === field;
+    if (!windowLeft.current) restore();
+  };
 
   const leaveName = () => {
     if (!name.trim()) onRename(firstName.current);
@@ -59,10 +71,8 @@ export function PageSettings({
         value={name}
         error={name.trim() ? null : PAGE_NAME_ERROR}
         onChange={(event) => changeName(event.currentTarget.value)}
-        onFocus={() => {
-          firstName.current = page.title;
-        }}
-        onBlur={leaveName}
+        onFocus={() => enter(() => (firstName.current = page.title))}
+        onBlur={(event) => leave(event.currentTarget, leaveName)}
       />
       <div>
         <TextInput
@@ -74,10 +84,8 @@ export function PageSettings({
           value={link}
           error={linkError}
           onChange={(event) => changeLink(event.currentTarget.value)}
-          onFocus={() => {
-            firstSlug.current = page.slug;
-          }}
-          onBlur={leaveLink}
+          onFocus={() => enter(() => (firstSlug.current = page.slug))}
+          onBlur={(event) => leave(event.currentTarget, leaveLink)}
         />
         {/* This is the link of the saved value, not of the text in the field. */}
         <Text size="sm" c="dimmed" mt={4} style={{ overflowWrap: "anywhere" }}>

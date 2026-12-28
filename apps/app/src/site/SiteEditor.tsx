@@ -108,12 +108,19 @@ function PagesEditor({
   // The message stays until the next edit.
   const published = publish.data === document;
 
+  // WARNING: Call this before the page changes, while the block list is still there.
+  // The keyboard sensor of dnd-kit keeps its listeners on the document after its list
+  // goes away. Then the next Space or Enter moves a block of the old page. The sensor
+  // has no function to stop a drag, but it stops one when the window changes its size.
+  const cancelDrag = () => {
+    if (dragging) window.dispatchEvent(new Event("resize"));
+  };
+
   const selectPage = (id: string) => {
+    cancelDrag();
     setSelectedId(id);
     // No text field of the new page gets the focus.
     setNewBlockId(null);
-    // A new page removes the block list, so a block drag cannot end.
-    setDragging(false);
   };
 
   const addBlock = () => {
@@ -132,13 +139,13 @@ function PagesEditor({
     if (blocks.length > 0 && !window.confirm(`Remove the page "${page?.title}" and its text?`)) {
       return;
     }
+    cancelDrag();
     // "Remove page" goes away. Show Home first, then move the focus to its title.
     flushSync(() => {
       edit((current) => removePage(current, pageId));
       // `null` selects Home.
       setSelectedId(null);
       setNewBlockId(null);
-      setDragging(false);
     });
     titleRef.current?.focus();
   };
@@ -197,9 +204,12 @@ function PagesEditor({
                       : "This page is empty. Add text to tell guests more."}
                   </Text>
                 )}
-                {/* The key stops a keyboard drag when the page changes. */}
+                {/*
+                 * Each page gets a new list. The key must not be equal to the key of
+                 * `PageSettings`, or React keeps the fields of the old page.
+                 */}
                 <SortableList
-                  key={pageId}
+                  key={`blocks-${pageId}`}
                   ids={blocks.map((block) => block.id)}
                   labelOf={(id) => `text block ${blocks.findIndex((block) => block.id === id) + 1}`}
                   onMove={(id, overId) => edit((current) => moveBlock(current, pageId, id, overId))}
