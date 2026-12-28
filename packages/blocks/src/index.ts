@@ -7,3 +7,13 @@ export type { Inline, ListItem, Mark, Paragraph, RichTextDoc, RichTextNode } fro
 export { SitePage } from "./SitePage";
 export { textBlock } from "./textBlock";
 export type { TextContent } from "./textBlock";
+export {
+  contrast,
+  FONT_PAIRS,
+  isColor,
+  readTheme,
+  textColor,
+  THEME_PRESETS,
+  themeStyle,
+} from "./theme";
+export type { FontPairId, PresetId, SiteTheme, ThemeValues } from "./theme";

@@ -26,8 +26,8 @@ const gate = sitePage("gate", "welcome", "Secret gate", "gate");
 const home = sitePage("home", "", "Home");
 const travel = sitePage("travel", "travel", "Travel");
 
-function renderSite(page: SitePageData, pages = [gate, home, travel]) {
-  const document: SiteDocument = { schemaVersion: 1, pages };
+function renderSite(page: SitePageData, pages = [gate, home, travel], theme?: unknown) {
+  const document: SiteDocument = { schemaVersion: 1, theme, pages };
   return renderToStaticMarkup(
     <SitePage name="Alex & Sam" document={document} page={page} hrefOf={hrefOf} />,
   );
@@ -105,5 +105,34 @@ describe("SitePage", () => {
 
     expect(h1Of(html)).toEqual(["Travel"]);
     expect(html).toContain('<a href="/x/">Alex &amp; Sam</a>');
+  });
+
+  const styleOfRoot = (html: string) => html.match(/^<div [^>]*style="([^"]*)"/)![1];
+
+  it("a_site_without_a_theme_has_the_classic_look", () => {
+    const style = styleOfRoot(render([]));
+
+    expect(style).toContain("--site-color-background:#ffffff");
+    expect(style).toContain("--site-color-text:#2b2622");
+    expect(style).toContain("--site-color-accent:#9c3d54");
+    expect(style).toContain("--site-font-heading:Georgia, serif");
+    expect(style).toContain("--site-font-body:system-ui, sans-serif");
+  });
+
+  it.each([
+    ["one page", [home]],
+    ["navigation", [home, travel]],
+  ])("the_theme_sets_the_properties_of_the_page: %s", (_name, pages) => {
+    const style = styleOfRoot(renderSite(home, pages, { preset: "evening" }));
+
+    expect(style).toContain("--site-color-background:#1e2433");
+    expect(style).toContain("--site-color-text:#ffffff");
+    expect(style).toContain("--site-color-accent:#e0b872");
+  });
+
+  it("a_bad_theme_does_not_reach_the_style", () => {
+    const html = renderSite(home, [home], { accent: "red;background:url(//x)" });
+
+    expect(html).not.toContain("url(//x)");
   });
 });

@@ -1,6 +1,7 @@
 import { findPage, sitePages, type SiteDocument, type SitePageData } from "./document";
 import { parseBlock, renderBlock } from "./registry";
 import styles from "./SitePage.module.css";
+import { readTheme, themeStyle } from "./theme";
 
 // One full page, without `<html>` or `<head>`, so a preview can use it too.
 // A site with two pages or more has a header with the navigation.
@@ -17,10 +18,11 @@ export function SitePage({
 }) {
   const blocks = (page?.blocks ?? []).flatMap((block) => parseBlock(block) ?? []);
   const pages = sitePages(document);
+  const style = themeStyle(readTheme(document));
   const title = <h1 className={styles.title}>{name}</h1>;
   if (pages.length < 2 || !page) {
     return (
-      <div className={styles.site}>
+      <div className={styles.site} style={style}>
         <main>
           {title}
           {blocks.map(renderBlock)}
@@ -39,7 +41,7 @@ export function SitePage({
     </li>
   ));
   return (
-    <div className={styles.site}>
+    <div className={styles.site} style={style}>
       <header>
         {isHome ? (
           title

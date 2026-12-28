@@ -1,11 +1,8 @@
-/* One column. A page that shows only the names puts them in the centre of the screen. */
+/*
+ * One column. A page that shows only the names puts them in the centre of the screen.
+ * The `--site-*` properties come from `theme.ts`, in the `style` of the root.
+ */
 .site {
-  --site-color-text: #2b2622;
-  --site-color-background: #ffffff;
-  --site-color-accent: #9c3d54;
-  --site-font-heading: Georgia, serif;
-  --site-font-body: system-ui, sans-serif;
-
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 40rem);

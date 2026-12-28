@@ -32,6 +32,10 @@ describe("parseDocument", () => {
     expect(parseDocument(input)).toStrictEqual(input);
   });
 
+  it("keeps_a_bad_theme", () => {
+    expect(parseDocument({ ...defaultDocument, theme: "bad" })?.theme).toBe("bad");
+  });
+
   it("accepts_a_block_without_content", () => {
     const bare = { id: "b1", type: "text" };
     const other = { id: "b2", type: "text", content: { heading: "Travel" } };
