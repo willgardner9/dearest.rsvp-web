@@ -36,10 +36,11 @@ export async function publishSite(tenantId: string, input: { updated_at: string 
   return data;
 }
 
-export function useSite(tenantId: string) {
+export function useSite(tenantId: string, options?: { refetchOnMount?: "always" }) {
   return useQuery({
     queryKey: siteKeys.detail(tenantId),
     queryFn: () => fetchSite(tenantId),
+    ...options,
   });
 }
 

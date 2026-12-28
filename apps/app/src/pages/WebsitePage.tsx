@@ -3,6 +3,7 @@ import { useForm } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
 import { errorMessage, useSaveSiteSettings, useSite, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { SiteEditor } from "../site/SiteEditor";
 import type { Site } from "../api";
 import { siteUrl, slugError, weddingSlug } from "../slug";
 
@@ -25,20 +26,28 @@ export function WebsitePage() {
 }
 
 function WebsiteSettings({ tenantId }: { tenantId: string }) {
-  const site = useSite(tenantId);
+  // The editor must not start with an old draft from the cache.
+  const site = useSite(tenantId, { refetchOnMount: "always" });
   const tenant = useTenant(tenantId);
-  const error = site.error ?? tenant.error;
 
-  if (error) {
+  // `null` is data: the wedding has no site. `undefined` shows that the site did not load yet.
+  // A failed background refresh keeps the data. It must not remove the editor.
+  if (site.data === undefined || !tenant.data) {
+    const error = site.error ?? tenant.error;
+    if (!error) return <Loader />;
     return (
       <AppAlert kind="error" title="Could not load the website">
         {errorMessage(error)}
       </AppAlert>
     );
   }
-  // `null` is data: the wedding has no site. `undefined` shows that the site did not load yet.
-  if (site.data === undefined || !tenant.data) return <Loader />;
-  return <AddressForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />;
+  if (!site.isFetchedAfterMount) return <Loader />;
+  return (
+    <>
+      <AddressForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
+      {site.data && <SiteEditor tenantId={tenantId} site={site.data} />}
+    </>
+  );
 }
 
 function AddressForm({
