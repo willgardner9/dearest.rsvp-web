@@ -1,5 +1,6 @@
 // The HTML pages. A page has no JavaScript.
-import { type SiteDocument, SitePage, type SitePageData } from "@dearest/blocks";
+import { readTheme, type SiteDocument, SitePage, type SitePageData } from "@dearest/blocks";
+import { PRELOAD_FONTS } from "@dearest/blocks/fontFiles";
 import type { ReactElement, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import type { PublishedSite } from "./siteSource";
@@ -7,10 +8,13 @@ import type { PublishedSite } from "./siteSource";
 function Page({
   title,
   cssHref,
+  fonts = [],
   children,
 }: {
   title: string;
   cssHref: string;
+  // The font files that the browser gets before it reads the CSS.
+  fonts?: string[];
   children: ReactNode;
 }) {
   return (
@@ -19,6 +23,17 @@ function Page({
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
+        {fonts.map((href) => (
+          // A font request has no cookies. Without `crossOrigin`, the browser gets the file twice.
+          <link
+            key={href}
+            rel="preload"
+            as="font"
+            type="font/woff2"
+            href={href}
+            crossOrigin="anonymous"
+          />
+        ))}
         <link rel="stylesheet" href={cssHref} />
       </head>
       <body>{children}</body>
@@ -41,9 +56,14 @@ export function GuestPage({
   cssHref: string;
 }) {
   const hrefOf = ({ slug }: SitePageData) => (slug ? `/to/${siteSlug}/${slug}` : `/to/${siteSlug}`);
+  const document = site.document ?? NO_PAGES;
   return (
-    <Page title={page?.slug ? `${page.title} – ${site.name}` : site.name} cssHref={cssHref}>
-      <SitePage name={site.name} document={site.document ?? NO_PAGES} page={page} hrefOf={hrefOf} />
+    <Page
+      title={page?.slug ? `${page.title} – ${site.name}` : site.name}
+      cssHref={cssHref}
+      fonts={PRELOAD_FONTS[readTheme(document).fonts]}
+    >
+      <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} />
     </Page>
   );
 }
