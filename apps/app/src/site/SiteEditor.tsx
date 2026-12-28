@@ -2,7 +2,8 @@ import { parseDocument, sitePages, type SiteDocument } from "@dearest/blocks";
 import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { errorMessage } from "../api/errors";
 import type { Site } from "../api/generated";
 import { AppAlert } from "../components/AppAlert";
@@ -38,6 +39,8 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
   // The editor starts with this copy of the site. Later changes of `site` do not
   // change it. "Load the latest version" gives a new copy and a new key.
   const [start, setStart] = useState({ site, key: 0 });
+  // `null` selects Home. The selected page stays after "Load the latest version".
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   return (
     <DraftEditor
       key={start.key}
@@ -45,6 +48,8 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
       site={start.site}
       siteSlug={site.slug}
       weddingName={weddingName}
+      selectedId={selectedId}
+      setSelectedId={setSelectedId}
       onReload={(latest) => setStart((old) => ({ site: latest, key: old.key + 1 }))}
     />
   );
@@ -56,6 +61,8 @@ type DraftEditorProps = {
   /** The website link now. `site` can have an old one. */
   siteSlug: string;
   weddingName: string;
+  selectedId: string | null;
+  setSelectedId: (id: string | null) => void;
   onReload: (site: Site) => void;
 };
 
@@ -73,6 +80,8 @@ function PagesEditor({
   siteSlug,
   weddingName,
   initialDocument,
+  selectedId,
+  setSelectedId,
   onReload,
 }: DraftEditorProps & { initialDocument: SiteDocument }) {
   const editor = useDraftEditor(tenantId, site, initialDocument);
@@ -83,12 +92,11 @@ function PagesEditor({
     onSuccess: (latest) => latest && onReload(latest),
   });
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
-  // `null` selects Home.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
   const [view, setView] = useState("edit");
   // The preview must not get the pointer during a drag.
   const [dragging, setDragging] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   // The editor and the preview use the same rule to find the page.
   const page = previewPage({ name: weddingName, document, pageId: selectedId ?? "" });
   const pageId = page?.id ?? "";
@@ -104,6 +112,8 @@ function PagesEditor({
     setSelectedId(id);
     // No text field of the new page gets the focus.
     setNewBlockId(null);
+    // A new page removes the block list, so a block drag cannot end.
+    setDragging(false);
   };
 
   const addBlock = () => {
@@ -122,10 +132,15 @@ function PagesEditor({
     if (blocks.length > 0 && !window.confirm(`Remove the page "${page?.title}" and its text?`)) {
       return;
     }
-    edit((current) => removePage(current, pageId));
-    // `null` selects Home.
-    setSelectedId(null);
-    setNewBlockId(null);
+    // "Remove page" goes away. Show Home first, then move the focus to its title.
+    flushSync(() => {
+      edit((current) => removePage(current, pageId));
+      // `null` selects Home.
+      setSelectedId(null);
+      setNewBlockId(null);
+      setDragging(false);
+    });
+    titleRef.current?.focus();
   };
 
   return (
@@ -153,7 +168,13 @@ function PagesEditor({
               onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
               onDragging={setDragging}
             />
-            <Title order={3} style={{ overflowWrap: "anywhere" }}>
+            {/* The title gets the focus only from the code, so it has no outline. */}
+            <Title
+              order={3}
+              ref={titleRef}
+              tabIndex={-1}
+              style={{ overflowWrap: "anywhere", outline: "none" }}
+            >
               {page?.title}
             </Title>
 
@@ -176,8 +197,11 @@ function PagesEditor({
                       : "This page is empty. Add text to tell guests more."}
                   </Text>
                 )}
+                {/* The key stops a keyboard drag when the page changes. */}
                 <SortableList
+                  key={pageId}
                   ids={blocks.map((block) => block.id)}
+                  labelOf={(id) => `text block ${blocks.findIndex((block) => block.id === id) + 1}`}
                   onMove={(id, overId) => edit((current) => moveBlock(current, pageId, id, overId))}
                   onDragging={setDragging}
                 >

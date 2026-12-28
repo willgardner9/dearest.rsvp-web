@@ -10,6 +10,7 @@ import {
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { PAGE_NAME_ERROR } from "./pages";
 import classes from "./PageTree.module.css";
 import { SortableList } from "./SortableList";
 
@@ -45,7 +46,12 @@ export function PageTree({
           {folderName}
         </Text>
       </div>
-      <SortableList ids={movable} onMove={onMove} onDragging={onDragging}>
+      <SortableList
+        ids={movable}
+        labelOf={(id) => pages.find((page) => page.id === id)?.title ?? ""}
+        onMove={onMove}
+        onDragging={onDragging}
+      >
         <ul className={classes.list}>
           {pages.map((page) => {
             const row = {
@@ -155,7 +161,7 @@ function AddPage({ disabled, onAdd }: { disabled: boolean; onAdd: (title: string
     event.preventDefault();
     if (disabled || name === null) return;
     if (!name.trim()) {
-      setError("Enter a page name.");
+      setError(PAGE_NAME_ERROR);
       return;
     }
     onAdd(name);
@@ -183,7 +189,9 @@ function AddPage({ disabled, onAdd }: { disabled: boolean; onAdd: (title: string
       className={classes.form}
       onSubmit={submit}
       onKeyDown={(event) => {
-        if (event.key === "Escape") close();
+        // During IME composition, Escape stops the composition and not the form.
+        const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+        if (event.key === "Escape" && !composing) close();
       }}
     >
       <Group gap="xs" align="flex-start">
