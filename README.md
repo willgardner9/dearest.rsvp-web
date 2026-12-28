@@ -9,7 +9,7 @@ The API is in the `dearest.rsvp-api` repository. The deployed API is `https://ap
 The repository uses yarn workspaces. Run all commands from the root.
 
 - `apps/app/`: the builder. This is the app that couples use. Its `Dockerfile`, `nginx.conf` and `openapi-ts.config.ts` are in this folder.
-- `apps/sites/`: the server of the guest sites. It renders the pages that guests see at `/to/<slug>`. Its `Dockerfile` is in this folder.
+- `apps/sites/`: the server of the guest sites. It renders the pages that guests see at `/to/<slug>` and `/to/<slug>/<page>`. Its `Dockerfile` is in this folder.
   Run `yarn workspace @dearest/sites dev` to build it and start it on port `3100`. It needs the internal port of the API (see "Environment variables").
 - `packages/blocks/`: the site document, the Text block and the page renderer. The builder and the guest sites use this package. It does not use Mantine or Tiptap.
 
@@ -121,20 +121,20 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 
 ## Pages
 
-| Path                    | Who                 | Purpose                                                                  |
-| ----------------------- | ------------------- | ------------------------------------------------------------------------ |
-| `/login`                | logged out          | Log in with email and password                                           |
-| `/signup`               | logged out          | Create an account                                                        |
-| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                            |
-| `/verify-email/confirm` | anyone              | Open the link from the verification email                                |
-| `/forgot-password`      | logged out          | Request a password reset email                                           |
-| `/reset-password`       | anyone              | Set a new password from the reset email link                             |
-| `/invite/$token`        | anyone              | Join a wedding from an invite                                            |
-| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                 |
-| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                 |
-| `/w/$tenantId`          | member              | Wedding home                                                             |
-| `/w/$tenantId/website`  | member              | The website address, the home page text blocks, the preview, and Publish |
-| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                            |
+| Path                    | Who                 | Purpose                                                                     |
+| ----------------------- | ------------------- | --------------------------------------------------------------------------- |
+| `/login`                | logged out          | Log in with email and password                                              |
+| `/signup`               | logged out          | Create an account                                                           |
+| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                               |
+| `/verify-email/confirm` | anyone              | Open the link from the verification email                                   |
+| `/forgot-password`      | logged out          | Request a password reset email                                              |
+| `/reset-password`       | anyone              | Set a new password from the reset email link                                |
+| `/invite/$token`        | anyone              | Join a wedding from an invite                                               |
+| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                    |
+| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                    |
+| `/w/$tenantId`          | member              | Wedding home                                                                |
+| `/w/$tenantId/website`  | member              | The website link, the pages and their text blocks, the preview, and Publish |
+| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                               |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.
 The session is an `HttpOnly` cookie from the API. The web app never reads a token.
@@ -157,7 +157,7 @@ The API sends all email to Mailpit. Open the Mailpit UI at `http://localhost:802
 - `apps/app/src/routing.ts`: the redirect rules. Unit tests cover them.
 - `apps/app/src/pages/`: one component for each page.
 - `apps/app/src/components/`: shared React components.
-- `apps/app/src/site/`: the editor of the wedding website. `draft.ts` edits the document, and `draftSaver.ts` saves it. The other files are the React parts.
+- `apps/app/src/site/`: the editor of the wedding website. `draft.ts` edits the blocks, `pages.ts` edits the pages, and `draftSaver.ts` saves it. The other files are the React parts.
 - `apps/app/src/preview/`: the page in the preview iframe. It does not use Mantine. `nginx.conf` lets only the builder frame it.
 - `apps/app/src/queryClient.ts`: the TanStack Query client.
 

@@ -1,20 +1,6 @@
-import { parseDocument, type SiteDocument } from "@dearest/blocks";
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { parseDocument, sitePages, type SiteDocument } from "@dearest/blocks";
 import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage } from "../api/errors";
@@ -30,8 +16,12 @@ import {
   updateBlockContent,
 } from "./draft";
 import type { SaveState } from "./draftSaver";
+import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
+import { PageSettings } from "./PageSettings";
+import { PageTree } from "./PageTree";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
+import { SortableList } from "./SortableList";
 import { useDraftEditor } from "./useDraftEditor";
 
 const STATUS: Record<SaveState["kind"], string> = {
@@ -53,6 +43,7 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
       key={start.key}
       tenantId={tenantId}
       site={start.site}
+      siteSlug={site.slug}
       weddingName={weddingName}
       onReload={(latest) => setStart((old) => ({ site: latest, key: old.key + 1 }))}
     />
@@ -62,6 +53,8 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
 type DraftEditorProps = {
   tenantId: string;
   site: Site;
+  /** The website link now. `site` can have an old one. */
+  siteSlug: string;
   weddingName: string;
   onReload: (site: Site) => void;
 };
@@ -71,12 +64,13 @@ function DraftEditor(props: DraftEditorProps) {
   if (!document) {
     return <AppAlert kind="error" title="This website cannot be edited here" />;
   }
-  return <HomePageEditor {...props} initialDocument={document} />;
+  return <PagesEditor {...props} initialDocument={document} />;
 }
 
-function HomePageEditor({
+function PagesEditor({
   tenantId,
   site,
+  siteSlug,
   weddingName,
   initialDocument,
   onReload,
@@ -95,15 +89,12 @@ function HomePageEditor({
   const [view, setView] = useState("edit");
   // The preview must not get the pointer during a drag.
   const [dragging, setDragging] = useState(false);
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-
   // The editor and the preview use the same rule to find the page.
   const page = previewPage({ name: weddingName, document, pageId: selectedId ?? "" });
   const pageId = page?.id ?? "";
   const blocks = page?.blocks ?? [];
+  // Home has no link of its own, and the couple cannot rename or remove it.
+  const isHome = !page?.slug;
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
   // The message stays until the next edit.
@@ -121,9 +112,20 @@ function HomePageEditor({
     edit((current) => addTextBlock(current, pageId, id));
   };
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    setDragging(false);
-    if (over) edit((current) => moveBlock(current, pageId, String(active.id), String(over.id)));
+  const addNewPage = (title: string) => {
+    const id = crypto.randomUUID();
+    edit((current) => addPage(current, id, title));
+    selectPage(id);
+  };
+
+  const removeCurrentPage = () => {
+    if (blocks.length > 0 && !window.confirm(`Remove the page "${page?.title}" and its text?`)) {
+      return;
+    }
+    edit((current) => removePage(current, pageId));
+    // `null` selects Home.
+    setSelectedId(null);
+    setNewBlockId(null);
   };
 
   return (
@@ -141,44 +143,59 @@ function HomePageEditor({
       <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
-            <Title order={3}>{page?.title}</Title>
+            <PageTree
+              folderName={weddingName}
+              pages={sitePages(document)}
+              selectedId={page?.id}
+              disabled={conflict}
+              onSelect={selectPage}
+              onAdd={addNewPage}
+              onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
+              onDragging={setDragging}
+            />
+            <Title order={3} style={{ overflowWrap: "anywhere" }}>
+              {page?.title}
+            </Title>
 
             <Fieldset variant="unstyled" miw={0} disabled={conflict}>
               <Stack>
+                {page && !isHome && (
+                  <PageSettings
+                    key={page.id}
+                    page={page}
+                    siteSlug={siteSlug}
+                    slugError={(slug) => pageSlugError(document, pageId, slug)}
+                    onRename={(title) => edit((current) => renamePage(current, pageId, title))}
+                    onSlugChange={(slug) => edit((current) => setPageSlug(current, pageId, slug))}
+                  />
+                )}
                 {blocks.length === 0 && (
                   <Text c="dimmed">
-                    {page?.slug
-                      ? "This page has no text. Add text to tell guests more."
-                      : "Your home page shows only your names. Add text to tell guests more."}
+                    {isHome
+                      ? "Your home page shows only your names. Add text to tell guests more."
+                      : "This page is empty. Add text to tell guests more."}
                   </Text>
                 )}
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragStart={() => setDragging(true)}
-                  onDragEnd={onDragEnd}
-                  onDragCancel={() => setDragging(false)}
+                <SortableList
+                  ids={blocks.map((block) => block.id)}
+                  onMove={(id, overId) => edit((current) => moveBlock(current, pageId, id, overId))}
+                  onDragging={setDragging}
                 >
-                  <SortableContext
-                    items={blocks.map((block) => block.id)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    {blocks.map((block, index) => (
-                      <BlockCard
-                        key={block.id}
-                        block={block}
-                        position={index + 1}
-                        autoFocus={block.id === newBlockId}
-                        disabled={conflict}
-                        onChange={(changes) =>
-                          edit((current) => updateBlockContent(current, pageId, block.id, changes))
-                        }
-                        onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
-                      />
-                    ))}
-                  </SortableContext>
-                </DndContext>
-                <Group>
+                  {blocks.map((block, index) => (
+                    <BlockCard
+                      key={block.id}
+                      block={block}
+                      position={index + 1}
+                      autoFocus={block.id === newBlockId}
+                      disabled={conflict}
+                      onChange={(changes) =>
+                        edit((current) => updateBlockContent(current, pageId, block.id, changes))
+                      }
+                      onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
+                    />
+                  ))}
+                </SortableList>
+                <Group justify="space-between">
                   <Button
                     variant="default"
                     leftSection={<PlusIcon size={16} aria-hidden="true" />}
@@ -186,6 +203,16 @@ function HomePageEditor({
                   >
                     Add text
                   </Button>
+                  {!isHome && (
+                    <Button
+                      variant="subtle"
+                      color="red"
+                      leftSection={<TrashIcon size={16} aria-hidden="true" />}
+                      onClick={removeCurrentPage}
+                    >
+                      Remove page
+                    </Button>
+                  )}
                 </Group>
               </Stack>
             </Fieldset>
