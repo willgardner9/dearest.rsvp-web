@@ -94,7 +94,7 @@ export function ThemeSettings({
                   </Stack>
                 </Box>
                 {/* The element is always there, so a screen reader tells a new warning. */}
-                <Text role="status" size="sm" c="orange.9" mt={hardToRead ? "sm" : 0}>
+                <Text role="status" size="sm" c="red.9" mt={hardToRead ? "sm" : 0}>
                   {hardToRead && CONTRAST_WARNING}
                 </Text>
               </div>
@@ -158,9 +158,15 @@ function ColorField({
       withEyeDropper={false}
       disabled={disabled}
       value={text ?? value}
-      // The picker opens below the input, and a blur removes the error. Thus the error is
-      // above the input, or the couple cannot see it.
+      // The picker always opens below the input, so it does not hide the label. It hides
+      // the text below the input, and a blur removes the error. Thus the error is above the
+      // input.
       inputWrapperOrder={["label", "error", "input", "description"]}
+      // `popoverProps` replaces the default of `ColorInput`, so give its transition again.
+      popoverProps={{
+        transitionProps: { transition: "fade", duration: 0 },
+        middlewares: { flip: false, shift: true },
+      }}
       // Only a bad text stays in the state.
       error={text === null ? null : COLOR_ERROR}
       onChange={change}
