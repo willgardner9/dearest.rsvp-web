@@ -1,4 +1,4 @@
-/* One column in the centre of the screen. A long page starts at the top. */
+/* One column. A page that shows only the names puts them in the centre of the screen. */
 .site {
   --site-color-text: #2b2622;
   --site-color-background: #ffffff;
@@ -15,6 +15,14 @@
   color: var(--site-color-text);
   background: var(--site-color-background);
   font-family: var(--site-font-body);
+}
+
+/*
+ * A page that shows a block starts at the top. An empty block renders no `section`,
+ * so a page with only empty blocks stays in the centre.
+ */
+.site:has(section) {
+  align-content: start;
 }
 
 /* A long name breaks, so it fits a phone. */

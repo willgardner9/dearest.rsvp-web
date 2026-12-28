@@ -37,9 +37,17 @@ const inlineSchema = v.variant("type", [
   v.object({ type: v.literal("hardBreak") }),
 ]);
 
+// ProseMirror throws on an empty text node, and then the editor opens empty.
+const inlinesSchema = v.pipe(
+  v.array(inlineSchema),
+  v.transform((inlines) =>
+    inlines.filter((inline) => inline.type !== "text" || inline.text !== ""),
+  ),
+);
+
 const paragraphSchema = v.object({
   type: v.literal("paragraph"),
-  content: v.optional(v.array(inlineSchema), []),
+  content: v.optional(inlinesSchema, []),
 });
 
 const listItemSchema = v.object({
@@ -55,7 +63,11 @@ const nodeSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("orderedList"),
-    attrs: v.optional(v.object({ start: v.optional(v.pipe(v.number(), v.integer()), 1) }), {}),
+    // A bad start number does not reject the block. The list then starts at 1.
+    attrs: v.fallback(
+      v.optional(v.object({ start: v.fallback(v.pipe(v.number(), v.integer()), 1) }), { start: 1 }),
+      { start: 1 },
+    ),
     content: v.optional(v.array(listItemSchema), []),
   }),
 ]);

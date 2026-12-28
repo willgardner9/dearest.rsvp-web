@@ -1,5 +1,6 @@
 // The routes of the guest sites.
-// WARNING: A site can hold its password. Send only the name of an open site in a page.
+// WARNING: A site can hold its password. A page shows only the name and the published
+// home page blocks of an open site. Never send the password or the gate page to a page.
 import { createHash } from "node:crypto";
 import { type Context, Hono } from "hono";
 import type { Assets } from "./assets";

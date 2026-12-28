@@ -32,6 +32,13 @@ type KeptResult = Exclude<SiteResult, { kind: "unavailable" }>;
 // `fetchedAt` is the time of the last good fetch. `retryAt` is the end of the wait after a failure.
 type Entry = { result: KeptResult; fetchedAt: number; retryAt: number };
 
+// The limits of the log for the bad blocks of one document.
+const MAX_BLOCK_LINES = 5;
+const MAX_LOG_FIELD = 100;
+
+// The text comes from the document. It can be long, or it can have a newline.
+const logField = (text: string) => JSON.stringify(text.slice(0, MAX_LOG_FIELD));
+
 // The log has the ID and the type of a bad block. It does not have the content.
 function readDocument(raw: unknown, slug: string, log: (message: string) => void) {
   const document = parseDocument(raw);
@@ -39,8 +46,12 @@ function readDocument(raw: unknown, slug: string, log: (message: string) => void
     log(`sites: the document of ${slug} is not valid`);
     return null;
   }
-  for (const block of document.pages.flatMap((page) => page.blocks)) {
-    if (!parseBlock(block)) log(`sites: skipped the block ${block.id} (${block.type}) of ${slug}`);
+  const bad = document.pages.flatMap((page) => page.blocks).filter((block) => !parseBlock(block));
+  for (const { id, type } of bad.slice(0, MAX_BLOCK_LINES)) {
+    log(`sites: skipped the block ${logField(id)} (${logField(type)}) of ${slug}`);
+  }
+  if (bad.length > MAX_BLOCK_LINES) {
+    log(`sites: skipped ${bad.length - MAX_BLOCK_LINES} more blocks of ${slug}`);
   }
   return document;
 }
