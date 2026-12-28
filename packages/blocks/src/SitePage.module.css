@@ -50,11 +50,68 @@ p.title {
   text-align: center;
 }
 
-/* Each target is 44 px high or more. */
+/* Each target is 44 px high or more. The menu button is as wide as its content. */
 .menu summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: fit-content;
   min-height: 44px;
-  line-height: 44px;
+  margin-inline: auto;
+  /* The space at the left holds the sign. */
+  padding-inline: 2.75rem 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  list-style: none;
   cursor: pointer;
+}
+
+/* Safari shows its triangle without this rule. */
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary:focus-visible {
+  outline: 2px solid var(--site-color-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * The sign is three lines: two borders of `::before` and one of `::after`. Borders
+ * also show in the high contrast mode of the system.
+ */
+.menu summary::before,
+.menu summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1.25rem;
+  box-sizing: border-box;
+  width: 1rem;
+  border-top: 2px solid;
+}
+
+.menu summary::before {
+  height: 0.75rem;
+  margin-top: -0.375rem;
+  border-bottom: 2px solid;
+}
+
+.menu summary::after {
+  margin-top: -1px;
+}
+
+/* An open menu shows a cross. */
+.menu[open] summary::before {
+  height: 0;
+  margin-top: -1px;
+  border-bottom: 0;
+  transform: rotate(45deg);
+}
+
+.menu[open] summary::after {
+  transform: rotate(-45deg);
 }
 
 .menu ul,
@@ -63,6 +120,11 @@ p.title {
   padding: 0;
   list-style: none;
   overflow-wrap: anywhere;
+}
+
+/* The space keeps the open list apart from the page title. */
+.menu ul {
+  padding-block: 0.5rem 1rem;
 }
 
 .menu a,

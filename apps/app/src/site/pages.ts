@@ -7,6 +7,8 @@ import { slugFromText } from "../slug";
 
 const MAX_LENGTH = 63;
 
+export const PAGE_NAME_ERROR = "Enter a page name.";
+
 // Gives the page that the couple can edit: a page that guests can open, but not Home.
 function editablePage(document: SiteDocument, id: string): SitePageData | undefined {
   return sitePages(document).find((page) => page.id === id && page.slug !== "");

@@ -114,17 +114,20 @@ describe("edits of one page", () => {
   });
 
   it("move_page", () => {
-    expect(ids(movePage(makeDocument(), "travel", "gifts"))).toEqual([
+    const input = addPage(makeDocument(), "faq", "FAQ");
+    expect(ids(movePage(input, "travel", "faq"))).toEqual([
       "gate",
       "home",
       "gifts",
+      "faq",
       "travel",
     ]);
-    expect(ids(movePage(makeDocument(), "gifts", "travel"))).toEqual([
+    expect(ids(movePage(input, "faq", "travel"))).toEqual([
       "gate",
       "home",
-      "gifts",
+      "faq",
       "travel",
+      "gifts",
     ]);
   });
 
