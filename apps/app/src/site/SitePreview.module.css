@@ -1,0 +1,20 @@
+/*
+ * The frame area fills the height that stays in the panel. The padding gives space
+ * to the border of the iframe, which is outside the width and the height of the page.
+ */
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1px;
+}
+
+/* `content-box` keeps the width of the page equal to the width of the device. */
+.page {
+  position: absolute;
+  top: 0;
+  box-sizing: content-box;
+  border: 1px solid var(--mantine-color-stone-2);
+  transform-origin: top left;
+}

@@ -13,7 +13,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Button, Fieldset, Group, Stack, Text, Title } from "@mantine/core";
+import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -30,6 +30,7 @@ import {
 } from "./draft";
 import type { SaveState } from "./draftSaver";
 import classes from "./SiteEditor.module.css";
+import { SitePreview } from "./SitePreview";
 import { useDraftEditor } from "./useDraftEditor";
 
 const STATUS: Record<SaveState["kind"], string> = {
@@ -40,7 +41,9 @@ const STATUS: Record<SaveState["kind"], string> = {
   conflict: "Not saved",
 };
 
-export function SiteEditor({ tenantId, site }: { tenantId: string; site: Site }) {
+type SiteEditorProps = { tenantId: string; site: Site; weddingName: string };
+
+export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
   // The editor starts with this copy of the site. Later changes of `site` do not
   // change it. "Load the latest version" gives a new copy and a new key.
   const [start, setStart] = useState({ site, key: 0 });
@@ -49,6 +52,7 @@ export function SiteEditor({ tenantId, site }: { tenantId: string; site: Site })
       key={start.key}
       tenantId={tenantId}
       site={start.site}
+      weddingName={weddingName}
       onReload={(latest) => setStart((old) => ({ site: latest, key: old.key + 1 }))}
     />
   );
@@ -57,6 +61,7 @@ export function SiteEditor({ tenantId, site }: { tenantId: string; site: Site })
 type DraftEditorProps = {
   tenantId: string;
   site: Site;
+  weddingName: string;
   onReload: (site: Site) => void;
 };
 
@@ -71,6 +76,7 @@ function DraftEditor(props: DraftEditorProps) {
 function HomePageEditor({
   tenantId,
   site,
+  weddingName,
   initialDocument,
   onReload,
 }: DraftEditorProps & { initialDocument: SiteDocument }) {
@@ -82,6 +88,8 @@ function HomePageEditor({
     onSuccess: (latest) => latest && onReload(latest),
   });
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
+  // A narrow screen shows one part at a time. A wide screen shows the two parts.
+  const [view, setView] = useState("edit");
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -105,106 +113,129 @@ function HomePageEditor({
 
   return (
     <Stack>
-      <Title order={3}>Home page</Title>
+      <SegmentedControl
+        hiddenFrom="lg"
+        aria-label="Editor view"
+        data={[
+          { value: "edit", label: "Edit" },
+          { value: "preview", label: "Preview" },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      <div className={classes.layout} data-view={view}>
+        <div className={classes.editor}>
+          <Stack className={classes.blocks}>
+            <Title order={3}>Home page</Title>
 
-      <Fieldset variant="unstyled" miw={0} disabled={conflict}>
-        <Stack>
-          {blocks.length === 0 && (
-            <Text c="dimmed">
-              Your home page shows only your names. Add text to tell guests more.
-            </Text>
-          )}
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext
-              items={blocks.map((block) => block.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {blocks.map((block, index) => (
-                <BlockCard
-                  key={block.id}
-                  block={block}
-                  position={index + 1}
-                  autoFocus={block.id === newBlockId}
-                  disabled={conflict}
-                  onChange={(changes) =>
-                    edit((current) => updateBlockContent(current, block.id, changes))
-                  }
-                  onRemove={() => edit((current) => removeBlock(current, block.id))}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
-          <Group>
-            <Button
-              variant="default"
-              leftSection={<PlusIcon size={16} aria-hidden="true" />}
-              onClick={addBlock}
-            >
-              Add text
-            </Button>
-          </Group>
-        </Stack>
-      </Fieldset>
+            <Fieldset variant="unstyled" miw={0} disabled={conflict}>
+              <Stack>
+                {blocks.length === 0 && (
+                  <Text c="dimmed">
+                    Your home page shows only your names. Add text to tell guests more.
+                  </Text>
+                )}
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onDragEnd}
+                >
+                  <SortableContext
+                    items={blocks.map((block) => block.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {blocks.map((block, index) => (
+                      <BlockCard
+                        key={block.id}
+                        block={block}
+                        position={index + 1}
+                        autoFocus={block.id === newBlockId}
+                        disabled={conflict}
+                        onChange={(changes) =>
+                          edit((current) => updateBlockContent(current, block.id, changes))
+                        }
+                        onRemove={() => edit((current) => removeBlock(current, block.id))}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+                <Group>
+                  <Button
+                    variant="default"
+                    leftSection={<PlusIcon size={16} aria-hidden="true" />}
+                    onClick={addBlock}
+                  >
+                    Add text
+                  </Button>
+                </Group>
+              </Stack>
+            </Fieldset>
+          </Stack>
 
-      <Stack gap="xs" className={classes.bar}>
-        {saveState.kind === "error" && (
-          <AppAlert kind="error" title="Could not save the changes">
-            <Stack gap="xs" align="flex-start">
-              {errorMessage(saveState.error)}
-              <Button size="xs" variant="default" onClick={editor.retry}>
-                Try again
-              </Button>
-            </Stack>
-          </AppAlert>
-        )}
-        {conflict && (
-          <AppAlert kind="error" title="Someone else changed the website">
-            <Stack gap="xs" align="flex-start">
-              Load the latest version to continue. You lose your changes that are not saved.
+          <Stack gap="xs" className={classes.bar}>
+            {saveState.kind === "error" && (
+              <AppAlert kind="error" title="Could not save the changes">
+                <Stack gap="xs" align="flex-start">
+                  {errorMessage(saveState.error)}
+                  <Button size="xs" variant="default" onClick={editor.retry}>
+                    Try again
+                  </Button>
+                </Stack>
+              </AppAlert>
+            )}
+            {conflict && (
+              <AppAlert kind="error" title="Someone else changed the website">
+                <Stack gap="xs" align="flex-start">
+                  Load the latest version to continue. You lose your changes that are not saved.
+                  <Button
+                    size="xs"
+                    variant="default"
+                    loading={reload.isPending}
+                    onClick={() => reload.mutate()}
+                  >
+                    Load the latest version
+                  </Button>
+                </Stack>
+              </AppAlert>
+            )}
+            {reload.isError && (
+              <AppAlert kind="error" title="Could not load the latest version">
+                {errorMessage(reload.error)}
+              </AppAlert>
+            )}
+            {publish.isError && (
+              <AppAlert kind="error" title="Could not publish the website">
+                {errorMessage(publish.error)}
+              </AppAlert>
+            )}
+            {published && (
+              <Text role="status" size="sm">
+                Published. Guests can see the changes in 30 seconds or less.
+              </Text>
+            )}
+            <Group gap="sm">
               <Button
-                size="xs"
-                variant="default"
-                loading={reload.isPending}
-                onClick={() => reload.mutate()}
+                disabled={conflict || !canPublish}
+                loading={publish.isPending}
+                onClick={() => publish.mutate()}
               >
-                Load the latest version
+                Publish
               </Button>
-            </Stack>
-          </AppAlert>
-        )}
-        {reload.isError && (
-          <AppAlert kind="error" title="Could not load the latest version">
-            {errorMessage(reload.error)}
-          </AppAlert>
-        )}
-        {publish.isError && (
-          <AppAlert kind="error" title="Could not publish the website">
-            {errorMessage(publish.error)}
-          </AppAlert>
-        )}
-        {published && (
-          <Text role="status" size="sm">
-            Published. Guests can see the changes in 30 seconds or less.
-          </Text>
-        )}
-        <Group gap="sm">
-          <Button
-            disabled={conflict || !canPublish}
-            loading={publish.isPending}
-            onClick={() => publish.mutate()}
-          >
-            Publish
-          </Button>
-          <Text role="status" size="sm" c="dimmed">
-            {STATUS[saveState.kind]}
-          </Text>
-          {canPublish && (
-            <Text size="sm" c="dimmed">
-              Guests do not see your latest changes yet.
-            </Text>
-          )}
-        </Group>
-      </Stack>
+              <Text role="status" size="sm" c="dimmed">
+                {STATUS[saveState.kind]}
+              </Text>
+              {canPublish && (
+                <Text size="sm" c="dimmed">
+                  Guests do not see your latest changes yet.
+                </Text>
+              )}
+            </Group>
+          </Stack>
+        </div>
+        <div className={classes.preview}>
+          <SitePreview name={weddingName} document={document} />
+        </div>
+      </div>
     </Stack>
   );
 }

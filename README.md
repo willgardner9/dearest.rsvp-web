@@ -121,20 +121,20 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 
 ## Pages
 
-| Path                    | Who                 | Purpose                                                     |
-| ----------------------- | ------------------- | ----------------------------------------------------------- |
-| `/login`                | logged out          | Log in with email and password                              |
-| `/signup`               | logged out          | Create an account                                           |
-| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out               |
-| `/verify-email/confirm` | anyone              | Open the link from the verification email                   |
-| `/forgot-password`      | logged out          | Request a password reset email                              |
-| `/reset-password`       | anyone              | Set a new password from the reset email link                |
-| `/invite/$token`        | anyone              | Join a wedding from an invite                               |
-| `/onboarding`           | verified, 0 wedding | Create the first wedding                                    |
-| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.    |
-| `/w/$tenantId`          | member              | Wedding home                                                |
-| `/w/$tenantId/website`  | member              | The website address, the home page text blocks, and Publish |
-| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form               |
+| Path                    | Who                 | Purpose                                                                  |
+| ----------------------- | ------------------- | ------------------------------------------------------------------------ |
+| `/login`                | logged out          | Log in with email and password                                           |
+| `/signup`               | logged out          | Create an account                                                        |
+| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                            |
+| `/verify-email/confirm` | anyone              | Open the link from the verification email                                |
+| `/forgot-password`      | logged out          | Request a password reset email                                           |
+| `/reset-password`       | anyone              | Set a new password from the reset email link                             |
+| `/invite/$token`        | anyone              | Join a wedding from an invite                                            |
+| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                 |
+| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                 |
+| `/w/$tenantId`          | member              | Wedding home                                                             |
+| `/w/$tenantId/website`  | member              | The website address, the home page text blocks, the preview, and Publish |
+| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                            |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.
 The session is an `HttpOnly` cookie from the API. The web app never reads a token.
@@ -158,6 +158,7 @@ The API sends all email to Mailpit. Open the Mailpit UI at `http://localhost:802
 - `apps/app/src/pages/`: one component for each page.
 - `apps/app/src/components/`: shared React components.
 - `apps/app/src/site/`: the editor of the wedding website. `draft.ts` edits the document, and `draftSaver.ts` saves it. The other files are the React parts.
+- `apps/app/src/preview/`: the page in the preview iframe. It does not use Mantine. `nginx.conf` lets only the builder frame it.
 - `apps/app/src/queryClient.ts`: the TanStack Query client.
 
 ## Git hooks

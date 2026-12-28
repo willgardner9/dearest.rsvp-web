@@ -17,7 +17,7 @@ function normalizeSlug(value: string): string {
 export function WebsitePage() {
   const { tenantId } = route.useParams();
   return (
-    <Stack maw={600}>
+    <Stack maw={1400}>
       <Title order={2}>Website</Title>
       {/* The key gives each wedding a new form. */}
       <WebsiteSettings key={tenantId} tenantId={tenantId} />
@@ -44,8 +44,12 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
   if (!site.isFetchedAfterMount) return <Loader />;
   return (
     <>
-      <AddressForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
-      {site.data && <SiteEditor tenantId={tenantId} site={site.data} />}
+      <Stack maw={600}>
+        <AddressForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
+      </Stack>
+      {site.data && (
+        <SiteEditor tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
+      )}
     </>
   );
 }

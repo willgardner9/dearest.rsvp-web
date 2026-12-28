@@ -1,9 +1,43 @@
 /*
+ * A narrow screen has one column, and `data-view` hides one part. The hidden part
+ * stays mounted, because an open text editor must keep its state.
+ */
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+/*
+ * On a narrow screen, the parts of the editor are items of the layout. Thus the bar
+ * stays at the bottom of the screen in the two views.
+ */
+.editor {
+  display: contents;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  height: 70dvh;
+}
+
+@media not all and (min-width: $mantine-breakpoint-lg) {
+  .layout[data-view="edit"] .preview,
+  .layout[data-view="preview"] .blocks {
+    display: none;
+  }
+}
+
+/*
  * The bar stays at the bottom of the screen while the editor scrolls. It is above the
  * cards, and below the navigation and the popovers. Many alerts make the bar scroll,
  * so that it does not fill a small screen.
  */
 .bar {
+  /* The bar comes after the preview. */
+  order: 1;
   position: sticky;
   bottom: 0;
   z-index: 10;
@@ -12,4 +46,29 @@
   padding-block: var(--mantine-spacing-sm);
   border-top: 1px solid var(--mantine-color-stone-2);
   background-color: var(--mantine-color-body);
+}
+
+/*
+ * A wide screen shows the editor and the preview side by side. WARNING: Keep the bar
+ * in the editor cell. A grid item is sticky only in its own cell.
+ */
+@media (min-width: $mantine-breakpoint-lg) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--mantine-spacing-xl);
+  }
+
+  .editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+  }
+
+  .preview {
+    position: sticky;
+    top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
+    align-self: start;
+    height: calc(100dvh - var(--app-shell-header-height) - 2 * var(--mantine-spacing-md));
+  }
 }
