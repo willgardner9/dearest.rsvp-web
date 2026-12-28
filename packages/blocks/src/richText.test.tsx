@@ -83,6 +83,39 @@ describe("richTextSchema", () => {
     expect(parse({ type: "doc" })).toStrictEqual({ type: "doc", content: [] });
   });
 
+  it("removes_empty_text_nodes", () => {
+    const input = doc(
+      paragraph(text(""), text("a"), text("", { type: "bold" })),
+      bulletList(item(paragraph(text("")))),
+    );
+
+    expect(parse(input)).toStrictEqual({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "a", marks: [] }] },
+        {
+          type: "bulletList",
+          content: [{ type: "listItem", content: [{ type: "paragraph", content: [] }] }],
+        },
+      ],
+    });
+  });
+
+  it.each([
+    ["no attrs", undefined],
+    ["null attrs", null],
+    ["a null start", { start: null }],
+    ["a text start", { start: "3" }],
+    ["a fraction", { start: 1.5 }],
+  ])("gives_a_list_the_start_1: %s", (_name, attrs) => {
+    const input = doc({ type: "orderedList", attrs, content: [] });
+
+    expect(parse(input)).toStrictEqual({
+      type: "doc",
+      content: [{ type: "orderedList", attrs: { start: 1 }, content: [] }],
+    });
+  });
+
   it.each([
     ["an unknown node type", doc({ type: "heading", content: [] })],
     ["an unknown mark", doc(paragraph(text("a", { type: "underline" })))],

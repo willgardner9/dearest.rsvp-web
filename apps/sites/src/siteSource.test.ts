@@ -89,7 +89,34 @@ describe("createSiteSource", () => {
     clock.time = 29_999;
     await getSite("alex-and-sam");
 
-    expect(log.mock.calls).toEqual([["sites: skipped the block b1 (photo) of alex-and-sam"]]);
+    expect(log.mock.calls).toEqual([['sites: skipped the block "b1" ("photo") of alex-and-sam']]);
+  });
+
+  it("escapes_and_cuts_the_id_and_the_type_of_a_bad_block", async () => {
+    const block = { id: "a\nb", type: "x".repeat(200) };
+    const bad = { schemaVersion: 1, pages: [{ ...home, blocks: [block] }] };
+    const { log, getSite } = setup(respond(JSON.stringify({ ...body, document: bad })));
+
+    await getSite("alex-and-sam");
+
+    expect(log.mock.calls).toEqual([
+      [`sites: skipped the block "a\\nb" ("${"x".repeat(100)}") of alex-and-sam`],
+    ]);
+  });
+
+  it("writes_at_most_5_lines_for_the_bad_blocks_of_a_document", async () => {
+    const blocks = Array.from({ length: 8 }, (_, index) => ({ id: `b${index}`, type: "photo" }));
+    const bad = { schemaVersion: 1, pages: [{ ...home, blocks }] };
+    const { log, getSite } = setup(respond(JSON.stringify({ ...body, document: bad })));
+
+    await getSite("alex-and-sam");
+
+    expect(log.mock.calls).toEqual([
+      ...[0, 1, 2, 3, 4].map((index) => [
+        `sites: skipped the block "b${index}" ("photo") of alex-and-sam`,
+      ]),
+      ["sites: skipped 3 more blocks of alex-and-sam"],
+    ]);
   });
 
   it.each(["http://api:3001/", "http://api:3001//"])(
