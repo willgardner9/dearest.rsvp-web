@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { headerSlug, siteUrl, slugError, weddingSlug } from "./slug";
+import { headerSlug, siteUrl, slugError, slugFromText } from "./slug";
 
-describe("weddingSlug", () => {
-  it("weddingSlug_spells_out_ampersand", () => {
-    expect(weddingSlug("Alex & Sam")).toBe("alex-and-sam");
+describe("slugFromText", () => {
+  it("slugFromText_spells_out_ampersand", () => {
+    expect(slugFromText("Alex & Sam")).toBe("alex-and-sam");
   });
 
-  it("weddingSlug_removes_accents", () => {
-    expect(weddingSlug("Zoë & José")).toBe("zoe-and-jose");
+  it("slugFromText_removes_accents", () => {
+    expect(slugFromText("Zoë & José")).toBe("zoe-and-jose");
   });
 
-  it("weddingSlug_joins_other_characters_with_one_dash", () => {
-    expect(weddingSlug("  Will + Julia's   Wedding!! 2027 ")).toBe("will-julia-s-wedding-2027");
+  it("slugFromText_joins_other_characters_with_one_dash", () => {
+    expect(slugFromText("  Will + Julia's   Wedding!! 2027 ")).toBe("will-julia-s-wedding-2027");
   });
 
-  it("weddingSlug_of_only_symbols_is_empty", () => {
-    expect(weddingSlug("💍 ✨")).toBe("");
+  it("slugFromText_of_only_symbols_is_empty", () => {
+    expect(slugFromText("💍 ✨")).toBe("");
   });
 
-  it("weddingSlug_cuts_a_long_name", () => {
-    expect(weddingSlug("a".repeat(62) + " bc")).toBe("a".repeat(62));
+  it("slugFromText_cuts_a_long_name", () => {
+    expect(slugFromText("a".repeat(62) + " bc")).toBe("a".repeat(62));
   });
 });
 

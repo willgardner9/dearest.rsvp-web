@@ -37,38 +37,55 @@ const homeBlocks = (document: SiteDocument) => document.pages[1].blocks;
 const ids = (document: SiteDocument) => homeBlocks(document).map((block) => block.id);
 
 describe("draft", () => {
-  it("edits_change_only_the_home_page", () => {
+  // Each page has a block with the ID `a` or `t`, and the home page has three blocks.
+  it.each([
+    ["home", 1, "a", "c"],
+    ["travel", 2, "t", "u"],
+  ])("edits_change_only_one_page: %s", (pageId, index, id, overId) => {
+    const makeInput = () => {
+      const document = makeDocument();
+      document.pages[2].blocks.push({ id: "u", type: "text", content: {} });
+      return document;
+    };
     const edits: ((document: SiteDocument) => SiteDocument)[] = [
-      (document) => addTextBlock(document, "d"),
-      (document) => updateBlockContent(document, "a", { heading: "new" }),
-      (document) => removeBlock(document, "a"),
-      (document) => moveBlock(document, "a", "c"),
+      (document) => addTextBlock(document, pageId, "d"),
+      (document) => updateBlockContent(document, pageId, id, { heading: "new" }),
+      (document) => removeBlock(document, pageId, id),
+      (document) => moveBlock(document, pageId, id, overId),
     ];
     for (const edit of edits) {
-      const input = makeDocument();
+      const input = makeInput();
       const output = edit(input);
-      expect(input).toEqual(makeDocument());
+      expect(input).toEqual(makeInput());
       expect(output).not.toEqual(input);
-      // Put the old home blocks back. Then all the other data must be equal.
+      // Put the old blocks back. Then all the other data must be equal.
       const restored = {
         ...output,
         pages: output.pages.map((page) =>
-          page.slug === "" ? { ...page, blocks: homeBlocks(input) } : page,
+          page.id === pageId ? { ...page, blocks: input.pages[index].blocks } : page,
         ),
       };
       expect(restored).toEqual(input);
     }
   });
 
+  it.each(["gate", "x"])("edits_refuse_the_page: %s", (pageId) => {
+    const input = makeDocument();
+    expect(addTextBlock(input, pageId, "d")).toBe(input);
+    expect(updateBlockContent(input, pageId, "g", { heading: "b" })).toBe(input);
+    expect(removeBlock(input, pageId, "g")).toBe(input);
+    expect(moveBlock(input, pageId, "g", "g")).toBe(input);
+  });
+
   it("add_text_block", () => {
-    const output = addTextBlock(makeDocument(), "d");
+    const output = addTextBlock(makeDocument(), "home", "d");
     expect(ids(output)).toEqual(["a", "b", "c", "d"]);
     expect(homeBlocks(output)[3]).toEqual({ id: "d", type: "text", content: textBlock.defaults });
   });
 
   it("a_new_block_does_not_share_the_defaults", () => {
     const before = structuredClone(textBlock.defaults);
-    const output = addTextBlock(makeDocument(), "d");
+    const output = addTextBlock(makeDocument(), "home", "d");
     const content = homeBlocks(output)[3].content as typeof textBlock.defaults;
     content.heading = "changed";
     content.body.content.push({ type: "paragraph", content: [] });
@@ -76,7 +93,7 @@ describe("draft", () => {
   });
 
   it("update_keeps_unknown_content_fields", () => {
-    const output = updateBlockContent(makeDocument(), "a", { heading: "b" });
+    const output = updateBlockContent(makeDocument(), "home", "a", { heading: "b" });
     expect(homeBlocks(output)[0]).toEqual({
       ...first,
       content: { heading: "b", align: "center" },
@@ -86,27 +103,27 @@ describe("draft", () => {
   it("update_replaces_content_that_is_not_an_object", () => {
     for (const content of [undefined, null, "text", 3, ["x"]]) {
       const input = makeDocument([{ id: "a", type: "text", content }]);
-      const output = updateBlockContent(input, "a", { heading: "b" });
+      const output = updateBlockContent(input, "home", "a", { heading: "b" });
       expect(homeBlocks(output)[0].content).toEqual({ heading: "b" });
     }
   });
 
   it("remove_block", () => {
-    expect(ids(removeBlock(makeDocument(), "b"))).toEqual(["a", "c"]);
+    expect(ids(removeBlock(makeDocument(), "home", "b"))).toEqual(["a", "c"]);
   });
 
   it("move_block", () => {
-    expect(ids(moveBlock(makeDocument(), "a", "c"))).toEqual(["b", "c", "a"]);
-    expect(ids(moveBlock(makeDocument(), "c", "a"))).toEqual(["c", "a", "b"]);
-    expect(ids(moveBlock(makeDocument(), "b", "b"))).toEqual(["a", "b", "c"]);
+    expect(ids(moveBlock(makeDocument(), "home", "a", "c"))).toEqual(["b", "c", "a"]);
+    expect(ids(moveBlock(makeDocument(), "home", "c", "a"))).toEqual(["c", "a", "b"]);
+    expect(ids(moveBlock(makeDocument(), "home", "b", "b"))).toEqual(["a", "b", "c"]);
   });
 
   it("unknown_id_gives_the_same_document", () => {
     const input = makeDocument();
-    expect(updateBlockContent(input, "x", { heading: "b" })).toBe(input);
-    expect(removeBlock(input, "x")).toBe(input);
-    expect(moveBlock(input, "x", "a")).toBe(input);
-    expect(moveBlock(input, "a", "x")).toBe(input);
+    expect(updateBlockContent(input, "home", "x", { heading: "b" })).toBe(input);
+    expect(removeBlock(input, "home", "x")).toBe(input);
+    expect(moveBlock(input, "home", "x", "a")).toBe(input);
+    expect(moveBlock(input, "home", "a", "x")).toBe(input);
   });
 
   it("has_unpublished_changes", () => {

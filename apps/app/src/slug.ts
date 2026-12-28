@@ -3,10 +3,10 @@ const MIN_LENGTH = 3;
 const MAX_LENGTH = 63;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-// Makes a URL slug from a wedding name, for example "Alex & Sam" gives "alex-and-sam".
-// This is the first suggestion for the site address. The couple can save a different slug.
-// A short name can give a slug that `slugError` rejects.
-export function weddingSlug(name: string): string {
+// Makes a URL slug from a name, for example "Alex & Sam" gives "alex-and-sam".
+// The slug of a wedding name is the first suggestion for the site. The slug of a page
+// name is the link of the page. A short name can give a slug that `slugError` rejects.
+export function slugFromText(name: string): string {
   return name
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
@@ -32,7 +32,7 @@ export function slugError(slug: string): string | null {
 // load yet, and gives "". `null` means that no site is saved.
 export function headerSlug(site: { slug: string } | null | undefined, weddingName: string): string {
   if (site === undefined) return "";
-  return site ? site.slug : weddingSlug(weddingName);
+  return site ? site.slug : slugFromText(weddingName);
 }
 
 // Gives the public address of the guest site.
