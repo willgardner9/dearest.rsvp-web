@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { configureApiClient } from "./clientConfig";
-import { fetchSite, saveSiteSettings } from "./sites";
+import { fetchSite, publishSite, saveSiteDraft, saveSiteSettings } from "./sites";
 
 function mockFetch(body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
@@ -49,5 +49,33 @@ describe("sites", () => {
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(request.method).toBe("PUT");
     expect(await request.text()).toBe('{"slug":"alex-and-sam"}');
+  });
+
+  it("save_draft_sends_the_version", async () => {
+    const versions = { published_at: null, updated_at: "2026-11-28T09:00:00Z" };
+    const fetchMock = mockFetch(versions);
+    const input = {
+      draft: { schemaVersion: 1 as const, pages: [] },
+      updated_at: "2026-11-27T09:00:00Z",
+    };
+    await expect(saveSiteDraft("t1", input)).resolves.toEqual(versions);
+    expect(requestedUrl(fetchMock)).toBe("http://api.test/tenants/t1/site/draft");
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(request.method).toBe("PUT");
+    expect(await request.text()).toBe(
+      '{"draft":{"schemaVersion":1,"pages":[]},"updated_at":"2026-11-27T09:00:00Z"}',
+    );
+  });
+
+  it("publish_sends_the_version", async () => {
+    const versions = { published_at: "2026-11-28T09:00:00Z", updated_at: "2026-11-28T09:00:00Z" };
+    const fetchMock = mockFetch(versions);
+    await expect(publishSite("t1", { updated_at: "2026-11-27T09:00:00Z" })).resolves.toEqual(
+      versions,
+    );
+    expect(requestedUrl(fetchMock)).toBe("http://api.test/tenants/t1/site/publish");
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(request.method).toBe("POST");
+    expect(await request.text()).toBe('{"updated_at":"2026-11-27T09:00:00Z"}');
   });
 });

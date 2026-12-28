@@ -1,5 +1,11 @@
+import type { SiteDocument } from "@dearest/blocks";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getSite, updateSiteSettings } from "./generated";
+import {
+  getSite,
+  publishSite as postSitePublish,
+  saveSiteDraft as putSiteDraft,
+  updateSiteSettings,
+} from "./generated";
 
 export const siteKeys = {
   detail: (tenantId: string) => ["tenants", tenantId, "site"] as const,
@@ -13,6 +19,20 @@ export async function fetchSite(tenantId: string) {
 
 export async function saveSiteSettings(tenantId: string, input: { slug: string }) {
   const { data } = await updateSiteSettings({ path: { tenant_id: tenantId }, body: input });
+  return data;
+}
+
+// The draft calls are not hooks, because code outside React calls them.
+export async function saveSiteDraft(
+  tenantId: string,
+  input: { draft: SiteDocument; updated_at: string },
+) {
+  const { data } = await putSiteDraft({ path: { tenant_id: tenantId }, body: input });
+  return data;
+}
+
+export async function publishSite(tenantId: string, input: { updated_at: string }) {
+  const { data } = await postSitePublish({ path: { tenant_id: tenantId }, body: input });
   return data;
 }
 

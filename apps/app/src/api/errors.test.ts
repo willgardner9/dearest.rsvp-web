@@ -22,6 +22,16 @@ describe("errors", () => {
     expect(errorMessage(error)).toBe("Another wedding uses this address. Choose a different one.");
   });
 
+  it("maps_draft_conflict", () => {
+    const error = new ApiError(409, { error: "draft_conflict" });
+    expect(errorMessage(error)).toBe("Someone else changed the website. Load the latest version.");
+  });
+
+  it("maps_document_too_large", () => {
+    const error = new ApiError(413, { error: "document_too_large" });
+    expect(errorMessage(error)).toBe("The website is too large. Remove some text and try again.");
+  });
+
   it("errorCode_reads_body", () => {
     expect(errorCode(new ApiError(409, { error: "email_taken" }))).toBe("email_taken");
     expect(errorCode(new ApiError(500, "oops"))).toBeNull();

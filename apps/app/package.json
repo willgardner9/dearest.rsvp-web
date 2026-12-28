@@ -13,6 +13,7 @@
     "postinstall": "yarn api:generate"
   },
   "dependencies": {
+    "@dearest/blocks": "workspace:*",
     "@mantine/core": "9.9.0",
     "@mantine/form": "9.9.0",
     "@mantine/hooks": "9.9.0",
