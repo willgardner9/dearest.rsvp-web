@@ -28,6 +28,27 @@ describe("fonts.css", () => {
     expect(css.match(/font-display: swap/g)).toHaveLength(rules.length);
   });
 
+  // With a combining mark in its range, a browser builds a letter such as "ź" from two
+  // characters of the latin file. That file cannot put the accent in its position.
+  it("a_latin_file_has_no_combining_mark", () => {
+    const latin = rules.filter((rule) => rule.includes("-latin-wght-"));
+
+    expect(latin).toHaveLength(8);
+    for (const rule of latin) {
+      const ranges = /unicode-range:([^;]+);/.exec(rule)?.[1].split(",") ?? [];
+      expect(ranges.length).toBeGreaterThan(0);
+      const marks = ranges.filter((range) => {
+        const [first, last = first] = range
+          .trim()
+          .slice("U+".length)
+          .split("-")
+          .map((code) => parseInt(code, 16));
+        return first <= 0x36f && last >= 0x300;
+      });
+      expect(marks, rule).toEqual([]);
+    }
+  });
+
   it("no_font_comes_from_a_third_party", () => {
     expect(css).not.toContain("http");
     expect(css).not.toContain("url(//");
