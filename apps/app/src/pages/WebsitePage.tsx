@@ -1,15 +1,4 @@
-import {
-  Anchor,
-  Button,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Tabs,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Button, Group, Loader, Paper, Stack, Tabs, Text, TextInput, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
@@ -18,7 +7,7 @@ import { AppAlert } from "../components/AppAlert";
 import { AccessSettings } from "../site/AccessSettings";
 import { SiteEditor, type WebsiteTab } from "../site/SiteEditor";
 import type { Site } from "../api";
-import { normalizeSlug, siteUrl, slugChanged, slugError, slugFromText } from "../slug";
+import { normalizeSlug, slugChanged, slugError, slugFromText } from "../slug";
 
 const route = getRouteApi("/w/$tenantId/website");
 
@@ -104,47 +93,35 @@ function LinkForm({
   const onSubmit = form.onSubmit(({ slug }) => save.mutate({ slug: normalizeSlug(slug) }));
 
   return (
-    <>
-      <form onSubmit={onSubmit}>
-        <Stack>
-          {save.isError && (
-            <AppAlert kind="error" title="Could not save the link">
-              {errorMessage(save.error)}
-            </AppAlert>
-          )}
-          <TextInput
-            label="Website link"
-            description={
-              slugChanged(form.getValues().slug, site?.slug)
-                ? "Links you already sent will stop working."
-                : undefined
-            }
-            leftSection={
-              <Text size="sm" c="dimmed">
-                dearest.rsvp/to/
-              </Text>
-            }
-            leftSectionWidth={128}
-            leftSectionPointerEvents="none"
-            {...form.getInputProps("slug")}
-          />
-          <Group>
-            <Button type="submit" loading={save.isPending}>
-              {site ? "Save link" : "Create website"}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-      {site && (
-        <Anchor
-          href={siteUrl(site.slug)}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ overflowWrap: "anywhere" }}
-        >
-          {siteUrl(site.slug)}
-        </Anchor>
-      )}
-    </>
+    <form onSubmit={onSubmit}>
+      <Stack>
+        {save.isError && (
+          <AppAlert kind="error" title="Could not save the link">
+            {errorMessage(save.error)}
+          </AppAlert>
+        )}
+        <TextInput
+          label="Website link"
+          description={
+            slugChanged(form.getValues().slug, site?.slug)
+              ? "Links you already sent will stop working."
+              : undefined
+          }
+          leftSection={
+            <Text size="sm" c="dimmed">
+              dearest.rsvp/to/
+            </Text>
+          }
+          leftSectionWidth={128}
+          leftSectionPointerEvents="none"
+          {...form.getInputProps("slug")}
+        />
+        <Group>
+          <Button type="submit" loading={save.isPending}>
+            {site ? "Save link" : "Create website"}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
   );
 }

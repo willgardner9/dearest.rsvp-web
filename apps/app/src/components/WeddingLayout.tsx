@@ -1,4 +1,6 @@
 import {
+  ActionIcon,
+  Anchor,
   AppShell,
   Avatar,
   Badge,
@@ -12,14 +14,21 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
-import { CalendarHeartIcon, GlobeIcon, HouseIcon, UsersIcon } from "@phosphor-icons/react";
+import { useDisclosure, useLocalStorage } from "@mantine/hooks";
+import {
+  ArrowSquareOutIcon,
+  CalendarHeartIcon,
+  GlobeIcon,
+  HouseIcon,
+  SidebarSimpleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react";
 import { Link, getRouteApi, Outlet, useNavigate } from "@tanstack/react-router";
 import { useLogout, useMe, useSite } from "../api";
 import { GUIDE_GROUPS, isStepReady } from "../onboarding/guideContent";
 import { STEP_ICONS } from "../onboarding/stepIcons";
 import { showSwitcher } from "../routing";
-import { headerSlug } from "../slug";
+import { headerSlug, siteUrl } from "../slug";
 import { NavItemLink } from "./NavItemLink";
 import classes from "./WeddingLayout.module.css";
 
@@ -31,18 +40,51 @@ export function WeddingLayout() {
   const { data: me } = useMe();
   const logout = useLogout();
   const [opened, { toggle, close }] = useDisclosure();
+  // The browser keeps the choice. The first render reads it, so the sidebar does not move.
+  const [collapsed, setCollapsed] = useLocalStorage({
+    key: "dearest.sidebar-collapsed",
+    defaultValue: false,
+    getInitialValueInEffect: false,
+  });
   const current = me?.memberships.find((m) => m.tenant_id === tenantId);
   const { data: site } = useSite(tenantId);
   const slug = current ? headerSlug(site, current.tenant_name) : "";
+  const address = (
+    <>
+      <GlobeIcon size={14} aria-hidden style={{ flexShrink: 0 }} />
+      <Text size="sm" truncate>
+        <Text span c="dimmed" inherit>
+          /to/
+        </Text>
+        <Text span fw={500} inherit>
+          {slug}
+        </Text>
+      </Text>
+    </>
+  );
 
   return (
     <AppShell
       header={{ height: 64 }}
-      navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
+      navbar={{
+        width: 260,
+        breakpoint: "sm",
+        collapsed: { mobile: !opened, desktop: collapsed },
+      }}
       padding="md"
     >
       <AppShell.Header>
         <Group h="100%" px="md" wrap="nowrap">
+          <ActionIcon
+            visibleFrom="sm"
+            variant="subtle"
+            color="stone"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label="Toggle sidebar"
+            aria-expanded={!collapsed}
+          >
+            <SidebarSimpleIcon size={20} />
+          </ActionIcon>
           <Burger
             opened={opened}
             onClick={toggle}
@@ -58,22 +100,23 @@ export function WeddingLayout() {
             {slug && (
               <>
                 <Divider orientation="vertical" h={20} style={{ alignSelf: "center" }} />
-                <Group
-                  gap={6}
-                  wrap="nowrap"
-                  className={classes.address}
-                  title={current?.tenant_name}
-                >
-                  <GlobeIcon size={14} aria-hidden style={{ flexShrink: 0 }} />
-                  <Text size="sm" truncate>
-                    <Text span c="dimmed" inherit>
-                      /to/
-                    </Text>
-                    <Text span fw={500} inherit>
-                      {slug}
-                    </Text>
-                  </Text>
-                </Group>
+                {site ? (
+                  <Anchor
+                    href={siteUrl(site.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    c="stone.7"
+                    className={classes.address}
+                    title={current?.tenant_name}
+                  >
+                    {address}
+                    <ArrowSquareOutIcon size={14} aria-hidden style={{ flexShrink: 0 }} />
+                  </Anchor>
+                ) : (
+                  <div className={classes.address} title={current?.tenant_name}>
+                    {address}
+                  </div>
+                )}
               </>
             )}
           </Group>
