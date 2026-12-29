@@ -100,7 +100,7 @@ export function AccessSettings({ tenantId, site }: { tenantId: string; site: Sit
           </Button>
           {save.isSuccess && (
             <Text role="status" size="sm">
-              Saved. Guests see the change in 30 seconds or less.
+              Saved.
             </Text>
           )}
         </Group>

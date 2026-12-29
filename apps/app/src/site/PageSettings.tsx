@@ -1,7 +1,7 @@
 import type { SitePageData } from "@dearest/blocks";
 import { Stack, Text, TextInput } from "@mantine/core";
 import { useRef, useState } from "react";
-import { siteUrl } from "../slug";
+import { normalizeSlug, siteUrl, slugChanged } from "../slug";
 import { PAGE_NAME_ERROR } from "./pages";
 
 // The name and the link of a page. The fields keep their own text, because a bad
@@ -10,12 +10,15 @@ import { PAGE_NAME_ERROR } from "./pages";
 export function PageSettings({
   page,
   siteSlug,
+  savedSlug,
   slugError,
   onRename,
   onSlugChange,
 }: {
   page: SitePageData;
   siteSlug: string;
+  /** The link of the page when the editor started. `undefined` for a new page. */
+  savedSlug: string | undefined;
   slugError: (slug: string) => string | null;
   onRename: (title: string) => void;
   onSlugChange: (slug: string) => void;
@@ -47,7 +50,7 @@ export function PageSettings({
 
   const leaveLink = () => {
     if (linkError) onSlugChange(firstSlug.current);
-    else setLink(link.trim().toLowerCase());
+    else setLink(normalizeSlug(link));
   };
 
   const changeName = (value: string) => {
@@ -57,7 +60,7 @@ export function PageSettings({
 
   const changeLink = (value: string) => {
     setLink(value);
-    const slug = value.trim().toLowerCase();
+    const slug = normalizeSlug(value);
     const error = slugError(slug);
     setLinkError(error);
     if (!error) onSlugChange(slug);
@@ -77,7 +80,11 @@ export function PageSettings({
       <div>
         <TextInput
           label="Page link"
-          description="Links you already sent to this page will stop working."
+          description={
+            slugChanged(link, savedSlug)
+              ? "Links you already sent to this page will stop working."
+              : undefined
+          }
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}

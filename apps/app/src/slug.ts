@@ -18,8 +18,19 @@ export function slugFromText(name: string): string {
     .replace(/-+$/, "");
 }
 
+// The API does the same change to a slug before it saves the slug.
+export function normalizeSlug(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+// Shows if a link field has a link that is different from the saved link.
+// `undefined` means that nothing is saved.
+export function slugChanged(value: string, saved: string | undefined): boolean {
+  return saved !== undefined && normalizeSlug(value) !== saved;
+}
+
 // Gives the rule that the slug breaks, or null for a valid slug.
-// The API trims the slug and makes it lower case. Do this before you call the function.
+// Call `normalizeSlug` on the slug before you call this function.
 export function slugError(slug: string): string | null {
   if (slug.length < MIN_LENGTH || slug.length > MAX_LENGTH) {
     return `Use ${MIN_LENGTH} to ${MAX_LENGTH} characters.`;

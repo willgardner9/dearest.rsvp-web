@@ -232,6 +232,7 @@ function PagesEditor({
                         key={page.id}
                         page={page}
                         siteSlug={siteSlug}
+                        savedSlug={sitePages(initialDocument).find(({ id }) => id === pageId)?.slug}
                         slugError={(slug) => pageSlugError(document, pageId, slug)}
                         onRename={(title) => edit((current) => renamePage(current, pageId, title))}
                         onSlugChange={(slug) =>
@@ -351,7 +352,7 @@ function PagesEditor({
             )}
             {published && (
               <Text role="status" size="sm">
-                Published. Guests can see the changes in 30 seconds or less.
+                Published.
               </Text>
             )}
             <Group gap="sm">
