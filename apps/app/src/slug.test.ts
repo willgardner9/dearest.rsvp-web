@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { headerSlug, siteUrl, slugError, slugFromText } from "./slug";
+import { headerSlug, siteUrl, slugChanged, slugError, slugFromText } from "./slug";
 
 describe("slugFromText", () => {
   it("slugFromText_spells_out_ampersand", () => {
@@ -54,5 +54,14 @@ describe("siteUrl", () => {
   it("siteUrl_joins_the_base_and_the_slug", () => {
     vi.stubEnv("VITE_SITES_BASE_URL", "https://dearest.rsvp/to");
     expect(siteUrl("alex-and-sam")).toBe("https://dearest.rsvp/to/alex-and-sam");
+  });
+});
+
+describe("slugChanged", () => {
+  it("slug_changed", () => {
+    expect(slugChanged("alex-and-sam", "alex-and-sam")).toBe(false);
+    expect(slugChanged("  Alex-And-Sam ", "alex-and-sam")).toBe(false);
+    expect(slugChanged("alex", "alex-and-sam")).toBe(true);
+    expect(slugChanged("travel", undefined)).toBe(false);
   });
 });

@@ -18,14 +18,9 @@ import { AppAlert } from "../components/AppAlert";
 import { AccessSettings } from "../site/AccessSettings";
 import { SiteEditor, type WebsiteTab } from "../site/SiteEditor";
 import type { Site } from "../api";
-import { siteUrl, slugError, slugFromText } from "../slug";
+import { normalizeSlug, siteUrl, slugChanged, slugError, slugFromText } from "../slug";
 
 const route = getRouteApi("/w/$tenantId/website");
-
-// The API does the same change to a slug before it saves the slug.
-function normalizeSlug(value: string): string {
-  return value.trim().toLowerCase();
-}
 
 export function WebsitePage() {
   const { tenantId } = route.useParams();
@@ -100,7 +95,8 @@ function LinkForm({
 }) {
   const save = useSaveSiteSettings(tenantId);
   const form = useForm({
-    mode: "uncontrolled",
+    // The warning below the field must change with each character.
+    mode: "controlled",
     initialValues: { slug: site?.slug ?? slugFromText(weddingName) },
     validate: { slug: (value) => slugError(normalizeSlug(value)) },
   });
@@ -118,7 +114,11 @@ function LinkForm({
           )}
           <TextInput
             label="Website link"
-            description={site ? "Links you already sent will stop working." : undefined}
+            description={
+              slugChanged(form.getValues().slug, site?.slug)
+                ? "Links you already sent will stop working."
+                : undefined
+            }
             leftSection={
               <Text size="sm" c="dimmed">
                 dearest.rsvp/to/
@@ -126,7 +126,6 @@ function LinkForm({
             }
             leftSectionWidth={128}
             leftSectionPointerEvents="none"
-            key={form.key("slug")}
             {...form.getInputProps("slug")}
           />
           <Group>
@@ -137,19 +136,14 @@ function LinkForm({
         </Stack>
       </form>
       {site && (
-        <Stack gap={4}>
-          <Anchor
-            href={siteUrl(site.slug)}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ overflowWrap: "anywhere" }}
-          >
-            {siteUrl(site.slug)}
-          </Anchor>
-          <Text size="sm" c="dimmed">
-            Changes can take up to 30 seconds to show.
-          </Text>
-        </Stack>
+        <Anchor
+          href={siteUrl(site.slug)}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ overflowWrap: "anywhere" }}
+        >
+          {siteUrl(site.slug)}
+        </Anchor>
       )}
     </>
   );

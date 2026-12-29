@@ -96,7 +96,7 @@ function DetailsForm({ tenantId, tenant }: { tenantId: string; tenant: Tenant })
           </Button>
           {save.isSuccess && (
             <Text role="status" size="sm">
-              Saved. Guests see the change in 30 seconds or less.
+              Saved.
             </Text>
           )}
         </Group>
