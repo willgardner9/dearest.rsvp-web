@@ -18,6 +18,7 @@ const site: PublishedSite = {
   publishedAt: "2026-11-27T10:00:00Z",
   securityLevel: "password",
   password: PASSWORD,
+  weddingDate: "2027-06-12",
   document: {
     schemaVersion: 1,
     theme: { preset: "evening" },
@@ -106,6 +107,31 @@ describe("gate", () => {
 
     expect(known).toContain('value="travel"');
     expect(unknown.replace('value="unknown"', 'value="travel"')).toBe(known);
+  });
+
+  it.each(["/to/alex-and-sam", "/to/alex-and-sam/travel", "/to/alex-and-sam/unknown"])(
+    "a_locked_page_shows_only_the_names_and_the_date %s",
+    async (path) => {
+      const html = await (await setup().app.request(path)).text();
+
+      expect(html.match(/<meta property="og:title"[^>]*>/g)).toEqual([
+        '<meta property="og:title" content="Alex &amp; Sam"/>',
+      ]);
+      expect(html.match(/<meta property="og:description"[^>]*>/g)).toEqual([
+        '<meta property="og:description" content="Saturday 12 June 2027"/>',
+      ]);
+      expectGate(html);
+    },
+  );
+
+  it("after_the_unlock_a_page_has_its_title_in_the_preview", async () => {
+    const response = await setup().app.request("/to/alex-and-sam/travel", {
+      headers: { Cookie: await cookieOf() },
+    });
+
+    expect(await response.text()).toContain(
+      '<meta property="og:title" content="Travel title – Alex &amp; Sam"/>',
+    );
   });
 
   it("the_gate_page_has_the_fonts_and_the_background_of_the_theme", async () => {

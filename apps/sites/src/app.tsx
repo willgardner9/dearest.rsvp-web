@@ -108,7 +108,8 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
 
   // The ETag changes if the page can change. A NUL separates the parts.
   function etagOf(site: PublishedSite) {
-    const parts = [version, cssHref, site.publishedAt, site.name].join("\0");
+    const { publishedAt, name, weddingDate } = site;
+    const parts = [version, cssHref, publishedAt, name, weddingDate ?? ""].join("\0");
     return `W/"${createHash("sha256").update(parts).digest("base64url")}"`;
   }
 
