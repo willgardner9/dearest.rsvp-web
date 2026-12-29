@@ -1,4 +1,4 @@
-import { parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
+import { gatePage, parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
 import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
@@ -49,6 +49,7 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
       tenantId={tenantId}
       site={start.site}
       siteSlug={site.slug}
+      securityLevel={site.security_level}
       weddingName={weddingName}
       selectedId={selectedId}
       setSelectedId={setSelectedId}
@@ -62,6 +63,8 @@ type DraftEditorProps = {
   site: Site;
   /** The website link now. `site` can have an old one. */
   siteSlug: string;
+  /** The security level now. `site` can have an old one. */
+  securityLevel: Site["security_level"];
   weddingName: string;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
@@ -80,6 +83,7 @@ function PagesEditor({
   tenantId,
   site,
   siteSlug,
+  securityLevel,
   weddingName,
   initialDocument,
   selectedId,
@@ -105,6 +109,8 @@ function PagesEditor({
   const blocks = page?.blocks ?? [];
   // Home has no link of its own, and the couple cannot rename or remove it.
   const isHome = !page?.slug;
+  // The couple cannot rename or remove the gate page.
+  const isGate = page?.kind === "gate";
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
   // The message stays until the next edit.
@@ -170,6 +176,7 @@ function PagesEditor({
             <PageTree
               folderName={weddingName}
               pages={sitePages(document)}
+              gate={gatePage(document)}
               selectedId={page?.id}
               disabled={conflict}
               onSelect={selectPage}
@@ -191,12 +198,20 @@ function PagesEditor({
               tabIndex={-1}
               style={{ overflowWrap: "anywhere", outline: "none" }}
             >
-              {page?.title}
+              {isGate ? "Password page" : page?.title}
             </Title>
+            {isGate && (
+              <Stack gap={4}>
+                <Text size="sm">Everyone with the link can see this page.</Text>
+                {securityLevel !== "password" && (
+                  <Text size="sm">Guests see it only when the website has a password.</Text>
+                )}
+              </Stack>
+            )}
 
             <Fieldset variant="unstyled" miw={0} disabled={conflict}>
               <Stack>
-                {page && !isHome && (
+                {page && !isHome && !isGate && (
                   <PageSettings
                     key={page.id}
                     page={page}
@@ -208,9 +223,11 @@ function PagesEditor({
                 )}
                 {blocks.length === 0 && (
                   <Text c="dimmed">
-                    {isHome
-                      ? "Your home page shows only your names. Add text to tell guests more."
-                      : "This page is empty. Add text to tell guests more."}
+                    {isGate
+                      ? "This page shows only your names and the password form. Add text to tell guests more."
+                      : isHome
+                        ? "Your home page shows only your names. Add text to tell guests more."
+                        : "This page is empty. Add text to tell guests more."}
                   </Text>
                 )}
                 {/*
@@ -246,7 +263,7 @@ function PagesEditor({
                   >
                     Add text
                   </Button>
-                  {!isHome && (
+                  {!isHome && !isGate && (
                     <Button
                       variant="subtle"
                       color="red"

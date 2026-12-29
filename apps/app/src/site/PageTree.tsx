@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   FolderOpenIcon,
   HouseIcon,
+  LockIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -16,9 +17,11 @@ import { SortableList } from "./SortableList";
 
 // The pages of the website, shown as files in a folder. The name of the folder is
 // the name of the wedding. Home is always first, and the couple cannot move it.
+// The password page is always last, and the couple cannot move it.
 export function PageTree({
   folderName,
   pages,
+  gate,
   selectedId,
   disabled,
   onSelect,
@@ -29,6 +32,8 @@ export function PageTree({
   folderName: string;
   /** The pages that guests can open. Home is first. */
   pages: SitePageData[];
+  /** The page that a visitor without the password sees. */
+  gate: SitePageData | undefined;
   selectedId: string | undefined;
   disabled: boolean;
   onSelect: (id: string) => void;
@@ -70,6 +75,16 @@ export function PageTree({
           <li className={classes.item}>
             <AddPage disabled={disabled} onAdd={onAdd} />
           </li>
+          {gate && (
+            <li className={classes.item}>
+              {/* The title in the data is not for the couple. */}
+              <PageRow
+                page={{ ...gate, title: "Password page" }}
+                selected={gate.id === selectedId}
+                onSelect={() => onSelect(gate.id)}
+              />
+            </li>
+          )}
         </ul>
       </SortableList>
     </Paper>
@@ -86,7 +101,7 @@ function PageRow({
 }: PageRowProps & {
   handle?: ReactNode;
 }) {
-  const Icon = page.slug === "" ? HouseIcon : FileTextIcon;
+  const Icon = page.kind === "gate" ? LockIcon : page.slug === "" ? HouseIcon : FileTextIcon;
   return (
     <div className={classes.row} data-selected={selected || undefined}>
       <UnstyledButton
