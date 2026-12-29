@@ -132,28 +132,11 @@ describe("createApp", () => {
     expect(await response.text()).toMatch(/<h1[^>]*>Alex &amp; Sam<\/h1>/);
   });
 
-  it("preloads_the_fonts_of_the_theme", async () => {
-    const document = { ...site.document!, theme: { preset: "evening" } };
-    const { app } = setup(found({ document }));
+  // The theme of an old site can name a preset and a font pair.
+  it("a_guest_page_preloads_no_font", async () => {
+    const document = { ...site.document!, theme: { preset: "evening", fonts: "jost" } };
 
-    const html = await (await app.request("/to/alex-and-sam")).text();
-    const links = html.match(/<link[^>]*rel="preload"[^>]*>/g) ?? [];
-
-    expect(links).toHaveLength(2);
-    for (const link of links) {
-      expect(link).toContain('as="font"');
-      expect(link).toContain('type="font/woff2"');
-      expect(link).toMatch(/ crossorigin=/i);
-    }
-    expect(links[0]).toContain("playfair-display-latin-wght-normal");
-    expect(links[1]).toContain("source-sans-3-latin-wght-normal");
-  });
-
-  it.each([
-    ["no theme", found()],
-    ["no document", found({ document: null })],
-  ])("a_site_without_a_theme_preloads_no_font: %s", async (_, result) => {
-    const response = await setup(result).app.request("/to/alex-and-sam");
+    const response = await setup(found({ document })).app.request("/to/alex-and-sam");
 
     expect(response.status).toBe(200);
     expect(await response.text()).not.toContain('rel="preload"');
@@ -161,7 +144,7 @@ describe("createApp", () => {
 
   // A phone can scroll past the page. The body then shows, so it needs the same background.
   it("gives_the_body_the_background_of_the_theme", async () => {
-    const document = { ...site.document!, theme: { preset: "evening" } };
+    const document = { ...site.document!, theme: { background: "#1e2433", accent: "#e0b872" } };
 
     const html = await (await setup(found({ document })).app.request("/to/alex-and-sam")).text();
     const missing = await setup({ kind: "missing" }).app.request("/to/alex-and-sam");

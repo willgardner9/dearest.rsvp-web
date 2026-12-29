@@ -77,11 +77,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@dearest/blocks@workspace:packages/blocks"
   dependencies:
-    "@fontsource-variable/cormorant-garamond": "npm:6.0.1"
-    "@fontsource-variable/jost": "npm:6.0.0"
-    "@fontsource-variable/nunito-sans": "npm:6.0.1"
-    "@fontsource-variable/playfair-display": "npm:6.0.1"
-    "@fontsource-variable/source-sans-3": "npm:6.0.1"
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     react: "npm:^19.3.1"
@@ -235,41 +230,6 @@ __metadata:
   version: 0.2.13
   resolution: "@floating-ui/utils@npm:0.2.13"
   checksum: 10c0/5ffdfb0ccf34e078fb255fda8a424dd88f2e1e22fd626ea61a624056eaa669e17b62a5288c9919ba0f30a1807cd499d1648c2b3a5e0fa07c241639ff3e27836e
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/cormorant-garamond@npm:6.0.1":
-  version: 6.0.1
-  resolution: "@fontsource-variable/cormorant-garamond@npm:6.0.1"
-  checksum: 10c0/395494b08d01346b7cd7b5c66692eba251d43c1e8997a13e9b2fd28a1a30a4050dbaa94e993522dcef4e308c75f2cf18a4624cdc3d2ac1363864ad521874a869
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/jost@npm:6.0.0":
-  version: 6.0.0
-  resolution: "@fontsource-variable/jost@npm:6.0.0"
-  checksum: 10c0/f86459b718bd8cca5eeb467278bab047ee07da76d431a568d753fd966156c755d800eee0e79d819afa6790e805b54db551a4ce176af933fd1aa18a1b2ce32279
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/nunito-sans@npm:6.0.1":
-  version: 6.0.1
-  resolution: "@fontsource-variable/nunito-sans@npm:6.0.1"
-  checksum: 10c0/d726690e6de03165298badc9ed321632d090c1eb63f9e94232e8f8f33f10a0104c151ab7fff1e0927f876b04701c37a15f5249a3a9ed04b7d5c192cb007421d5
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/playfair-display@npm:6.0.1":
-  version: 6.0.1
-  resolution: "@fontsource-variable/playfair-display@npm:6.0.1"
-  checksum: 10c0/d009894b726af29f09691d48d1ee21b9d4af6c547bfcb9aa30e02bef106b6aa3ced3d394090308b42557fb2ca624eb583fe6781c6f50be5880075fd7e7135124
-  languageName: node
-  linkType: hard
-
-"@fontsource-variable/source-sans-3@npm:6.0.1":
-  version: 6.0.1
-  resolution: "@fontsource-variable/source-sans-3@npm:6.0.1"
-  checksum: 10c0/134f8dc8d2ce1697a5cdc164f782f354491347559af8aefc86bc72a7e23ed99d8bb0e99db7289b717c162f5c900f3cf3daa30224c6292b29e7ac63634d2ec916
   languageName: node
   linkType: hard
 

@@ -123,7 +123,9 @@ describe("SitePage", () => {
     ["one page", [home]],
     ["navigation", [home, travel]],
   ])("the_theme_sets_the_properties_of_the_page: %s", (_name, pages) => {
-    const style = styleOfRoot(renderSite(home, pages, { preset: "evening" }));
+    const style = styleOfRoot(
+      renderSite(home, pages, { background: "#1e2433", accent: "#e0b872" }),
+    );
 
     expect(style).toContain("--site-color-background:#1e2433");
     expect(style).toContain("--site-color-text:#ffffff");

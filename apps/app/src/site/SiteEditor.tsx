@@ -23,7 +23,7 @@ import { PageTree } from "./PageTree";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
 import { SortableList } from "./SortableList";
-import { applyPreset, changeTheme } from "./theme";
+import { changeTheme, resetColors } from "./theme";
 import { ThemeSettings } from "./ThemeSettings";
 import { useDraftEditor } from "./useDraftEditor";
 
@@ -187,8 +187,8 @@ function PagesEditor({
             <ThemeSettings
               theme={readTheme(document)}
               disabled={conflict}
-              onPreset={(preset) => edit((current) => applyPreset(current, preset))}
               onChange={(changes) => edit((current) => changeTheme(current, changes))}
+              onReset={() => edit(resetColors)}
               onDragging={setDragging}
             />
             {/* The title gets the focus only from the code, so it has no outline. */}

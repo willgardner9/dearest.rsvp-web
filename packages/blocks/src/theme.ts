@@ -1,47 +1,10 @@
 import type { CSSProperties } from "react";
 import type { SiteDocument } from "./document";
 
-export type PresetId = "classic" | "modern" | "garden" | "evening";
-export type FontPairId = "georgia" | "jost" | "cormorant" | "playfair";
-export type ThemeValues = { accent: string; background: string; fonts: FontPairId };
-export type SiteTheme = ThemeValues & { preset: PresetId };
+export type SiteTheme = { accent: string; background: string };
 
-// The first preset and the first pair are the look of a document without a theme.
-export const THEME_PRESETS: readonly (ThemeValues & { id: PresetId; name: string })[] = [
-  { id: "classic", name: "Classic", background: "#ffffff", accent: "#9c3d54", fonts: "georgia" },
-  { id: "modern", name: "Modern", background: "#f6f6f4", accent: "#1f4e5f", fonts: "jost" },
-  { id: "garden", name: "Garden", background: "#f7f5ec", accent: "#4d6b3c", fonts: "cormorant" },
-  { id: "evening", name: "Evening", background: "#1e2433", accent: "#e0b872", fonts: "playfair" },
-];
-
-const JOST = '"Jost Variable", system-ui, sans-serif';
-
-export const FONT_PAIRS: readonly {
-  id: FontPairId;
-  name: string;
-  heading: string;
-  body: string;
-}[] = [
-  {
-    id: "georgia",
-    name: "Georgia and the system font",
-    heading: "Georgia, serif",
-    body: "system-ui, sans-serif",
-  },
-  { id: "jost", name: "Jost", heading: JOST, body: JOST },
-  {
-    id: "cormorant",
-    name: "Cormorant Garamond and Nunito Sans",
-    heading: '"Cormorant Garamond Variable", Georgia, serif',
-    body: '"Nunito Sans Variable", system-ui, sans-serif',
-  },
-  {
-    id: "playfair",
-    name: "Playfair Display and Source Sans 3",
-    heading: '"Playfair Display Variable", Georgia, serif',
-    body: '"Source Sans 3 Variable", system-ui, sans-serif',
-  },
-];
+// The one theme of a website. The couple can change its two colours.
+export const CLASSIC_THEME: SiteTheme = { accent: "#9c3d54", background: "#ffffff" };
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -50,20 +13,14 @@ export function isColor(value: unknown): value is string {
   return typeof value === "string" && COLOR.test(value);
 }
 
-/**
- * The theme of a document. A bad value uses the value of the preset. A bad preset gives Classic.
- */
+/** The theme of a document. A missing or bad colour uses the colour of Classic. */
 export function readTheme(document: SiteDocument): SiteTheme {
   const theme = (
     typeof document.theme === "object" && document.theme !== null ? document.theme : {}
   ) as Partial<Record<keyof SiteTheme, unknown>>;
-  // `find` compares IDs, so an inherited key such as `constructor` is not an ID.
-  const preset = THEME_PRESETS.find((item) => item.id === theme.preset) ?? THEME_PRESETS[0];
   return {
-    preset: preset.id,
-    accent: isColor(theme.accent) ? theme.accent : preset.accent,
-    background: isColor(theme.background) ? theme.background : preset.background,
-    fonts: FONT_PAIRS.find((pair) => pair.id === theme.fonts)?.id ?? preset.fonts,
+    accent: isColor(theme.accent) ? theme.accent : CLASSIC_THEME.accent,
+    background: isColor(theme.background) ? theme.background : CLASSIC_THEME.background,
   };
 }
 
@@ -92,15 +49,14 @@ export function textColor(background: string): string {
 
 /**
  * The CSS custom properties that the blocks read.
- * WARNING: The values go into CSS. Give only a valid colour or an ID from our lists.
+ * WARNING: The values go into CSS. Give only a valid colour.
  */
-export function themeStyle({ accent, background, fonts }: ThemeValues): CSSProperties {
-  const pair = FONT_PAIRS.find((item) => item.id === fonts) ?? FONT_PAIRS[0];
+export function themeStyle({ accent, background }: SiteTheme): CSSProperties {
   return {
     "--site-color-text": textColor(background),
     "--site-color-background": background,
     "--site-color-accent": accent,
-    "--site-font-heading": pair.heading,
-    "--site-font-body": pair.body,
+    "--site-font-heading": "Georgia, serif",
+    "--site-font-body": "system-ui, sans-serif",
   } as CSSProperties;
 }

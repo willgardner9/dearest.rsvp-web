@@ -3,7 +3,6 @@
 // look the same as the guest page.
 import { GatePage, readTheme, SitePage } from "@dearest/blocks";
 import "@dearest/blocks/base.css";
-import "@dearest/blocks/fonts.css";
 import ReactDOM from "react-dom/client";
 import { previewPage, readPreviewMessage, selectMessage } from "./message";
 
