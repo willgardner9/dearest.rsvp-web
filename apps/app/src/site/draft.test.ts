@@ -37,13 +37,15 @@ const homeBlocks = (document: SiteDocument) => document.pages[1].blocks;
 const ids = (document: SiteDocument) => homeBlocks(document).map((block) => block.id);
 
 describe("draft", () => {
-  // Each page has a block with the ID `a` or `t`, and the home page has three blocks.
+  // Each page has two blocks or more.
   it.each([
+    ["gate", 0, "g", "h"],
     ["home", 1, "a", "c"],
     ["travel", 2, "t", "u"],
   ])("edits_change_only_one_page: %s", (pageId, index, id, overId) => {
     const makeInput = () => {
       const document = makeDocument();
+      document.pages[0].blocks.push({ id: "h", type: "text", content: {} });
       document.pages[2].blocks.push({ id: "u", type: "text", content: {} });
       return document;
     };
@@ -69,12 +71,21 @@ describe("draft", () => {
     }
   });
 
-  it.each(["gate", "x"])("edits_refuse_the_page: %s", (pageId) => {
+  // Only the first gate page is in use. Guests cannot open a page with a link that is not valid.
+  it.each(["second-gate", "hidden", "x"])("edits_refuse_the_page: %s", (pageId) => {
     const input = makeDocument();
+    const blocks = [
+      { id: "g", type: "text", content: {} },
+      { id: "h", type: "text", content: {} },
+    ];
+    input.pages.push(
+      { id: "second-gate", kind: "gate", slug: "gate-2", title: "Gate", blocks, note: "" },
+      { id: "hidden", kind: "page", slug: "Not Valid", title: "Hidden", blocks, note: "" },
+    );
     expect(addTextBlock(input, pageId, "d")).toBe(input);
     expect(updateBlockContent(input, pageId, "g", { heading: "b" })).toBe(input);
     expect(removeBlock(input, pageId, "g")).toBe(input);
-    expect(moveBlock(input, pageId, "g", "g")).toBe(input);
+    expect(moveBlock(input, pageId, "g", "h")).toBe(input);
   });
 
   it("add_text_block", () => {

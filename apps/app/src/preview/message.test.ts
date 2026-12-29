@@ -66,9 +66,10 @@ describe("previewPage", () => {
   });
   const home = page("home", "");
   const travel = page("travel", "travel");
+  const gate = page("gate", "_gate", "gate");
   const site: SiteDocument = {
     schemaVersion: 1,
-    pages: [home, travel, page("gate", "gate", "gate")],
+    pages: [home, travel, gate, page("second-gate", "_gate", "gate")],
   };
   const select = (pageId: string, shown = site) =>
     previewPage({ name: "Alex & Sam", document: shown, pageId });
@@ -77,7 +78,12 @@ describe("previewPage", () => {
     expect(select("travel")).toBe(travel);
   });
 
-  it.each(["unknown", "gate"])("gives Home for the page ID %j", (pageId) => {
+  it("gives the gate page for its ID", () => {
+    expect(select("gate")).toBe(gate);
+  });
+
+  // Only the first gate page is in use.
+  it.each(["unknown", "second-gate"])("gives Home for the page ID %j", (pageId) => {
     expect(select(pageId)).toBe(home);
   });
 

@@ -1,7 +1,7 @@
 // The page in the iframe of the editor. It shows the draft of a site.
 // WARNING: Do not import Mantine, the router or the API layer. The preview must
 // look the same as the guest page.
-import { readTheme, SitePage } from "@dearest/blocks";
+import { GatePage, readTheme, SitePage } from "@dearest/blocks";
 import "@dearest/blocks/base.css";
 import "@dearest/blocks/fonts.css";
 import ReactDOM from "react-dom/client";
@@ -24,15 +24,22 @@ window.addEventListener("message", (event) => {
   document.body.style.background = readTheme(draft).background;
   // The key makes a new page element, so the phone menu closes.
   root.render(
-    <SitePage
-      key={page?.id}
-      name={name}
-      document={draft}
-      page={page}
-      hrefOf={(item) => `#${item.id}`}
-    />,
+    page?.kind === "gate" ? (
+      <GatePage key={page.id} name={name} document={draft} action="" pageSlug="" />
+    ) : (
+      <SitePage
+        key={page?.id}
+        name={name}
+        document={draft}
+        page={page}
+        hrefOf={(item) => `#${item.id}`}
+      />
+    ),
   );
 });
+
+// The password form of the gate page does nothing in the preview.
+document.addEventListener("submit", (event) => event.preventDefault());
 
 // Only a page link starts with "#", because rich text does not accept such a link.
 // A page link selects the page in the builder. Other links open a new tab.

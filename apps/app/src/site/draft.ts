@@ -1,15 +1,19 @@
-import { sitePages, textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
+import { gatePage, sitePages, textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
 
 // Each edit changes only the blocks of one page. It copies each object that it
 // changes, so all the fields that the builder does not know stay in the document.
 // If an edit has no effect, the function gives the same document.
-// An edit of a page that guests cannot open, for example a gate page, has no effect.
+// The couple can edit the pages that guests can open, and the gate page.
+// An edit of a different page has no effect.
 function editPageBlocks(
   document: SiteDocument,
   pageId: string,
   edit: (blocks: SiteBlock[]) => SiteBlock[],
 ): SiteDocument {
-  const target = sitePages(document).find((page) => page.id === pageId);
+  const gate = gatePage(document);
+  const target =
+    sitePages(document).find((page) => page.id === pageId) ??
+    (gate?.id === pageId ? gate : undefined);
   if (!target) return document;
   const blocks = edit(target.blocks);
   if (blocks === target.blocks) return document;

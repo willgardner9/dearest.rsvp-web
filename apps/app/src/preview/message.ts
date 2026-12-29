@@ -1,6 +1,7 @@
 // The messages between the builder and the preview page.
 import {
   findPage,
+  gatePage,
   parseDocument,
   sitePages,
   type SiteDocument,
@@ -26,9 +27,13 @@ export function readPreviewMessage(data: unknown): PreviewContent | null {
   return parsed && { name, document: parsed, pageId };
 }
 
-/** Give the page that the preview shows: the page `pageId`, or else Home. */
+/** Give the page that the preview shows: the page or the gate page `pageId`, or else Home. */
 export function previewPage({ document, pageId }: PreviewContent): SitePageData | undefined {
-  return sitePages(document).find((page) => page.id === pageId) ?? findPage(document, "");
+  const gate = gatePage(document);
+  return (
+    sitePages(document).find((page) => page.id === pageId) ??
+    (gate?.id === pageId ? gate : findPage(document, ""))
+  );
 }
 
 // The preview sends this message when the couple clicks a page link.
