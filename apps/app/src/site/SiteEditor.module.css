@@ -8,11 +8,6 @@
   gap: var(--mantine-spacing-md);
 }
 
-/* `display` of `.layout` wins over the `hidden` attribute. */
-.layout[hidden] {
-  display: none;
-}
-
 /*
  * On a narrow screen, the parts of the editor are items of the layout. Thus the bar
  * stays at the bottom of the screen in the two views.
@@ -62,24 +57,35 @@
 }
 
 /*
- * A wide screen shows the editor and the preview side by side. WARNING: Keep the bar
- * in the editor cell. A grid item is sticky only in its own cell.
+ * A wide screen shows the preview, and the editor panel at its right. WARNING: Keep the
+ * bar in the editor cell. A grid item is sticky only in its own cell.
  */
 @media (min-width: $mantine-breakpoint-lg) {
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: var(--mantine-spacing-xl);
+    grid-template-columns: minmax(0, 1fr) 26rem;
+    gap: var(--mantine-spacing-lg);
   }
 
   .editor {
     display: flex;
     flex-direction: column;
+    grid-column: 2;
+    grid-row: 1;
     gap: var(--mantine-spacing-md);
+    padding-left: var(--mantine-spacing-lg);
+    border-left: 1px solid var(--mantine-color-stone-2);
+  }
+
+  /* The bar is at the bottom of the panel, also below a short tab. */
+  .bar {
+    margin-top: auto;
   }
 
   .preview {
     position: sticky;
+    grid-column: 1;
+    grid-row: 1;
     top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
     align-self: start;
     height: calc(100dvh - var(--app-shell-header-height) - 2 * var(--mantine-spacing-md));

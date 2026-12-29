@@ -2,7 +2,7 @@ import { gatePage, parseDocument, readTheme, sitePages, type SiteDocument } from
 import { Button, Fieldset, Group, SegmentedControl, Stack, Tabs, Text, Title } from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { errorMessage } from "../api/errors";
 import type { Site } from "../api/generated";
@@ -37,10 +37,25 @@ const STATUS: Record<SaveState["kind"], string> = {
 
 export type WebsiteTab = "pages" | "theme" | "settings";
 
-type SiteEditorProps = { tenantId: string; site: Site; weddingName: string; tab: WebsiteTab };
+type SiteEditorProps = {
+  tenantId: string;
+  site: Site;
+  weddingName: string;
+  tab: WebsiteTab;
+  /** The content of the "Settings" tab. */
+  settings: ReactNode;
+};
+
+const TAB_LIST = (
+  <Tabs.List grow>
+    <Tabs.Tab value="pages">Pages</Tabs.Tab>
+    <Tabs.Tab value="theme">Theme</Tabs.Tab>
+    <Tabs.Tab value="settings">Settings</Tabs.Tab>
+  </Tabs.List>
+);
 
 // WARNING: The editor uses `Tabs.Panel`, so it must be in the `Tabs` of the page.
-export function SiteEditor({ tenantId, site, weddingName, tab }: SiteEditorProps) {
+export function SiteEditor({ tenantId, site, weddingName, tab, settings }: SiteEditorProps) {
   // The editor starts with this copy of the site. Later changes of `site` do not
   // change it. "Load the latest version" gives a new copy and a new key.
   const [start, setStart] = useState({ site, key: 0 });
@@ -55,6 +70,7 @@ export function SiteEditor({ tenantId, site, weddingName, tab }: SiteEditorProps
       securityLevel={site.security_level}
       weddingName={weddingName}
       tab={tab}
+      settings={settings}
       selectedId={selectedId}
       setSelectedId={setSelectedId}
       onReload={(latest) => setStart((old) => ({ site: latest, key: old.key + 1 }))}
@@ -71,6 +87,7 @@ type DraftEditorProps = {
   securityLevel: Site["security_level"];
   weddingName: string;
   tab: WebsiteTab;
+  settings: ReactNode;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   onReload: (site: Site) => void;
@@ -81,10 +98,12 @@ function DraftEditor(props: DraftEditorProps) {
   if (!document) {
     const alert = <AppAlert kind="error" title="This website cannot be edited here" />;
     return (
-      <>
+      <Stack>
+        {TAB_LIST}
+        <Tabs.Panel value="settings">{props.settings}</Tabs.Panel>
         <Tabs.Panel value="pages">{alert}</Tabs.Panel>
         <Tabs.Panel value="theme">{alert}</Tabs.Panel>
-      </>
+      </Stack>
     );
   }
   return <PagesEditor {...props} initialDocument={document} />;
@@ -97,6 +116,7 @@ function PagesEditor({
   securityLevel,
   weddingName,
   tab,
+  settings,
   initialDocument,
   selectedId,
   setSelectedId,
@@ -190,14 +210,10 @@ function PagesEditor({
         />
       )}
       {/* The "Settings" tab hides the editor, but the editor stays mounted. */}
-      <div
-        className={classes.layout}
-        data-view={view}
-        data-dragging={dragging || undefined}
-        hidden={tab === "settings"}
-      >
+      <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
+            {TAB_LIST}
             <Tabs.Panel value="pages">
               <Stack>
                 <PageTree
@@ -316,9 +332,11 @@ function PagesEditor({
                 onDragging={setDragging}
               />
             </Tabs.Panel>
+            <Tabs.Panel value="settings">{settings}</Tabs.Panel>
           </Stack>
 
-          <Stack gap="xs" className={classes.bar}>
+          {/* The settings have their own save buttons. */}
+          <Stack gap="xs" className={classes.bar} display={tab === "settings" ? "none" : undefined}>
             {saveState.kind === "error" && (
               <AppAlert kind="error" title="Could not save the changes">
                 <Stack gap="xs" align="flex-start">

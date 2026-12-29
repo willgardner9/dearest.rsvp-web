@@ -1,32 +1,27 @@
 .userButton {
-  display: block;
-  width: 100%;
-  padding: 6px var(--mantine-spacing-xs);
+  display: flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.user {
+  padding: 4px var(--mantine-spacing-sm);
+}
+
+.navLink {
+  padding: 6px var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-stone-7);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
 
   @mixin hover {
     background-color: var(--mantine-color-stone-1);
   }
 
-  &[data-expanded] {
+  &[data-status="active"] {
     background-color: var(--mantine-color-stone-1);
-  }
-}
-
-.navItem {
-  border-radius: var(--mantine-radius-md);
-
-  &:not([data-active]) .navIcon {
-    color: var(--mantine-color-stone-5);
-  }
-
-  &[data-active] {
-    --nl-bg: var(--mantine-color-stone-1);
-    --nl-hover: var(--mantine-color-stone-1);
-    --nl-color: var(--mantine-color-stone-9);
-  }
-
-  &[data-active] .navIcon {
     color: var(--mantine-color-rose-9);
   }
 }
@@ -40,14 +35,4 @@
   border-radius: var(--mantine-radius-xl);
   background-color: var(--mantine-color-stone-1);
   color: var(--mantine-color-stone-7);
-}
-
-/* A collapsed sidebar is only off the screen. This rule also removes it from the keyboard
-   order. A small screen uses the menu, so the rule starts at the `sm` width. */
-@media (min-width: $mantine-breakpoint-sm) {
-  .navbar[data-collapsed] {
-    visibility: hidden;
-    /* The sidebar stays visible until the end of the slide. */
-    transition-property: transform, top, height, width, visibility;
-  }
 }
