@@ -128,6 +128,7 @@ function LinkForm({
           }
           leftSectionWidth={128}
           leftSectionPointerEvents="none"
+          readOnly={save.isPending}
           {...form.getInputProps("slug")}
         />
         <Group>
