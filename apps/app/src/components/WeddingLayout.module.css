@@ -32,6 +32,9 @@
 }
 
 .address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   padding: 4px var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-xl);
