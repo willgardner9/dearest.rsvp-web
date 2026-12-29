@@ -136,6 +136,7 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 | `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                                                        |
 | `/w/$tenantId`          | member              | Wedding home                                                                                                    |
 | `/w/$tenantId/website`  | member              | The website link, who can see the website, the theme, the pages and their text blocks, the preview, and Publish |
+| `/w/$tenantId/details`  | member              | The wedding name and the wedding date                                                                           |
 | `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                                                                   |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.

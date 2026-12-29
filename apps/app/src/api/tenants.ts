@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { refreshMeAfterSuccess } from "./auth";
-import { createTenant, getTenant, listMembers } from "./generated";
+import { createTenant, getTenant, listMembers, updateTenant } from "./generated";
+
+// `null` removes the date.
+export type TenantDetails = { name: string; wedding_date: string | null };
 
 export const tenantKeys = {
   all: ["tenants"] as const,
@@ -36,5 +39,23 @@ export function useCreateTenant() {
       return data;
     },
     onSuccess: () => refreshMeAfterSuccess(queryClient),
+  });
+}
+
+export async function saveTenant(tenantId: string, input: TenantDetails) {
+  const { data } = await updateTenant({ path: { tenant_id: tenantId }, body: input });
+  return data;
+}
+
+export function useSaveTenant(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TenantDetails) => saveTenant(tenantId, input),
+    onSuccess: (tenant) => {
+      // Do not invalidate this key. It is a prefix of the key of the site.
+      queryClient.setQueryData(tenantKeys.detail(tenantId), tenant);
+      // The menus read the name from `me`.
+      return refreshMeAfterSuccess(queryClient);
+    },
   });
 }
