@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vite-plus/test";
+import { hasManyLines, MAX_PARTIES, parseLines } from "./parseParties";
+
+const guest = (name: string, email: string | null = null, phone: string | null = null) => ({
+  name,
+  email,
+  phone,
+});
+
+const guestsOf = (text: string) => parseLines(text).map((line) => line.guests);
+const errorOf = (text: string) => parseLines(text)[0]?.error;
+
+describe("parseLines", () => {
+  it("contact_details_stay_with_their_guest", () => {
+    expect(guestsOf("John Smith john@x.com, Amanda Smith 07700 900123")).toEqual([
+      [guest("John Smith", "john@x.com"), guest("Amanda Smith", null, "07700 900123")],
+    ]);
+  });
+
+  it("parts_without_a_name_belong_to_the_guest_before", () => {
+    expect(guestsOf("John Smith, john@x.com, +44 (0)7700 900123, Amanda")).toEqual([
+      [guest("John Smith", "john@x.com", "+44 (0)7700 900123"), guest("Amanda")],
+    ]);
+  });
+
+  it("a_tab_separates_parts", () => {
+    expect(guestsOf("John Smith\tjohn@x.com")).toEqual([[guest("John Smith", "john@x.com")]]);
+  });
+
+  it("angle_brackets_around_an_email_go_away_and_the_email_is_lower_case", () => {
+    expect(guestsOf("John Smith<John@X.com>")).toEqual([[guest("John Smith", "john@x.com")]]);
+  });
+
+  it("digits_in_an_email_are_not_a_phone_number", () => {
+    expect(guestsOf("Amy amy19901225@x.com")).toEqual([[guest("Amy", "amy19901225@x.com")]]);
+  });
+
+  it("an_ampersand_does_not_split_guests", () => {
+    expect(guestsOf("John & Amanda Smith")).toEqual([[guest("John & Amanda Smith")]]);
+  });
+
+  it("a_short_number_is_part_of_the_name", () => {
+    expect(guestsOf("Table 12")).toEqual([[guest("Table 12")]]);
+  });
+
+  it("spaces_and_empty_parts_go_away", () => {
+    expect(guestsOf("  Zoë   O'Neil ,, ")).toEqual([[guest("Zoë O'Neil")]]);
+  });
+
+  it("empty_lines_have_no_entry_but_count", () => {
+    expect(parseLines("A\r\n\r\nB")).toEqual([
+      { line: 1, guests: [guest("A")], error: null },
+      { line: 3, guests: [guest("B")], error: null },
+    ]);
+  });
+
+  it("no_text_gives_no_lines", () => {
+    expect(parseLines("")).toEqual([]);
+    expect(parseLines(" \n ")).toEqual([]);
+  });
+
+  it.each([
+    ["john@x.com", "Start with a name."],
+    [",", "Start with a name."],
+    ["John john@x", 'Check the email "john@x".'],
+    ["John a@x.com b@x.com", "Use one email for each guest."],
+    ["Jo 07700900123 07700900456", "Use one phone number for each guest."],
+    ["Jo, 07700900123, 07700900456", "Use one phone number for each guest."],
+    [`Jo +1${" 2".repeat(20)}`, "Use one phone number for each guest."],
+    [`Jo 1${"-".repeat(40)}234567`, `Check the phone number "1${"-".repeat(40)}234567".`],
+    ["a".repeat(101), "Use 100 characters or fewer for a name."],
+    [Array(51).fill("A").join(","), "Use 50 guests or fewer in a party."],
+  ])("line_%s_gives_an_error", (text, error) => {
+    expect(parseLines(text)).toEqual([{ line: 1, guests: [], error }]);
+  });
+
+  it("limits_are_allowed", () => {
+    expect(errorOf("a".repeat(100))).toBeNull();
+    expect(errorOf(Array(50).fill("A").join(","))).toBeNull();
+    expect(MAX_PARTIES).toBe(500);
+  });
+});
+
+describe("hasManyLines", () => {
+  it("one_line_with_a_line_break_is_one_line", () => {
+    expect(hasManyLines("John\n")).toBe(false);
+    expect(hasManyLines("\r\nJohn\r\n")).toBe(false);
+  });
+
+  it("two_lines_are_many", () => {
+    expect(hasManyLines("John\nAmy")).toBe(true);
+  });
+});
