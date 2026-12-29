@@ -1,15 +1,16 @@
 import type { SiteDocument } from "@dearest/blocks";
 import { Tabs } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
+import { DesktopIcon, DeviceMobileIcon, DeviceTabletIcon, type Icon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { previewMessage, readSelectMessage } from "../preview/message";
 import { PREVIEW_WIDTHS, previewScale, type PreviewDevice } from "./previewSize";
 import classes from "./SitePreview.module.css";
 
-const DEVICES: { value: PreviewDevice; label: string }[] = [
-  { value: "phone", label: "Phone" },
-  { value: "tablet", label: "Tablet" },
-  { value: "desktop", label: "Desktop" },
+const DEVICES: { value: PreviewDevice; label: string; icon: Icon }[] = [
+  { value: "phone", label: "Phone", icon: DeviceMobileIcon },
+  { value: "tablet", label: "Tablet", icon: DeviceTabletIcon },
+  { value: "desktop", label: "Desktop", icon: DesktopIcon },
 ];
 
 type SitePreviewProps = {
@@ -55,9 +56,13 @@ export function SitePreview({ name, document, pageId, onSelectPage }: SitePrevie
       onChange={(value) => setDevice(value as PreviewDevice)}
       className={classes.tabs}
     >
-      <Tabs.List justify="center" aria-label="Preview width">
-        {DEVICES.map(({ value, label }) => (
-          <Tabs.Tab key={value} value={value}>
+      <Tabs.List className={classes.list} aria-label="Preview width">
+        {DEVICES.map(({ value, label, icon: DeviceIcon }) => (
+          <Tabs.Tab
+            key={value}
+            value={value}
+            leftSection={<DeviceIcon size={16} aria-hidden="true" />}
+          >
             {label}
           </Tabs.Tab>
         ))}

@@ -11,23 +11,28 @@
   gap: var(--mantine-spacing-sm);
 }
 
+/* The list is only as wide as its tabs. */
+.list {
+  align-self: center;
+}
+
 /*
  * The frame area fills the height that stays in the panel. The padding gives space
- * to the border of the iframe, which is outside the width and the height of the page.
+ * to the shadow of the page, which is outside its width and height.
  */
 .frame {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 1px;
+  padding: 2px;
 }
 
-/* `content-box` keeps the width of the page equal to the width of the device. */
 .page {
   position: absolute;
   top: 0;
-  box-sizing: content-box;
-  border: 1px solid var(--mantine-color-stone-2);
+  /* A browser gives an iframe a border of its own. */
+  border: 0;
+  box-shadow: var(--mantine-shadow-sm);
   transform-origin: top left;
 }
