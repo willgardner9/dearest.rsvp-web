@@ -1,6 +1,7 @@
 import type { PublishedSite } from "./siteSource";
 
-const normalize = (text: string) => text.normalize("NFC").trim().toLowerCase();
+// NFC comes last, because the lower case of a text is not always NFC.
+const normalize = (text: string) => text.trim().toLowerCase().normalize("NFC");
 
 /**
  * Tell if the text is the password of the site. The check ignores case and the spaces at each end.
