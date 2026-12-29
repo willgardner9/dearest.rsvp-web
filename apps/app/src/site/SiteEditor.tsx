@@ -28,24 +28,16 @@ import {
   removeBlock,
   updateBlockContent,
 } from "./draft";
-import type { SaveState } from "./draftSaver";
 import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
 import { PageSettings } from "./PageSettings";
 import { PageList } from "./PageList";
+import { SaveStatus } from "./SaveStatus";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
 import { SortableList } from "./SortableList";
 import { changeTheme, resetColors } from "./theme";
 import { ThemeSettings } from "./ThemeSettings";
 import { useDraftEditor } from "./useDraftEditor";
-
-const STATUS: Record<SaveState["kind"], string> = {
-  saved: "Saved",
-  unsaved: "Saving…",
-  saving: "Saving…",
-  error: "Not saved",
-  conflict: "Not saved",
-};
 
 export type WebsiteTab = "pages" | "theme" | "settings";
 
@@ -404,9 +396,7 @@ function PagesEditor({
                   {canPublish && <VisuallyHidden> (unpublished changes)</VisuallyHidden>}
                 </Button>
               </Indicator>
-              <Text role="status" size="sm" c="dimmed">
-                {STATUS[saveState.kind]}
-              </Text>
+              <SaveStatus kind={saveState.kind} />
             </Group>
           </Stack>
         </div>
