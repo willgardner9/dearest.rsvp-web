@@ -1,5 +1,5 @@
 import type { SiteDocument } from "@dearest/blocks";
-import { SegmentedControl } from "@mantine/core";
+import { Tabs } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { previewMessage, readSelectMessage } from "../preview/message";
@@ -50,28 +50,36 @@ export function SitePreview({ name, document, pageId, onSelectPage }: SitePrevie
   const scale = previewScale(frame.width, width);
 
   return (
-    <>
-      <SegmentedControl
-        aria-label="Preview width"
-        data={DEVICES}
-        value={device}
-        onChange={(value) => setDevice(value as PreviewDevice)}
-      />
-      <div ref={frame.ref} className={classes.frame}>
-        <iframe
-          ref={iframe}
-          className={classes.page}
-          src="/preview.html"
-          title="Website preview"
-          onLoad={send}
-          style={{
-            left: Math.max(0, (frame.width - width * scale) / 2),
-            width,
-            height: frame.height / scale,
-            transform: `scale(${scale})`,
-          }}
-        />
-      </div>
-    </>
+    <Tabs
+      value={device}
+      onChange={(value) => setDevice(value as PreviewDevice)}
+      className={classes.tabs}
+    >
+      <Tabs.List justify="center" aria-label="Preview width">
+        {DEVICES.map(({ value, label }) => (
+          <Tabs.Tab key={value} value={value}>
+            {label}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      {/* One panel for all widths. Thus a new width does not load the page again. */}
+      <Tabs.Panel value={device} className={classes.panel}>
+        <div ref={frame.ref} className={classes.frame}>
+          <iframe
+            ref={iframe}
+            className={classes.page}
+            src="/preview.html"
+            title="Website preview"
+            onLoad={send}
+            style={{
+              left: Math.max(0, (frame.width - width * scale) / 2),
+              width,
+              height: frame.height / scale,
+              transform: `scale(${scale})`,
+            }}
+          />
+        </div>
+      </Tabs.Panel>
+    </Tabs>
   );
 }

@@ -1,3 +1,16 @@
+/* The tabs and the panel fill the height of the preview. */
+.tabs,
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tabs {
+  gap: var(--mantine-spacing-sm);
+}
+
 /*
  * The frame area fills the height that stays in the panel. The padding gives space
  * to the border of the iframe, which is outside the width and the height of the page.
