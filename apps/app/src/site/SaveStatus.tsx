@@ -1,5 +1,5 @@
 import { Group, Text, VisuallyHidden } from "@mantine/core";
-import { ArrowsClockwiseIcon, CloudCheckIcon, CloudSlashIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, CheckIcon, CloudSlashIcon } from "@phosphor-icons/react";
 import type { SaveState } from "./draftSaver";
 import classes from "./SaveStatus.module.css";
 
@@ -11,7 +11,7 @@ export function SaveStatus({ kind }: { kind: SaveState["kind"] }) {
   const busy = kind === "unsaved" || kind === "saving";
   const failed = kind === "error" || kind === "conflict";
   const label = busy ? "Saving…" : failed ? "Not saved" : "Saved";
-  const Icon = busy ? ArrowsClockwiseIcon : failed ? CloudSlashIcon : CloudCheckIcon;
+  const Icon = busy ? ArrowsClockwiseIcon : failed ? CloudSlashIcon : CheckIcon;
 
   return (
     <Group gap={6} c={failed ? "red" : "dimmed"} title={label} role="status">
