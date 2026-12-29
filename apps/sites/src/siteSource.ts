@@ -2,6 +2,7 @@
 // WARNING: A response body can hold the site password. Do not write a body to a log.
 
 import { parseBlock, parseDocument, type SiteDocument } from "@dearest/blocks";
+import { parseWeddingDate } from "./weddingDate";
 
 // Keep a `found` or `missing` result for this time.
 export const TTL_MS = 30_000;
@@ -19,6 +20,8 @@ export type PublishedSite = {
   publishedAt: string;
   securityLevel: string;
   password: string | null;
+  // `YYYY-MM-DD`. `null` if the API does not give a real day.
+  weddingDate: string | null;
   // `null` if the document of the API is not valid.
   document: SiteDocument | null;
 };
@@ -64,7 +67,7 @@ function parseSite(
 ): PublishedSite | null {
   if (typeof body !== "object" || body === null) return null;
   const fields = body as Record<string, unknown>;
-  const { name, published_at, security_level, password, document } = fields;
+  const { name, published_at, security_level, password, wedding_date, document } = fields;
   if (
     typeof name !== "string" ||
     typeof published_at !== "string" ||
@@ -77,6 +80,7 @@ function parseSite(
     publishedAt: published_at,
     securityLevel: security_level,
     password: typeof password === "string" ? password : null,
+    weddingDate: parseWeddingDate(wedding_date),
     document: readDocument(document, slug, log),
   };
 }

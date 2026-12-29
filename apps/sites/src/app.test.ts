@@ -28,6 +28,7 @@ const site: PublishedSite = {
   publishedAt: "2026-11-27T10:00:00Z",
   securityLevel: "open",
   password: null,
+  weddingDate: null,
   document: documentWith([{ id: "home", kind: "home", slug: "", blocks: [travel] }]),
 };
 
@@ -292,6 +293,54 @@ describe("createApp", () => {
     expect(response.headers.get("ETag")).not.toBe(oldEtag);
   });
 
+  it("home_has_the_preview_tags", async () => {
+    const { app } = setup(found({ weddingDate: "2027-06-12" }));
+
+    const html = await (await app.request("/to/alex-and-sam")).text();
+    const head = /<head>.*<\/head>/.exec(html)?.[0];
+
+    expect(head).toContain('<meta property="og:type" content="website"/>');
+    expect(head).toContain('<meta property="og:title" content="Alex &amp; Sam"/>');
+    expect(head).toContain('<meta property="og:description" content="Saturday 12 June 2027"/>');
+  });
+
+  it("a_site_without_a_date_has_no_description", async () => {
+    const html = await (await setup().app.request("/to/alex-and-sam")).text();
+
+    expect(html).toContain('<meta property="og:title" content="Alex &amp; Sam"/>');
+    expect(html).not.toContain("og:description");
+  });
+
+  it("escapes_the_name_in_the_tags", async () => {
+    const { app } = setup(found({ name: '"><script>alert(1)</script>' }));
+
+    const html = await (await app.request("/to/alex-and-sam")).text();
+
+    expect(html).not.toContain("<script");
+    expect(html).toContain(
+      '<meta property="og:title" content="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"/>',
+    );
+  });
+
+  it.each<SiteResult>([{ kind: "missing" }, { kind: "unavailable" }])(
+    "an_error_page_has_no_preview_tags: $kind",
+    async (result) => {
+      const html = await (await setup(result).app.request("/to/alex-and-sam")).text();
+
+      expect(html).not.toContain("og:");
+    },
+  );
+
+  it("a_new_date_changes_the_etag", async () => {
+    const etags = [
+      await etagOf(),
+      await etagOf(found({ weddingDate: "2027-06-12" })),
+      await etagOf(found({ weddingDate: "2027-06-13" })),
+    ];
+
+    expect(new Set(etags).size).toBe(3);
+  });
+
   it("serves_a_hashed_asset", async () => {
     const { app, getSite } = setup();
 
@@ -371,6 +420,14 @@ describe("createApp", () => {
         expect(html).toContain('href="/to/alex-and-sam/travel"');
       },
     );
+
+    it("a_page_has_its_title_in_the_preview", async () => {
+      const response = await setup(withPages()).app.request("/to/alex-and-sam/travel");
+
+      expect(await response.text()).toContain(
+        '<meta property="og:title" content="Travel – Alex &amp; Sam"/>',
+      );
+    });
 
     it.each([
       ["nope", withPages()],

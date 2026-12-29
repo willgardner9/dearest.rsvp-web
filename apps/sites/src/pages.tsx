@@ -10,12 +10,14 @@ import { PRELOAD_FONTS } from "@dearest/blocks/fontFiles";
 import type { ReactElement, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import type { PublishedSite } from "./siteSource";
+import { formatWeddingDate } from "./weddingDate";
 
 function Page({
   title,
   cssHref,
   fonts = [],
   background,
+  description,
   children,
 }: {
   title: string;
@@ -24,6 +26,9 @@ function Page({
   fonts?: string[];
   // WARNING: The value goes into CSS. Give only a colour of `readTheme`.
   background?: string;
+  // The text of a link preview below the title. With `null`, the preview has only the title.
+  // Without this prop, the page has no preview tags.
+  description?: string | null;
   children: ReactNode;
 }) {
   return (
@@ -32,6 +37,13 @@ function Page({
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
+        {description !== undefined && (
+          <>
+            <meta property="og:type" content="website" />
+            <meta property="og:title" content={title} />
+            {description && <meta property="og:description" content={description} />}
+          </>
+        )}
         {fonts.map((href) => (
           // A font request has no cookies. Without `crossOrigin`, the browser gets the file twice.
           <link
@@ -50,6 +62,9 @@ function Page({
     </html>
   );
 }
+
+const descriptionOf = ({ weddingDate }: PublishedSite) =>
+  weddingDate ? formatWeddingDate(weddingDate) : null;
 
 // A site with a document that is not valid shows only the names.
 const NO_PAGES: SiteDocument = { schemaVersion: 1, pages: [] };
@@ -74,6 +89,7 @@ export function GuestPage({
       cssHref={cssHref}
       fonts={PRELOAD_FONTS[theme.fonts]}
       background={theme.background}
+      description={descriptionOf(site)}
     >
       <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} />
     </Page>
@@ -102,6 +118,7 @@ export function GuestGatePage({
       cssHref={cssHref}
       fonts={PRELOAD_FONTS[theme.fonts]}
       background={theme.background}
+      description={descriptionOf(site)}
     >
       <GatePage
         name={site.name}

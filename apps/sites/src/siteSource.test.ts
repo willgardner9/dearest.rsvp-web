@@ -19,6 +19,7 @@ const found = {
     publishedAt: "2026-11-27T10:00:00Z",
     securityLevel: "open",
     password: null,
+    weddingDate: null,
     document,
   },
 };
@@ -57,6 +58,25 @@ describe("createSiteSource", () => {
     await expect(getSite("alex-and-sam")).resolves.toEqual(found);
     expect(fetch.mock.calls[0][0]).toBe("http://api:3001/internal/sites/alex-and-sam");
   });
+
+  it("maps_the_wedding_date", async () => {
+    const { getSite } = setup(respond(JSON.stringify({ ...body, wedding_date: "2027-06-12" })));
+
+    await expect(getSite("alex-and-sam")).resolves.toMatchObject({
+      kind: "found",
+      site: { weddingDate: "2027-06-12" },
+    });
+  });
+
+  // An older version of the API does not give the date.
+  it.each([undefined, "soon"])(
+    "a_body_without_a_valid_date_still_gives_the_site: %s",
+    async (date) => {
+      const { getSite } = setup(respond(JSON.stringify({ ...body, wedding_date: date })));
+
+      await expect(getSite("alex-and-sam")).resolves.toEqual(found);
+    },
+  );
 
   it("parses_the_document", async () => {
     const block = { id: "b1", type: "text", content: { heading: "Travel" } };

@@ -7,6 +7,7 @@ const siteWith = (password: string | null): PublishedSite => ({
   publishedAt: "2026-11-27T10:00:00Z",
   securityLevel: "password",
   password,
+  weddingDate: null,
   document: null,
 });
 
