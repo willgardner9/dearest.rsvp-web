@@ -28,6 +28,11 @@ describe("isPassword", () => {
     expect(isPassword(siteWith(decomposed), composed)).toBe(true);
   });
 
+  it("normalizes_after_the_lower_case", () => {
+    // "J\u030C" has no composed form. Its lower case has one: "\u01F0".
+    expect(isPassword(siteWith("J\u030C"), "\u01F0")).toBe(true);
+  });
+
   it.each([null, "", "  "])("a_blank_password_stays_locked: %j", (password) => {
     for (const given of [password ?? undefined, "", " ", "null", undefined]) {
       expect(isPassword(siteWith(password), given)).toBe(false);
