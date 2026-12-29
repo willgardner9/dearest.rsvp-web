@@ -1,3 +1,5 @@
+import { useRef, type Ref } from "react";
+import { flushSync } from "react-dom";
 import {
   ActionIcon,
   Anchor,
@@ -34,6 +36,30 @@ import classes from "./WeddingLayout.module.css";
 
 const route = getRouteApi("/w/$tenantId");
 
+function SidebarToggle({
+  ref,
+  expanded,
+  onClick,
+}: {
+  ref: Ref<HTMLButtonElement>;
+  expanded: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <ActionIcon
+      ref={ref}
+      visibleFrom="sm"
+      variant="subtle"
+      color="stone"
+      onClick={onClick}
+      aria-label="Toggle sidebar"
+      aria-expanded={expanded}
+    >
+      <SidebarSimpleIcon size={20} />
+    </ActionIcon>
+  );
+}
+
 export function WeddingLayout() {
   const { tenantId } = route.useParams();
   const navigate = useNavigate();
@@ -46,6 +72,13 @@ export function WeddingLayout() {
     defaultValue: false,
     getInitialValueInEffect: false,
   });
+  const showButton = useRef<HTMLButtonElement>(null);
+  const hideButton = useRef<HTMLButtonElement>(null);
+  // The button that the couple used goes away, so the other button gets the focus.
+  const setSidebar = (next: boolean) => {
+    flushSync(() => setCollapsed(next));
+    (next ? showButton : hideButton).current?.focus();
+  };
   const current = me?.memberships.find((m) => m.tenant_id === tenantId);
   const { data: site } = useSite(tenantId);
   const slug = current ? headerSlug(site, current.tenant_name) : "";
@@ -75,16 +108,9 @@ export function WeddingLayout() {
     >
       <AppShell.Header>
         <Group h="100%" px="md" wrap="nowrap">
-          <ActionIcon
-            visibleFrom="sm"
-            variant="subtle"
-            color="stone"
-            onClick={() => setCollapsed((value) => !value)}
-            aria-label="Toggle sidebar"
-            aria-expanded={!collapsed}
-          >
-            <SidebarSimpleIcon size={20} />
-          </ActionIcon>
+          {collapsed && (
+            <SidebarToggle ref={showButton} expanded={false} onClick={() => setSidebar(false)} />
+          )}
           <Burger
             opened={opened}
             onClick={toggle}
@@ -128,7 +154,13 @@ export function WeddingLayout() {
         className={classes.navbar}
         data-collapsed={collapsed || undefined}
       >
-        <AppShell.Section grow p="md">
+        <AppShell.Section px="md" pt="xs" visibleFrom="sm">
+          <Group justify="flex-end">
+            <SidebarToggle ref={hideButton} expanded onClick={() => setSidebar(true)} />
+          </Group>
+        </AppShell.Section>
+
+        <AppShell.Section grow p="md" pt={{ base: "md", sm: 4 }}>
           <NavItemLink
             to="/w/$tenantId"
             params={{ tenantId }}
