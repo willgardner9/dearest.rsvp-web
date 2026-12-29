@@ -55,7 +55,7 @@ collapsible sidebar.
 
 The two tabs have the same preview and the same publish bar.
 
-- "Pages" has the page folder and the text of the selected page.
+- "Pages" has a flat list of the pages and the text of the selected page.
 - "Theme" has the accent colour, the background colour, the contrast warning and a button
   "Use Classic colours". The button removes the colours of the couple.
 - The editor stays mounted on all three tabs.
