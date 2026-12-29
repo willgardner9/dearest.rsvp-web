@@ -1,5 +1,11 @@
 // The HTML pages. A page has no JavaScript.
-import { readTheme, type SiteDocument, SitePage, type SitePageData } from "@dearest/blocks";
+import {
+  GatePage,
+  readTheme,
+  type SiteDocument,
+  SitePage,
+  type SitePageData,
+} from "@dearest/blocks";
 import { PRELOAD_FONTS } from "@dearest/blocks/fontFiles";
 import type { ReactElement, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -70,6 +76,40 @@ export function GuestPage({
       background={theme.background}
     >
       <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} />
+    </Page>
+  );
+}
+
+// The gate page of a site with a password.
+export function GuestGatePage({
+  site,
+  siteSlug,
+  pageSlug,
+  failed,
+  cssHref,
+}: {
+  site: PublishedSite;
+  siteSlug: string;
+  pageSlug: string;
+  failed: boolean;
+  cssHref: string;
+}) {
+  const document = site.document ?? NO_PAGES;
+  const theme = readTheme(document);
+  return (
+    <Page
+      title={site.name}
+      cssHref={cssHref}
+      fonts={PRELOAD_FONTS[theme.fonts]}
+      background={theme.background}
+    >
+      <GatePage
+        name={site.name}
+        document={document}
+        action={`/to/${siteSlug}/_unlock`}
+        pageSlug={pageSlug}
+        failed={failed}
+      />
     </Page>
   );
 }
