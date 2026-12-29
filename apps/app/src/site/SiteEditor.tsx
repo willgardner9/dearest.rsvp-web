@@ -11,6 +11,7 @@ import {
   Title,
   VisuallyHidden,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -158,8 +159,6 @@ function PagesEditor({
   const isGate = page?.kind === "gate";
   const conflict = saveState.kind === "conflict";
   const canPublish = hasUnpublishedChanges(editor.versions) || saveState.kind !== "saved";
-  // The message stays until the next edit.
-  const published = publish.data === document;
 
   // WARNING: Call this before the page changes, while the block list is still there.
   // The keyboard sensor of dnd-kit keeps its listeners on the document after its list
@@ -382,11 +381,6 @@ function PagesEditor({
                 {errorMessage(publish.error)}
               </AppAlert>
             )}
-            {published && (
-              <Text role="status" size="sm">
-                Published.
-              </Text>
-            )}
             <Group gap="sm">
               {/* The dot shows that guests do not see the latest changes. */}
               <Indicator disabled={!canPublish} size={10} offset={3}>
@@ -395,7 +389,14 @@ function PagesEditor({
                   disabled={conflict || !canPublish}
                   loading={publish.isPending}
                   onClick={() =>
-                    publish.mutate(undefined, { onSuccess: (sent) => sent && setLinkBase(sent) })
+                    publish.mutate(undefined, {
+                      onSuccess: (sent) => {
+                        if (!sent) return;
+                        setLinkBase(sent);
+                        // The toast goes away after a short time.
+                        notifications.show({ message: "Published.", color: "green" });
+                      },
+                    })
                   }
                 >
                   Publish
