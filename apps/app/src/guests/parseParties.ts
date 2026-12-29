@@ -13,7 +13,12 @@ const MAX_PHONE_LEN = 40;
 const MAX_PHONE_DIGITS = 15;
 const MIN_PHONE_DIGITS = 7;
 
-const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+// The same shape that the API accepts. A dot cannot start or end a part, or follow a dot.
+// A part of the domain cannot start or end with `-`.
+const ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~-]+";
+const LABEL = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
+const EMAIL = new RegExp(`^${ATOM}(\\.${ATOM})*@${LABEL}(\\.${LABEL})+$`);
+const MAX_LOCAL_LEN = 64;
 const PHONE_RUN = /\+?\(?\d[\d\s().-]*/g;
 
 const ONE_PHONE = "Use one phone number for each guest.";
@@ -57,7 +62,8 @@ function readLine(text: string): ParsedGuest[] | string {
     const guest = guests.at(-1);
     if (!guest) return "Start with a name.";
     for (const email of emails) {
-      if (length(email) > MAX_EMAIL_LEN || !EMAIL.test(email)) {
+      const tooLong = length(email) > MAX_EMAIL_LEN || email.indexOf("@") > MAX_LOCAL_LEN;
+      if (tooLong || !EMAIL.test(email)) {
         return `Check the email "${email}".`;
       }
       if (guest.email !== null) return "Use one email for each guest.";

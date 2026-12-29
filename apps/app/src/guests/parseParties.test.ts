@@ -74,6 +74,25 @@ describe("parseLines", () => {
     expect(parseLines(text)).toEqual([{ line: 1, guests: [], error }]);
   });
 
+  // The API rejects these, so the preview must show the line.
+  it.each([
+    "john..smith@x.com",
+    "john.@x.com",
+    ".john@x.com",
+    "john@-x.com",
+    "john@x-.com",
+    `${"a".repeat(65)}@x.com`,
+    `john@${"a".repeat(64)}.com`,
+  ])("the_email_%s_gives_an_error", (email) => {
+    expect(errorOf(`John ${email}`)).toBe(`Check the email "${email}".`);
+  });
+
+  it("usual_emails_are_allowed", () => {
+    for (const email of ["j.o+n_1@my-mail.co.uk", `${"a".repeat(64)}@x.com`]) {
+      expect(errorOf(`John ${email}`)).toBeNull();
+    }
+  });
+
   it("limits_are_allowed", () => {
     expect(errorOf("a".repeat(100))).toBeNull();
     expect(errorOf(Array(50).fill("A").join(","))).toBeNull();

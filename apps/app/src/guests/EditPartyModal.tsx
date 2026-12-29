@@ -44,13 +44,18 @@ export function EditPartyModal({
     setForm((old) => ({ ...old, guests: old.guests.filter((guest) => guest.key !== key) }));
   }
 
+  // The window stays open during a save. A failed save must not lose the typed text.
+  function close() {
+    if (!save.isPending) onClose();
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     save.mutate({ partyId: party.id, body: toBody(form) }, { onSuccess: onClose });
   }
 
   return (
-    <Modal opened onClose={onClose} title="Edit party" size="lg">
+    <Modal opened onClose={close} title="Edit party" size="lg">
       <form onSubmit={onSubmit}>
         <Stack>
           {save.isError && (
@@ -116,7 +121,7 @@ export function EditPartyModal({
             }}
           />
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" disabled={save.isPending} onClick={close}>
               Cancel
             </Button>
             <Button type="submit" loading={save.isPending}>
