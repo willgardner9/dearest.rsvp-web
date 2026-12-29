@@ -10,7 +10,7 @@ part, and they see the site while they edit it.
 
 ## Goals
 
-- The couple can collapse the sidebar on a wide screen. The browser keeps the choice.
+- The editor uses the full width of the screen.
 - The page has three tabs: "Pages", "Theme" and "Settings".
 - The "links stop working" warning shows only when the couple changes a link.
 - The site has one theme, Classic. The accent colour and the background colour stay.
@@ -30,22 +30,26 @@ part, and they see the site while they edit it.
 
 ## Approaches
 
-| Approach                        | Result                                                         |
-| ------------------------------- | -------------------------------------------------------------- |
-| Three tabs and a sidebar button | **Picked.** Each part has a clear place.                       |
-| Full screen mode                | Rejected. It hides the navigation and needs an exit control.   |
-| One long page with cards        | Rejected. It is a small change, but "Theme" stays low on page. |
+| Approach                 | Result                                                         |
+| ------------------------ | -------------------------------------------------------------- |
+| Three tabs               | **Picked.** Each part has a clear place.                       |
+| Full screen mode         | Rejected. It hides the navigation and needs an exit control.   |
+| One long page with cards | Rejected. It is a small change, but "Theme" stays low on page. |
 
 ## Design
 
 ### Layout
 
-- A button in the header collapses the sidebar from the `sm` width. The small screen menu
-  stays as it is.
-- The address in the header, `/to/<slug>`, is a link. It opens the site in a new tab.
-  The full address below the link field goes away.
-- The tabs are below the title. A wedding without a site shows only the "Create website"
-  form, with no tabs.
+The product owner changed this part on 2026-12-29, after the first build. It replaces the
+collapsible sidebar.
+
+- The app has no sidebar. The header has the pages that work: "Home" and "Website".
+- The account menu has "Wedding details", "Members", the wedding switcher and "Log out".
+- On a small screen, a menu button shows the pages. The site link shows only its icon.
+- The address in the header is a link. It opens the site in a new tab.
+- On a wide screen, the preview is at the left and the editor panel is at the right. The
+  tabs are at the top of the panel. A wedding without a site shows only the "Create
+  website" form, with no tabs.
 
 ### Pages and Theme tabs
 
@@ -59,7 +63,7 @@ The two tabs have the same preview and the same publish bar.
 
 ### Settings tab
 
-Two separate cards: "Website link" and "Who can see the website". Each card has its own
+The preview stays at the left. The panel has two separate cards: "Website link" and "Who can see the website". Each card has its own
 save button.
 
 ### Warnings and messages
