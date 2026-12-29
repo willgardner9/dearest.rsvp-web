@@ -24,6 +24,7 @@ const route = getRouteApi("/w/$tenantId");
 const PAGES = [
   { to: "/w/$tenantId", label: "Home", exact: true },
   { to: "/w/$tenantId/website", label: "Website", exact: false },
+  { to: "/w/$tenantId/guests", label: "Guest list", exact: false },
 ] as const;
 
 export function WeddingLayout() {

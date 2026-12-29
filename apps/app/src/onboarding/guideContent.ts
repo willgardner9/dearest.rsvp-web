@@ -60,8 +60,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
         title: "Build your guest list",
         shortName: "guest list",
         navLabel: "Guest list",
-        description:
-          "Import your guests, or collect their contact details with a form. Choose who is invited to which event, and see their replies.",
+        description: "Add your guests and group them into parties.",
         needs: [],
       },
     ],
@@ -92,9 +91,12 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
   },
 ];
 
-// A ready step has a page in the app. The guide and the navigation link to it.
-export function isStepReady(id: GuideStepId): boolean {
-  return id === "website";
+// The page of a step. A step with `null` has no page yet. The guide and the navigation
+// link to a step with a page.
+export function stepPath(id: GuideStepId): "/w/$tenantId/website" | "/w/$tenantId/guests" | null {
+  if (id === "website") return "/w/$tenantId/website";
+  if (id === "guest_list") return "/w/$tenantId/guests";
+  return null;
 }
 
 export function guideStep(id: GuideStepId): GuideStep {
