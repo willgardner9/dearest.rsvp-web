@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { findPage, isPageSlug, parseDocument, sitePages, type SiteDocument } from "./document";
+import {
+  findPage,
+  gatePage,
+  isPageSlug,
+  parseDocument,
+  sitePages,
+  type SiteDocument,
+} from "./document";
 import { parseBlock } from "./registry";
 
 const gate = { id: "p1", kind: "gate", slug: "_gate", title: "Welcome", blocks: [] };
@@ -116,4 +123,16 @@ describe("sitePages", () => {
     ["a--b", false],
     ["-a", false],
   ])("is_page_slug: %j", (slug, expected) => expect(isPageSlug(slug)).toBe(expected));
+});
+
+describe("gatePage", () => {
+  const second = { ...gate, id: "p3" };
+
+  it("gate_page_gives_the_first_gate_page", () => {
+    expect(gatePage({ schemaVersion: 1, pages: [home, gate, second] })).toBe(gate);
+  });
+
+  it("gate_page_gives_nothing_without_a_gate_page", () => {
+    expect(gatePage({ schemaVersion: 1, pages: [home] })).toBeUndefined();
+  });
 });

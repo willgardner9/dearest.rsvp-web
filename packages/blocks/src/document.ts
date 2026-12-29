@@ -64,3 +64,8 @@ export function sitePages(document: SiteDocument): SitePageData[] {
 export function findPage(document: SiteDocument, slug: string): SitePageData | undefined {
   return sitePages(document).find((page) => page.slug === slug);
 }
+
+/** The page that a visitor without the password sees. The first gate page wins. */
+export function gatePage(document: SiteDocument): SitePageData | undefined {
+  return document.pages.find((page) => page.kind === "gate");
+}
