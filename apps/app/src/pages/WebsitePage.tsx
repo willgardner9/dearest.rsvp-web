@@ -3,6 +3,7 @@ import { useForm } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
 import { errorMessage, useSaveSiteSettings, useSite, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { AccessSettings } from "../site/AccessSettings";
 import { SiteEditor } from "../site/SiteEditor";
 import type { Site } from "../api";
 import { siteUrl, slugError, slugFromText } from "../slug";
@@ -46,6 +47,7 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
     <>
       <Stack maw={600}>
         <LinkForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
+        {site.data && <AccessSettings tenantId={tenantId} site={site.data} />}
       </Stack>
       {site.data && (
         <SiteEditor tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
