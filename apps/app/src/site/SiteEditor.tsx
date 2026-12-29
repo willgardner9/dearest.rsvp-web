@@ -1,8 +1,8 @@
 import { gatePage, parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
-import { Button, Fieldset, Group, SegmentedControl, Stack, Text, Title } from "@mantine/core";
+import { Button, Fieldset, Group, SegmentedControl, Stack, Tabs, Text, Title } from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorMessage } from "../api/errors";
 import type { Site } from "../api/generated";
@@ -35,9 +35,12 @@ const STATUS: Record<SaveState["kind"], string> = {
   conflict: "Not saved",
 };
 
-type SiteEditorProps = { tenantId: string; site: Site; weddingName: string };
+export type WebsiteTab = "pages" | "theme" | "settings";
 
-export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
+type SiteEditorProps = { tenantId: string; site: Site; weddingName: string; tab: WebsiteTab };
+
+// WARNING: The editor uses `Tabs.Panel`, so it must be in the `Tabs` of the page.
+export function SiteEditor({ tenantId, site, weddingName, tab }: SiteEditorProps) {
   // The editor starts with this copy of the site. Later changes of `site` do not
   // change it. "Load the latest version" gives a new copy and a new key.
   const [start, setStart] = useState({ site, key: 0 });
@@ -51,6 +54,7 @@ export function SiteEditor({ tenantId, site, weddingName }: SiteEditorProps) {
       siteSlug={site.slug}
       securityLevel={site.security_level}
       weddingName={weddingName}
+      tab={tab}
       selectedId={selectedId}
       setSelectedId={setSelectedId}
       onReload={(latest) => setStart((old) => ({ site: latest, key: old.key + 1 }))}
@@ -66,6 +70,7 @@ type DraftEditorProps = {
   /** The security level now. `site` can have an old one. */
   securityLevel: Site["security_level"];
   weddingName: string;
+  tab: WebsiteTab;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   onReload: (site: Site) => void;
@@ -74,7 +79,11 @@ type DraftEditorProps = {
 function DraftEditor(props: DraftEditorProps) {
   const [document] = useState(() => parseDocument(props.site.draft));
   if (!document) {
-    return <AppAlert kind="error" title="This website cannot be edited here" />;
+    return (
+      <Tabs.Panel value="pages">
+        <AppAlert kind="error" title="This website cannot be edited here" />
+      </Tabs.Panel>
+    );
   }
   return <PagesEditor {...props} initialDocument={document} />;
 }
@@ -85,6 +94,7 @@ function PagesEditor({
   siteSlug,
   securityLevel,
   weddingName,
+  tab,
   initialDocument,
   selectedId,
   setSelectedId,
@@ -123,6 +133,9 @@ function PagesEditor({
   const cancelDrag = () => {
     if (dragging) window.dispatchEvent(new Event("resize"));
   };
+  // A change of tab hides the lists, so a drag must not continue after it. A click on
+  // a tab does not stop a drag that started from the keyboard.
+  useEffect(cancelDrag, [tab]);
 
   const selectPage = (id: string) => {
     cancelDrag();
@@ -160,122 +173,144 @@ function PagesEditor({
 
   return (
     <Stack>
-      <SegmentedControl
-        hiddenFrom="lg"
-        aria-label="Editor view"
-        data={[
-          { value: "edit", label: "Edit" },
-          { value: "preview", label: "Preview" },
-        ]}
-        value={view}
-        onChange={setView}
-      />
-      <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
+      {tab !== "settings" && (
+        <SegmentedControl
+          hiddenFrom="lg"
+          aria-label="Editor view"
+          data={[
+            { value: "edit", label: "Edit" },
+            { value: "preview", label: "Preview" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      )}
+      {/* The "Settings" tab hides the editor, but the editor stays mounted. */}
+      <div
+        className={classes.layout}
+        data-view={view}
+        data-dragging={dragging || undefined}
+        hidden={tab === "settings"}
+      >
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
-            <PageTree
-              folderName={weddingName}
-              pages={sitePages(document)}
-              gate={gatePage(document)}
-              selectedId={page?.id}
-              disabled={conflict}
-              onSelect={selectPage}
-              onAdd={addNewPage}
-              onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
-              onDragging={setDragging}
-            />
-            <ThemeSettings
-              theme={readTheme(document)}
-              disabled={conflict}
-              onChange={(changes) => edit((current) => changeTheme(current, changes))}
-              onReset={() => edit(resetColors)}
-              onDragging={setDragging}
-            />
-            {/* The title gets the focus only from the code, so it has no outline. */}
-            <Title
-              order={3}
-              ref={titleRef}
-              tabIndex={-1}
-              style={{ overflowWrap: "anywhere", outline: "none" }}
-            >
-              {isGate ? "Password page" : page?.title}
-            </Title>
-            {isGate && (
-              <Stack gap={4}>
-                <Text size="sm">Everyone with the link can see this page.</Text>
-                {securityLevel !== "password" && (
-                  <Text size="sm">Guests see it only when the website has a password.</Text>
-                )}
-              </Stack>
-            )}
-
-            <Fieldset variant="unstyled" miw={0} disabled={conflict}>
+            <Tabs.Panel value="pages">
               <Stack>
-                {page && !isHome && !isGate && (
-                  <PageSettings
-                    key={page.id}
-                    page={page}
-                    siteSlug={siteSlug}
-                    slugError={(slug) => pageSlugError(document, pageId, slug)}
-                    onRename={(title) => edit((current) => renamePage(current, pageId, title))}
-                    onSlugChange={(slug) => edit((current) => setPageSlug(current, pageId, slug))}
-                  />
-                )}
-                {blocks.length === 0 && (
-                  <Text c="dimmed">
-                    {isGate
-                      ? "This page shows only your names and the password form. Add text to tell guests more."
-                      : isHome
-                        ? "Your home page shows only your names. Add text to tell guests more."
-                        : "This page is empty. Add text to tell guests more."}
-                  </Text>
-                )}
-                {/*
-                 * Each page gets a new list. The key must not be equal to the key of
-                 * `PageSettings`, or React keeps the fields of the old page.
-                 */}
-                <SortableList
-                  key={`blocks-${pageId}`}
-                  ids={blocks.map((block) => block.id)}
-                  labelOf={(id) => `text block ${blocks.findIndex((block) => block.id === id) + 1}`}
-                  onMove={(id, overId) => edit((current) => moveBlock(current, pageId, id, overId))}
+                <PageTree
+                  folderName={weddingName}
+                  pages={sitePages(document)}
+                  gate={gatePage(document)}
+                  selectedId={page?.id}
+                  disabled={conflict}
+                  onSelect={selectPage}
+                  onAdd={addNewPage}
+                  onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
                   onDragging={setDragging}
+                />
+                {/* The title gets the focus only from the code, so it has no outline. */}
+                <Title
+                  order={3}
+                  ref={titleRef}
+                  tabIndex={-1}
+                  style={{ overflowWrap: "anywhere", outline: "none" }}
                 >
-                  {blocks.map((block, index) => (
-                    <BlockCard
-                      key={block.id}
-                      block={block}
-                      position={index + 1}
-                      autoFocus={block.id === newBlockId}
-                      disabled={conflict}
-                      onChange={(changes) =>
-                        edit((current) => updateBlockContent(current, pageId, block.id, changes))
+                  {isGate ? "Password page" : page?.title}
+                </Title>
+                {isGate && (
+                  <Stack gap={4}>
+                    <Text size="sm">Everyone with the link can see this page.</Text>
+                    {securityLevel !== "password" && (
+                      <Text size="sm">Guests see it only when the website has a password.</Text>
+                    )}
+                  </Stack>
+                )}
+
+                <Fieldset variant="unstyled" miw={0} disabled={conflict}>
+                  <Stack>
+                    {page && !isHome && !isGate && (
+                      <PageSettings
+                        key={page.id}
+                        page={page}
+                        siteSlug={siteSlug}
+                        slugError={(slug) => pageSlugError(document, pageId, slug)}
+                        onRename={(title) => edit((current) => renamePage(current, pageId, title))}
+                        onSlugChange={(slug) =>
+                          edit((current) => setPageSlug(current, pageId, slug))
+                        }
+                      />
+                    )}
+                    {blocks.length === 0 && (
+                      <Text c="dimmed">
+                        {isGate
+                          ? "This page shows only your names and the password form. Add text to tell guests more."
+                          : isHome
+                            ? "Your home page shows only your names. Add text to tell guests more."
+                            : "This page is empty. Add text to tell guests more."}
+                      </Text>
+                    )}
+                    {/*
+                     * Each page gets a new list. The key must not be equal to the key of
+                     * `PageSettings`, or React keeps the fields of the old page.
+                     */}
+                    <SortableList
+                      key={`blocks-${pageId}`}
+                      ids={blocks.map((block) => block.id)}
+                      labelOf={(id) =>
+                        `text block ${blocks.findIndex((block) => block.id === id) + 1}`
                       }
-                      onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
-                    />
-                  ))}
-                </SortableList>
-                <Group justify="space-between">
-                  <Button
-                    variant="default"
-                    leftSection={<PlusIcon size={16} aria-hidden="true" />}
-                    onClick={addBlock}
-                  >
-                    Add text
-                  </Button>
-                  {!isHome && !isGate && (
-                    <Button
-                      variant="subtle"
-                      color="red"
-                      leftSection={<TrashIcon size={16} aria-hidden="true" />}
-                      onClick={removeCurrentPage}
+                      onMove={(id, overId) =>
+                        edit((current) => moveBlock(current, pageId, id, overId))
+                      }
+                      onDragging={setDragging}
                     >
-                      Remove page
-                    </Button>
-                  )}
-                </Group>
+                      {blocks.map((block, index) => (
+                        <BlockCard
+                          key={block.id}
+                          block={block}
+                          position={index + 1}
+                          autoFocus={block.id === newBlockId}
+                          disabled={conflict}
+                          onChange={(changes) =>
+                            edit((current) =>
+                              updateBlockContent(current, pageId, block.id, changes),
+                            )
+                          }
+                          onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
+                        />
+                      ))}
+                    </SortableList>
+                    <Group justify="space-between">
+                      <Button
+                        variant="default"
+                        leftSection={<PlusIcon size={16} aria-hidden="true" />}
+                        onClick={addBlock}
+                      >
+                        Add text
+                      </Button>
+                      {!isHome && !isGate && (
+                        <Button
+                          variant="subtle"
+                          color="red"
+                          leftSection={<TrashIcon size={16} aria-hidden="true" />}
+                          onClick={removeCurrentPage}
+                        >
+                          Remove page
+                        </Button>
+                      )}
+                    </Group>
+                  </Stack>
+                </Fieldset>
               </Stack>
-            </Fieldset>
+            </Tabs.Panel>
+            <Tabs.Panel value="theme">
+              <ThemeSettings
+                theme={readTheme(document)}
+                disabled={conflict}
+                onChange={(changes) => edit((current) => changeTheme(current, changes))}
+                onReset={() => edit(resetColors)}
+                onDragging={setDragging}
+              />
+            </Tabs.Panel>
           </Stack>
 
           <Stack gap="xs" className={classes.bar}>

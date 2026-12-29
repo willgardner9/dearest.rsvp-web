@@ -1,10 +1,22 @@
-import { Anchor, Button, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import {
+  Anchor,
+  Button,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Tabs,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
+import { useState } from "react";
 import { errorMessage, useSaveSiteSettings, useSite, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { AccessSettings } from "../site/AccessSettings";
-import { SiteEditor } from "../site/SiteEditor";
+import { SiteEditor, type WebsiteTab } from "../site/SiteEditor";
 import type { Site } from "../api";
 import { siteUrl, slugError, slugFromText } from "../slug";
 
@@ -30,6 +42,7 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
   // The editor must not start with an old draft from the cache.
   const site = useSite(tenantId, { refetchOnMount: "always" });
   const tenant = useTenant(tenantId);
+  const [tab, setTab] = useState<WebsiteTab>("pages");
 
   // `null` is data: the wedding has no site. `undefined` shows that the site did not load yet.
   // A failed background refresh keeps the data. It must not remove the editor.
@@ -43,16 +56,36 @@ function WebsiteSettings({ tenantId }: { tenantId: string }) {
     );
   }
   if (!site.isFetchedAfterMount) return <Loader />;
+  const linkForm = <LinkForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />;
+  // A wedding without a site has only one task, so it has no tabs.
+  if (!site.data) return <Stack maw={600}>{linkForm}</Stack>;
   return (
-    <>
-      <Stack maw={600}>
-        <LinkForm tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
-        {site.data && <AccessSettings tenantId={tenantId} site={site.data} />}
-      </Stack>
-      {site.data && (
-        <SiteEditor tenantId={tenantId} site={site.data} weddingName={tenant.data.name} />
-      )}
-    </>
+    // WARNING: Keep `display-none`. The default mode stops the effects of a hidden panel,
+    // and the editor must continue to save and keep the state of its text editors.
+    <Tabs
+      value={tab}
+      onChange={(value) => setTab(value as WebsiteTab)}
+      keepMounted
+      keepMountedMode="display-none"
+    >
+      <Tabs.List mb="md">
+        <Tabs.Tab value="pages">Pages</Tabs.Tab>
+        <Tabs.Tab value="theme">Theme</Tabs.Tab>
+        <Tabs.Tab value="settings">Settings</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="settings">
+        <Stack>
+          <Paper withBorder p="md" maw={600}>
+            <Stack>{linkForm}</Stack>
+          </Paper>
+          <Paper withBorder p="md" maw={600}>
+            <AccessSettings tenantId={tenantId} site={site.data} />
+          </Paper>
+        </Stack>
+      </Tabs.Panel>
+      {/* The editor is for all tabs. It puts its parts in the panels. */}
+      <SiteEditor tenantId={tenantId} site={site.data} weddingName={tenant.data.name} tab={tab} />
+    </Tabs>
   );
 }
 
