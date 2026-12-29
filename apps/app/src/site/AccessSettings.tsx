@@ -1,5 +1,6 @@
 import { Button, CopyButton, Group, Radio, Stack, Text, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { useEffect } from "react";
 import { errorMessage, useSaveSiteSettings } from "../api";
 import type { Site, SiteSettings } from "../api";
 import { AppAlert } from "../components/AppAlert";
@@ -23,6 +24,17 @@ export function AccessSettings({ tenantId, site }: { tenantId: string; site: Sit
   });
   const { level, password } = form.getValues();
 
+  const showSaved = (saved: Site) => {
+    const values = formValues(saved);
+    form.setValues(values);
+    form.resetDirty(values);
+  };
+
+  // A different member can change the saved values. An unsaved edit must stay.
+  useEffect(() => {
+    if (!form.isDirty()) showSaved(site);
+  }, [site.security_level, site.password]);
+
   const onSubmit = form.onSubmit((values) => {
     if (!values.level) return;
     const input: SiteSettings =
@@ -30,7 +42,8 @@ export function AccessSettings({ tenantId, site }: { tenantId: string; site: Sit
         ? { security_level: values.level }
         : { security_level: values.level, password: values.password };
     // The API trims the password, so the field must show the saved value.
-    save.mutate(input, { onSuccess: (saved) => form.setValues(formValues(saved)) });
+    // The effect does not change a form with an edit, so the save must show the new values.
+    save.mutate(input, { onSuccess: showSaved });
   });
 
   return (
