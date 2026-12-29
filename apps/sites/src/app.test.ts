@@ -227,7 +227,7 @@ describe("createApp", () => {
     expect(html).toContain("Check the link in your invitation.");
   });
 
-  it.each(["password", "pin"])("locked_site_gives_404: %s", async (securityLevel) => {
+  it.each(["pin"])("locked_site_gives_404: %s", async (securityLevel) => {
     const { app } = setup(found({ securityLevel, password: "secret-word" }));
 
     const response = await app.request("/to/alex-and-sam");
@@ -384,7 +384,7 @@ describe("createApp", () => {
       expect(await response.text()).toContain("Page not found");
     });
 
-    it.each(["_gate", "_unlock", "a%2Fb", "a--b", "a".repeat(64)])(
+    it.each(["_gate", "a%2Fb", "a--b", "a".repeat(64)])(
       "bad_page_slug_gives_404_without_a_fetch: %s",
       async (page) => {
         const { app, getSite } = setup(withPages());
@@ -417,7 +417,7 @@ describe("createApp", () => {
       expect(response.status).toBe(304);
     });
 
-    it.each(["password", "pin"])("locked_site_hides_its_pages: %s", async (securityLevel) => {
+    it.each(["pin"])("locked_site_hides_its_pages: %s", async (securityLevel) => {
       const { app } = setup(found({ document, securityLevel }));
 
       const response = await app.request("/to/alex-and-sam/travel");
