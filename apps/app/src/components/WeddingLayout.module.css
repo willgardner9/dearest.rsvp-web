@@ -41,3 +41,13 @@
   background-color: var(--mantine-color-stone-1);
   color: var(--mantine-color-stone-7);
 }
+
+/* A collapsed sidebar is only off the screen. This rule also removes it from the keyboard
+   order. A small screen uses the menu, so the rule starts at the `sm` width. */
+@media (min-width: $mantine-breakpoint-sm) {
+  .navbar[data-collapsed] {
+    visibility: hidden;
+    /* The sidebar stays visible until the end of the slide. */
+    transition-property: transform, top, height, width, visibility;
+  }
+}
