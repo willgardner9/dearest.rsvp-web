@@ -51,6 +51,13 @@ describe("sites", () => {
     expect(await request.text()).toBe('{"slug":"alex-and-sam"}');
   });
 
+  it("save_sends_the_password_without_the_slug", async () => {
+    const fetchMock = mockFetch(site);
+    await saveSiteSettings("t1", { security_level: "password", password: "sunflower" });
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(await request.text()).toBe('{"security_level":"password","password":"sunflower"}');
+  });
+
   it("save_draft_sends_the_version", async () => {
     const versions = { published_at: null, updated_at: "2026-11-28T09:00:00Z" };
     const fetchMock = mockFetch(versions);

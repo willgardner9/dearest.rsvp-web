@@ -7,6 +7,13 @@ import {
   updateSiteSettings,
 } from "./generated";
 
+// The API does not change a field that is not in the settings.
+export type SiteSettings = {
+  slug?: string;
+  security_level?: "open" | "password";
+  password?: string;
+};
+
 export const siteKeys = {
   detail: (tenantId: string) => ["tenants", tenantId, "site"] as const,
 };
@@ -17,7 +24,7 @@ export async function fetchSite(tenantId: string) {
   return data.site;
 }
 
-export async function saveSiteSettings(tenantId: string, input: { slug: string }) {
+export async function saveSiteSettings(tenantId: string, input: SiteSettings) {
   const { data } = await updateSiteSettings({ path: { tenant_id: tenantId }, body: input });
   return data;
 }
@@ -47,7 +54,7 @@ export function useSite(tenantId: string, options?: { refetchOnMount?: "always" 
 export function useSaveSiteSettings(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { slug: string }) => saveSiteSettings(tenantId, input),
+    mutationFn: (input: SiteSettings) => saveSiteSettings(tenantId, input),
     onSuccess: (site) => queryClient.setQueryData(siteKeys.detail(tenantId), site),
   });
 }
