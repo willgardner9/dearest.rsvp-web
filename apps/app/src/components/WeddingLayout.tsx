@@ -13,7 +13,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { GlobeIcon, HouseIcon, UsersIcon } from "@phosphor-icons/react";
+import { CalendarHeartIcon, GlobeIcon, HouseIcon, UsersIcon } from "@phosphor-icons/react";
 import { Link, getRouteApi, Outlet, useNavigate } from "@tanstack/react-router";
 import { useLogout, useMe, useSite } from "../api";
 import { GUIDE_GROUPS, isStepReady } from "../onboarding/guideContent";
@@ -137,6 +137,15 @@ export function WeddingLayout() {
           <Text size="xs" fw={600} c="dimmed" tt="uppercase" mt="lg" mb="xs" px="sm">
             Settings
           </Text>
+          <NavItemLink
+            to="/w/$tenantId/details"
+            params={{ tenantId }}
+            label="Wedding details"
+            leftSection={<CalendarHeartIcon size={18} />}
+            classNames={{ root: classes.navItem, section: classes.navIcon }}
+            activeProps={{ active: true }}
+            onClick={close}
+          />
           <NavItemLink
             to="/w/$tenantId/members"
             params={{ tenantId }}
