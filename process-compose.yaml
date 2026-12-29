@@ -1,0 +1,82 @@
+# Start this file with `just up`. The justfile sets DEAREST_API_DIR.
+version: "0.5"
+
+ordered_shutdown: true
+
+processes:
+  infra:
+    description: Postgres and Mailpit (http://localhost:8025)
+    working_dir: ${DEAREST_API_DIR}
+    command: docker compose up db mailpit
+    shutdown:
+      timeout_seconds: 30
+    readiness_probe:
+      exec:
+        command: docker compose exec -T db pg_isready -h 127.0.0.1 -U postgres -d dearest
+        working_dir: ${DEAREST_API_DIR}
+      period_seconds: 2
+      failure_threshold: 60
+
+  api:
+    description: API (http://localhost:3000). Restart this process to build it again
+    working_dir: ${DEAREST_API_DIR}
+    command: docker compose up --build --no-log-prefix api
+    depends_on:
+      infra:
+        condition: process_healthy
+    shutdown:
+      timeout_seconds: 30
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 3000
+        path: /health
+      # Each check adds lines to the API log, so do not check too frequently.
+      period_seconds: 10
+      # The first build of the API is slow. Allow 1 hour.
+      failure_threshold: 360
+
+  deps:
+    description: Install the web dependencies
+    command: corepack enable && yarn install
+
+  client:
+    description: Make the API client from the local API
+    command: yarn api:generate
+    environment:
+      - OPENAPI_URL=http://localhost:3000/openapi.json
+    depends_on:
+      deps:
+        condition: process_completed_successfully
+      api:
+        condition: process_healthy
+
+  app:
+    description: Builder app (http://localhost:5173)
+    command: yarn dev --strictPort
+    depends_on:
+      client:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: localhost
+        port: 5173
+        path: /
+      period_seconds: 2
+      failure_threshold: 60
+
+  sites:
+    description: Guest sites (http://localhost:3100/to/<slug>). Restart after a code change
+    command: yarn workspace @dearest/sites dev
+    depends_on:
+      deps:
+        condition: process_completed_successfully
+      api:
+        condition: process_healthy
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        port: 3100
+        path: /to/_health
+      period_seconds: 2
+      failure_threshold: 120
