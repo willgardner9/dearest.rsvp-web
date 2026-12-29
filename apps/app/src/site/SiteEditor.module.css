@@ -8,6 +8,11 @@
   gap: var(--mantine-spacing-md);
 }
 
+/* `display` of `.layout` wins over the `hidden` attribute. */
+.layout[hidden] {
+  display: none;
+}
+
 /*
  * On a narrow screen, the parts of the editor are items of the layout. Thus the bar
  * stays at the bottom of the screen in the two views.
