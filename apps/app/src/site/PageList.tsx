@@ -1,25 +1,22 @@
 import type { SitePageData } from "@dearest/blocks";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ActionIcon, Button, Group, Paper, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Button, Group, Text, TextInput, UnstyledButton } from "@mantine/core";
 import {
   DotsSixVerticalIcon,
   FileTextIcon,
-  FolderOpenIcon,
   HouseIcon,
   LockIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { PAGE_NAME_ERROR } from "./pages";
-import classes from "./PageTree.module.css";
+import classes from "./PageList.module.css";
 import { SortableList } from "./SortableList";
 
-// The pages of the website, shown as files in a folder. The name of the folder is
-// the name of the wedding. Home is always first, and the couple cannot move it.
-// The password page is always last, and the couple cannot move it.
-export function PageTree({
-  folderName,
+// The pages of the website in one list. Home is always first, and the couple cannot
+// move it. The password page is below a line, because it is not in the site navigation.
+export function PageList({
   pages,
   gate,
   selectedId,
@@ -29,7 +26,6 @@ export function PageTree({
   onMove,
   onDragging,
 }: {
-  folderName: string;
   /** The pages that guests can open. Home is first. */
   pages: SitePageData[];
   /** The page that a visitor without the password sees. */
@@ -44,13 +40,7 @@ export function PageTree({
   const movable = pages.filter((page) => page.slug !== "").map((page) => page.id);
 
   return (
-    <Paper component="nav" withBorder p="xs" aria-label="Pages">
-      <div className={classes.folder}>
-        <FolderOpenIcon size={20} aria-hidden="true" className={classes.icon} />
-        <Text fw={600} truncate title={folderName}>
-          {folderName}
-        </Text>
-      </div>
+    <nav aria-label="Pages">
       <SortableList
         ids={movable}
         labelOf={(id) => pages.find((page) => page.id === id)?.title ?? ""}
@@ -65,18 +55,18 @@ export function PageTree({
               onSelect: () => onSelect(page.id),
             };
             return page.slug === "" ? (
-              <li key={page.id} className={classes.item}>
+              <li key={page.id}>
                 <PageRow {...row} />
               </li>
             ) : (
               <SortablePage key={page.id} {...row} disabled={disabled} />
             );
           })}
-          <li className={classes.item}>
+          <li>
             <AddPage disabled={disabled} onAdd={onAdd} />
           </li>
           {gate && (
-            <li className={classes.item}>
+            <li className={classes.gate}>
               {/* The title in the data is not for the couple. */}
               <PageRow
                 page={{ ...gate, title: "Password page" }}
@@ -87,7 +77,7 @@ export function PageTree({
           )}
         </ul>
       </SortableList>
-    </Paper>
+    </nav>
   );
 }
 
@@ -132,33 +122,35 @@ function SortablePage({ disabled, ...row }: PageRowProps & { disabled: boolean }
   } = useSortable({ id: row.page.id, disabled });
 
   return (
-    <li ref={setNodeRef} className={classes.item} data-moving={isDragging || undefined}>
-      {/* Only the row moves. The tree lines stay in their position. */}
-      <div style={{ transform: CSS.Translate.toString(transform), transition }}>
-        <PageRow
-          {...row}
-          handle={
-            <ActionIcon
-              ref={setActivatorNodeRef}
-              variant="subtle"
-              color="gray"
-              size="lg"
-              disabled={disabled}
-              aria-label={`Move the page ${row.page.title}`}
-              className={classes.handle}
-              {...attributes}
-              {...listeners}
-            >
-              <DotsSixVerticalIcon size={20} aria-hidden="true" />
-            </ActionIcon>
-          }
-        />
-      </div>
+    <li
+      ref={setNodeRef}
+      className={classes.item}
+      data-moving={isDragging || undefined}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+    >
+      <PageRow
+        {...row}
+        handle={
+          <ActionIcon
+            ref={setActivatorNodeRef}
+            variant="subtle"
+            color="gray"
+            size="lg"
+            disabled={disabled}
+            aria-label={`Move the page ${row.page.title}`}
+            className={classes.handle}
+            {...attributes}
+            {...listeners}
+          >
+            <DotsSixVerticalIcon size={20} aria-hidden="true" />
+          </ActionIcon>
+        }
+      />
     </li>
   );
 }
 
-// The last row of the folder. It changes to a form for the name of a new page.
+// The row after the pages. It changes to a form for the name of a new page.
 function AddPage({ disabled, onAdd }: { disabled: boolean; onAdd: (title: string) => void }) {
   // `null` closes the form.
   const [name, setName] = useState<string | null>(null);
@@ -185,7 +177,7 @@ function AddPage({ disabled, onAdd }: { disabled: boolean; onAdd: (title: string
 
   if (name === null) {
     return (
-      <div className={classes.row}>
+      <div className={`${classes.row} ${classes.add}`}>
         <UnstyledButton
           className={classes.page}
           disabled={disabled}

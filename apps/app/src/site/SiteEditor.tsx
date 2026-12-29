@@ -30,7 +30,7 @@ import {
 import type { SaveState } from "./draftSaver";
 import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
 import { PageSettings } from "./PageSettings";
-import { PageTree } from "./PageTree";
+import { PageList } from "./PageList";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
 import { SortableList } from "./SortableList";
@@ -227,8 +227,7 @@ function PagesEditor({
             {TAB_LIST}
             <Tabs.Panel value="pages">
               <Stack>
-                <PageTree
-                  folderName={weddingName}
+                <PageList
                   pages={sitePages(document)}
                   gate={gatePage(document)}
                   selectedId={page?.id}
