@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { GUIDE_GROUPS, guideStep, isStepReady } from "./guideContent";
+import { GUIDE_GROUPS, guideStep, stepPath } from "./guideContent";
 
 const allSteps = GUIDE_GROUPS.flatMap((g) => g.steps);
 
@@ -42,11 +42,15 @@ describe("guideContent", () => {
     });
   });
 
-  it("guide_only_the_website_step_is_ready", () => {
-    expect(isStepReady("website")).toBe(true);
-    for (const step of allSteps) {
-      if (step.id !== "website") expect(isStepReady(step.id)).toBe(false);
-    }
+  it("guide_the_website_and_guest_list_steps_have_pages", () => {
+    const paths = Object.fromEntries(allSteps.map((s) => [s.id, stepPath(s.id)]));
+    expect(paths).toEqual({
+      events: null,
+      website: "/w/$tenantId/website",
+      guest_list: "/w/$tenantId/guests",
+      save_the_dates: null,
+      rsvps: null,
+    });
   });
 
   it("guide_step_finds_each_step_by_id", () => {
@@ -66,10 +70,10 @@ describe("guideContent", () => {
     expect(d).toContain("dietary");
   });
 
-  it("guide_guest_list_holds_invitations_and_replies", () => {
-    const d = guideStep("guest_list").description.toLowerCase();
-    expect(d).toContain("invited to which event");
-    expect(d).toContain("replies");
+  it("guide_guest_list_groups_guests_into_parties", () => {
+    expect(guideStep("guest_list").description).toBe(
+      "Add your guests and group them into parties.",
+    );
   });
 
   it("guide_save_the_dates_needs_no_reply_and_names_channels", () => {

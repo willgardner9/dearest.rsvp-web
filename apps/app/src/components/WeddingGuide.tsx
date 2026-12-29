@@ -11,7 +11,7 @@ import {
 import { ArrowBendDownRightIcon } from "@phosphor-icons/react";
 import { createLink } from "@tanstack/react-router";
 import { forwardRef, type AnchorHTMLAttributes } from "react";
-import { GUIDE_GROUPS, guideStep, isStepReady } from "../onboarding/guideContent";
+import { GUIDE_GROUPS, guideStep, stepPath } from "../onboarding/guideContent";
 import type { GuideStep } from "../onboarding/guideContent";
 import { STEP_ICONS } from "../onboarding/stepIcons";
 
@@ -47,14 +47,14 @@ export function WeddingGuide({ tenantId }: { tenantId: string }) {
 
 function StepCard({ step, tenantId }: { step: GuideStep; tenantId: string }) {
   const StepIcon = STEP_ICONS[step.id];
-  const ready = isStepReady(step.id);
+  const path = stepPath(step.id);
   const content = (
     <>
       <Group justify="space-between" wrap="nowrap" align="flex-start" mb="md">
         <ThemeIcon variant="light" size={40} radius="md" aria-hidden>
           <StepIcon size={22} />
         </ThemeIcon>
-        {!ready && (
+        {!path && (
           <Badge variant="light" color="stone" size="sm" style={{ flexShrink: 0 }}>
             Coming soon
           </Badge>
@@ -73,18 +73,17 @@ function StepCard({ step, tenantId }: { step: GuideStep; tenantId: string }) {
     </>
   );
 
-  if (!ready) {
+  if (!path) {
     return (
       <Card withBorder padding="lg" h="100%">
         {content}
       </Card>
     );
   }
-  // The Website page is the only page of a ready step.
   // A Card removes the outline, so the class shows the keyboard focus.
   return (
     <CardLink
-      to="/w/$tenantId/website"
+      to={path}
       params={{ tenantId }}
       className="mantine-focus-auto"
       withBorder

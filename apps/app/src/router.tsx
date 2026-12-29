@@ -9,6 +9,7 @@ import {
 import { meKeys, meQueryOptions } from "./api/auth";
 import type { Me } from "./api";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { GuestsPage } from "./pages/GuestsPage";
 import { InvitePage } from "./pages/InvitePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MembersPage } from "./pages/MembersPage";
@@ -199,6 +200,12 @@ const detailsRoute = createRoute({
   component: WeddingDetailsPage,
 });
 
+const guestsRoute = createRoute({
+  getParentRoute: () => weddingRoute,
+  path: "/guests",
+  component: GuestsPage,
+});
+
 const membersRoute = createRoute({
   getParentRoute: () => weddingRoute,
   path: "/members",
@@ -216,7 +223,13 @@ const routeTree = rootRoute.addChildren([
   inviteRoute,
   onboardingRoute,
   newWeddingRoute,
-  weddingRoute.addChildren([weddingHomeRoute, websiteRoute, detailsRoute, membersRoute]),
+  weddingRoute.addChildren([
+    weddingHomeRoute,
+    websiteRoute,
+    guestsRoute,
+    detailsRoute,
+    membersRoute,
+  ]),
 ]);
 
 export const router = createRouter({ routeTree, context: { queryClient } });

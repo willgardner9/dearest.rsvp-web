@@ -79,7 +79,7 @@ const splitLines = (text: string) => text.split(/\r\n|\r|\n/);
 
 /** An empty line has no entry. */
 export function parseLines(text: string): ParsedLine[] {
-  return splitLines(text).flatMap((line, index) => {
+  return splitLines(text).flatMap((line, index): ParsedLine | ParsedLine[] => {
     if (line.trim() === "") return [];
     const result = readLine(line);
     return typeof result === "string"
