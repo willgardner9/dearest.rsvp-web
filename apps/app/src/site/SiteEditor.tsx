@@ -1,5 +1,16 @@
 import { gatePage, parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
-import { Button, Fieldset, Group, SegmentedControl, Stack, Tabs, Text, Title } from "@mantine/core";
+import {
+  Button,
+  Fieldset,
+  Group,
+  Indicator,
+  SegmentedControl,
+  Stack,
+  Tabs,
+  Text,
+  Title,
+  VisuallyHidden,
+} from "@mantine/core";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -378,23 +389,24 @@ function PagesEditor({
               </Text>
             )}
             <Group gap="sm">
-              <Button
-                disabled={conflict || !canPublish}
-                loading={publish.isPending}
-                onClick={() =>
-                  publish.mutate(undefined, { onSuccess: (sent) => sent && setLinkBase(sent) })
-                }
-              >
-                Publish
-              </Button>
+              {/* The dot shows that guests do not see the latest changes. */}
+              <Indicator disabled={!canPublish} size={10} offset={3}>
+                <Button
+                  variant="default"
+                  disabled={conflict || !canPublish}
+                  loading={publish.isPending}
+                  onClick={() =>
+                    publish.mutate(undefined, { onSuccess: (sent) => sent && setLinkBase(sent) })
+                  }
+                >
+                  Publish
+                  {/* A screen reader cannot see the dot. */}
+                  {canPublish && <VisuallyHidden> (unpublished changes)</VisuallyHidden>}
+                </Button>
+              </Indicator>
               <Text role="status" size="sm" c="dimmed">
                 {STATUS[saveState.kind]}
               </Text>
-              {canPublish && (
-                <Text size="sm" c="dimmed">
-                  Guests do not see your latest changes yet.
-                </Text>
-              )}
             </Group>
           </Stack>
         </div>
