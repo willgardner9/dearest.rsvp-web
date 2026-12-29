@@ -1,7 +1,7 @@
 import { Button, Group, Loader, Paper, Stack, Tabs, Text, TextInput, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { getRouteApi } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorMessage, useSaveSiteSettings, useSite, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { AccessSettings } from "../site/AccessSettings";
@@ -14,7 +14,7 @@ const route = getRouteApi("/w/$tenantId/website");
 export function WebsitePage() {
   const { tenantId } = route.useParams();
   return (
-    <Stack maw={1400}>
+    <Stack>
       <Title order={2}>Website</Title>
       {/* The key gives each wedding a new form. */}
       <WebsiteSettings key={tenantId} tenantId={tenantId} />
@@ -90,7 +90,21 @@ function LinkForm({
     validate: { slug: (value) => slugError(normalizeSlug(value)) },
   });
 
-  const onSubmit = form.onSubmit(({ slug }) => save.mutate({ slug: normalizeSlug(slug) }));
+  const showSaved = (slug: string) => {
+    form.setValues({ slug });
+    form.resetDirty({ slug });
+  };
+
+  // A different member can change the link. An unsaved edit must stay.
+  useEffect(() => {
+    if (site && !form.isDirty()) showSaved(site.slug);
+  }, [site?.slug]);
+
+  // The API changes the link before the save, so the field must show the saved value.
+  // The effect does not change a form with an edit, so the save must show the new value.
+  const onSubmit = form.onSubmit(({ slug }) =>
+    save.mutate({ slug: normalizeSlug(slug) }, { onSuccess: (saved) => showSaved(saved.slug) }),
+  );
 
   return (
     <form onSubmit={onSubmit}>

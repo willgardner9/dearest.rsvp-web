@@ -123,7 +123,11 @@ export function WeddingLayout() {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar bg="white">
+      <AppShell.Navbar
+        bg="white"
+        className={classes.navbar}
+        data-collapsed={collapsed || undefined}
+      >
         <AppShell.Section grow p="md">
           <NavItemLink
             to="/w/$tenantId"

@@ -79,10 +79,12 @@ type DraftEditorProps = {
 function DraftEditor(props: DraftEditorProps) {
   const [document] = useState(() => parseDocument(props.site.draft));
   if (!document) {
+    const alert = <AppAlert kind="error" title="This website cannot be edited here" />;
     return (
-      <Tabs.Panel value="pages">
-        <AppAlert kind="error" title="This website cannot be edited here" />
-      </Tabs.Panel>
+      <>
+        <Tabs.Panel value="pages">{alert}</Tabs.Panel>
+        <Tabs.Panel value="theme">{alert}</Tabs.Panel>
+      </>
     );
   }
   return <PagesEditor {...props} initialDocument={document} />;
@@ -108,6 +110,8 @@ function PagesEditor({
     onSuccess: (latest) => latest && onReload(latest),
   });
   const [newBlockId, setNewBlockId] = useState<string | null>(null);
+  // The page link warning compares with this document. A good publish changes it.
+  const [linkBase, setLinkBase] = useState(initialDocument);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
   const [view, setView] = useState("edit");
   // The preview must not get the pointer during a drag.
@@ -232,7 +236,7 @@ function PagesEditor({
                         key={page.id}
                         page={page}
                         siteSlug={siteSlug}
-                        savedSlug={sitePages(initialDocument).find(({ id }) => id === pageId)?.slug}
+                        savedSlug={sitePages(linkBase).find(({ id }) => id === pageId)?.slug}
                         slugError={(slug) => pageSlugError(document, pageId, slug)}
                         onRename={(title) => edit((current) => renamePage(current, pageId, title))}
                         onSlugChange={(slug) =>
@@ -359,7 +363,9 @@ function PagesEditor({
               <Button
                 disabled={conflict || !canPublish}
                 loading={publish.isPending}
-                onClick={() => publish.mutate()}
+                onClick={() =>
+                  publish.mutate(undefined, { onSuccess: (sent) => sent && setLinkBase(sent) })
+                }
               >
                 Publish
               </Button>

@@ -17,7 +17,10 @@ export function PageSettings({
 }: {
   page: SitePageData;
   siteSlug: string;
-  /** The link of the page when the editor started. `undefined` for a new page. */
+  /**
+   * The link of the page at the last publish, or when the editor started.
+   * `undefined` for a new page.
+   */
   savedSlug: string | undefined;
   slugError: (slug: string) => string | null;
   onRename: (title: string) => void;
