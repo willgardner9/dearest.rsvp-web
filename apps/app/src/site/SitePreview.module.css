@@ -13,7 +13,7 @@
 
 /* The list is only as wide as its tabs. */
 .list {
-  align-self: center;
+  align-self: flex-start;
 }
 
 /*

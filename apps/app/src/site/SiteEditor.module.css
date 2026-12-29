@@ -21,8 +21,9 @@
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
   height: 70dvh;
-  padding: var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-lg);
+  /* The grey area goes to the edges of the screen, past the padding of the app. */
+  margin-inline: calc(-1 * var(--mantine-spacing-md));
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   background-color: var(--mantine-color-stone-1);
 }
 
@@ -87,8 +88,11 @@
     position: sticky;
     grid-column: 1;
     grid-row: 1;
-    top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
+    top: var(--app-shell-header-height);
     align-self: start;
-    height: calc(100dvh - var(--app-shell-header-height) - 2 * var(--mantine-spacing-md));
+    height: calc(100dvh - var(--app-shell-header-height));
+    /* No white space below the header, at the left edge or at the bottom. */
+    margin-block: calc(-1 * var(--mantine-spacing-md));
+    margin-right: 0;
   }
 }
