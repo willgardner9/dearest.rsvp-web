@@ -14,6 +14,26 @@ The repository uses yarn workspaces. Run all commands from the root.
   Run `yarn workspace @dearest/sites dev` to build it and start it on port `3100`. It needs the internal port of the API (see "Environment variables").
 - `packages/blocks/`: the site document, the Text block, the page renderer, the themes and their fonts. The builder and the guest sites use this package. It does not use Mantine or Tiptap.
 
+## Local stack
+
+One command starts Postgres, Mailpit, the API, the builder and the guest sites.
+You need Docker, Node 24, and the `dearest.rsvp-api` repository next to this one.
+Install the two tools one time:
+
+```bash
+brew install just f1bonacc1/tap/process-compose
+```
+
+| Command      | What it does                                                       |
+| ------------ | ------------------------------------------------------------------ |
+| `just up`    | Start all services with a live monitor. It keeps the database.     |
+| `just fresh` | Delete the local database, then start all services. It asks first. |
+| `just down`  | Stop the containers, if the monitor did not stop them.             |
+
+The monitor shows the status and the logs of each process. `Ctrl+R` restarts a process. `F10` stops all services.
+
+Set `DEAREST_API_DIR` if the API repository is in a different folder.
+
 ## Setup
 
 Use Node 24. The `.nvmrc` file has the version. Yarn comes from Corepack.
@@ -142,13 +162,7 @@ The session is an `HttpOnly` cookie from the API. The web app never reads a toke
 
 ## Local auth
 
-The auth pages need the API and an email server. In the `dearest.rsvp-api` repository, on the `auth` branch, run:
-
-```bash
-docker compose up --build
-```
-
-This starts the API on `localhost:3000`, Postgres, and Mailpit. Then run `yarn dev` here.
+The auth pages need the API and an email server. `just up` starts the two (see "Local stack").
 The API sends all email to Mailpit. Open the Mailpit UI at `http://localhost:8025` to read the verification, reset, and invite emails.
 
 ## App layout
