@@ -17,7 +17,11 @@ const home = sitePage("home", "", "Start title", text("b2", "Home block"));
 const travel = sitePage("travel", "travel", "Travel title", text("b3", "Travel block"));
 
 function render(pages: SiteDocument["pages"] = [gate, home, travel], failed?: boolean) {
-  const document: SiteDocument = { schemaVersion: 1, theme: { preset: "evening" }, pages };
+  const document: SiteDocument = {
+    schemaVersion: 1,
+    theme: { background: "#1e2433", accent: "#e0b872" },
+    pages,
+  };
   return renderToStaticMarkup(
     <GatePage
       name="Alex & Sam"

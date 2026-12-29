@@ -21,7 +21,7 @@ const site: PublishedSite = {
   weddingDate: "2027-06-12",
   document: {
     schemaVersion: 1,
-    theme: { preset: "evening" },
+    theme: { background: "#1e2433", accent: "#e0b872" },
     pages: [
       sitePage("gate", "gate", "_gate", "Secret gate", "Welcome, friends"),
       sitePage("home", "home", "", "Start title", "Home block"),
@@ -134,11 +134,20 @@ describe("gate", () => {
     );
   });
 
-  it("the_gate_page_has_the_fonts_and_the_background_of_the_theme", async () => {
+  it("the_gate_page_has_the_background_of_the_theme", async () => {
     const html = await (await setup().app.request("/to/alex-and-sam")).text();
 
-    expect(html.match(/<link[^>]*rel="preload"[^>]*>/g)).toHaveLength(2);
     expect(/<body[^>]*>/.exec(html)?.[0]).toContain("#1e2433");
+  });
+
+  // The theme of an old site can name a preset and a font pair.
+  it("the_gate_page_preloads_no_font", async () => {
+    const document = { ...site.document!, theme: { preset: "evening", fonts: "jost" } };
+
+    const html = await (await setup(found({ document })).app.request("/to/alex-and-sam")).text();
+
+    expectGate(html);
+    expect(html).not.toContain('rel="preload"');
   });
 
   it("if_none_match_does_not_skip_the_gate", async () => {

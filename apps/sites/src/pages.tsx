@@ -6,7 +6,6 @@ import {
   SitePage,
   type SitePageData,
 } from "@dearest/blocks";
-import { PRELOAD_FONTS } from "@dearest/blocks/fontFiles";
 import type { ReactElement, ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import type { PublishedSite } from "./siteSource";
@@ -15,15 +14,12 @@ import { formatWeddingDate } from "./weddingDate";
 function Page({
   title,
   cssHref,
-  fonts = [],
   background,
   description,
   children,
 }: {
   title: string;
   cssHref: string;
-  // The font files that the browser gets before it reads the CSS.
-  fonts?: string[];
   // WARNING: The value goes into CSS. Give only a colour of `readTheme`.
   background?: string;
   // The text of a link preview below the title. With `null`, the preview has only the title.
@@ -44,17 +40,6 @@ function Page({
             {description && <meta property="og:description" content={description} />}
           </>
         )}
-        {fonts.map((href) => (
-          // A font request has no cookies. Without `crossOrigin`, the browser gets the file twice.
-          <link
-            key={href}
-            rel="preload"
-            as="font"
-            type="font/woff2"
-            href={href}
-            crossOrigin="anonymous"
-          />
-        ))}
         <link rel="stylesheet" href={cssHref} />
       </head>
       {/* A scroll past the end of the page shows the body, for example on a phone. */}
@@ -87,7 +72,6 @@ export function GuestPage({
     <Page
       title={page?.slug ? `${page.title} – ${site.name}` : site.name}
       cssHref={cssHref}
-      fonts={PRELOAD_FONTS[theme.fonts]}
       background={theme.background}
       description={descriptionOf(site)}
     >
@@ -116,7 +100,6 @@ export function GuestGatePage({
     <Page
       title={site.name}
       cssHref={cssHref}
-      fonts={PRELOAD_FONTS[theme.fonts]}
       background={theme.background}
       description={descriptionOf(site)}
     >

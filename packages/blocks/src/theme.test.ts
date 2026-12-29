@@ -1,22 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SiteDocument } from "./document";
-import { contrast, FONT_PAIRS, isColor, readTheme, textColor, THEME_PRESETS } from "./theme";
+import { CLASSIC_THEME, contrast, isColor, readTheme, textColor } from "./theme";
 
 const withTheme = (theme: unknown): SiteDocument => ({ schemaVersion: 1, theme, pages: [] });
-const classic = { preset: "classic", accent: "#9c3d54", background: "#ffffff", fonts: "georgia" };
-const evening = { preset: "evening", accent: "#e0b872", background: "#1e2433", fonts: "playfair" };
+const classic = { accent: "#9c3d54", background: "#ffffff" };
 const grey = (level: number) => `#${level.toString(16).padStart(2, "0").repeat(3)}`;
 
 describe("readTheme", () => {
-  it.each([
-    undefined,
-    null,
-    [],
-    "evening",
-    { font: "serif" },
-    { preset: "constructor" },
-    { preset: 5 },
-  ])("gives_classic_for %s", (theme) => {
+  // Each value is in its own array, or `it.each` spreads an empty array into no value.
+  it.each(
+    [undefined, null, [], "evening", { preset: "evening" }, { fonts: "jost" }].map((v) => [v]),
+  )("gives_classic_for %s", (theme) => {
     expect(readTheme(withTheme(theme))).toEqual(classic);
   });
 
@@ -24,30 +18,19 @@ describe("readTheme", () => {
     expect(readTheme({ schemaVersion: 1, pages: [] })).toEqual(classic);
   });
 
-  it("gives_the_values_of_the_preset", () => {
-    expect(readTheme(withTheme({ preset: "evening" }))).toEqual(evening);
-  });
-
-  it("an_override_wins_over_the_preset", () => {
-    expect(readTheme(withTheme({ preset: "evening", accent: "#ABCDEF", fonts: "jost" }))).toEqual({
-      ...evening,
+  it("keeps_one_own_colour_of_an_old_preset_site", () => {
+    expect(readTheme(withTheme({ preset: "evening", accent: "#ABCDEF" }))).toEqual({
+      ...classic,
       accent: "#ABCDEF",
-      fonts: "jost",
     });
   });
 
   it.each(["red", "#fff", "#12345g", "#123456;", "red;background:url(//x)", 5, null])(
-    "a_bad_colour_uses_the_colour_of_the_preset: %s",
+    "a_bad_colour_uses_classic: %s",
     (bad) => {
-      const theme = { preset: "evening", accent: bad, background: bad };
-
-      expect(readTheme(withTheme(theme))).toEqual(evening);
+      expect(readTheme(withTheme({ accent: bad, background: bad }))).toEqual(classic);
     },
   );
-
-  it.each(["arial", "constructor"])("a_bad_font_pair_uses_the_pair_of_the_preset: %s", (bad) => {
-    expect(readTheme(withTheme({ preset: "evening", fonts: bad }))).toEqual(evening);
-  });
 });
 
 describe("isColor", () => {
@@ -82,16 +65,8 @@ describe("textColor", () => {
   });
 });
 
-describe("THEME_PRESETS", () => {
-  it("each_preset_accent_is_readable", () => {
-    for (const { accent, background } of THEME_PRESETS) {
-      expect(contrast(accent, background)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  it("each_preset_has_a_font_pair", () => {
-    const ids = FONT_PAIRS.map((pair) => pair.id);
-
-    for (const { fonts } of THEME_PRESETS) expect(ids).toContain(fonts);
+describe("CLASSIC_THEME", () => {
+  it("classic_accent_is_readable", () => {
+    expect(contrast(CLASSIC_THEME.accent, CLASSIC_THEME.background)).toBeGreaterThanOrEqual(4.5);
   });
 });

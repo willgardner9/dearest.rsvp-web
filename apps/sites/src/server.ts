@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import "@dearest/blocks/base.css";
-import "@dearest/blocks/fonts.css";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { loadAssets } from "./assets";

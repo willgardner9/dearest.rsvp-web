@@ -13,7 +13,7 @@ The repository uses yarn workspaces. Run all commands from the root.
   A site with a password shows only the gate page at each of these links: the names, the text of the couple and a password form. The correct password gives a cookie that opens the site for 90 days.
   Each page of a site has Open Graph tags for link previews: the title of the page and the wedding date. The gate page gives only the names and the date.
   Run `yarn workspace @dearest/sites dev` to build it and start it on port `3100`. It needs the internal port of the API (see "Environment variables").
-- `packages/blocks/`: the site document, the Text block, the page renderer, the themes and their fonts. The builder and the guest sites use this package. It does not use Mantine or Tiptap.
+- `packages/blocks/`: the site document, the Text block, the page renderer and the Classic theme. The builder and the guest sites use this package. It does not use Mantine or Tiptap.
 
 ## Local stack
 
