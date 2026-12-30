@@ -23,6 +23,7 @@ import { previewPage } from "../preview/message";
 import { BlockCard } from "./BlockCard";
 import {
   addTextBlock,
+  applyPageEdit,
   hasUnpublishedChanges,
   moveBlock,
   removeBlock,
@@ -142,7 +143,7 @@ function PagesEditor({
   const [dragging, setDragging] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // The editor and the preview use the same rule to find the page.
-  const page = previewPage({ name: weddingName, document, pageId: selectedId ?? "" });
+  const page = previewPage({ document, pageId: selectedId ?? "" });
   const pageId = page?.id ?? "";
   const blocks = page?.blocks ?? [];
   // Home has no link of its own, and the couple cannot rename or remove it.
@@ -406,6 +407,7 @@ function PagesEditor({
             document={document}
             pageId={pageId}
             onSelectPage={selectPage}
+            onEdit={(change) => edit((current) => applyPageEdit(current, change))}
           />
         </div>
       </div>
