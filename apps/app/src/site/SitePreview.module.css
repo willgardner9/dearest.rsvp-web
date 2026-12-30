@@ -11,11 +11,6 @@
   gap: var(--mantine-spacing-sm);
 }
 
-/* The list is only as wide as its tabs. */
-.list {
-  align-self: flex-start;
-}
-
 /*
  * The frame area fills the height that stays in the panel. The padding gives space
  * to the shadow of the page, which is outside its width and height.

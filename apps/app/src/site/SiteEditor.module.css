@@ -20,7 +20,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
-  height: 70dvh;
   /* The grey area goes to the edges of the screen, past the padding of the app. */
   margin-inline: calc(-1 * var(--mantine-spacing-md));
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
@@ -36,9 +35,19 @@
 }
 
 @media not all and (min-width: $mantine-breakpoint-lg) {
-  .layout[data-view="edit"] .preview,
-  .layout[data-view="preview"] .blocks {
+  .layout[data-view="page"] .blocks,
+  .layout[data-view="panel"] .preview {
     display: none;
+  }
+
+  /* The page takes the height between the header, the view switch and the bar. */
+  .layout[data-view="page"] {
+    min-height: calc(100dvh - var(--app-shell-header-height) - 6rem);
+  }
+
+  .preview {
+    flex: 1;
+    min-height: 20rem;
   }
 }
 
