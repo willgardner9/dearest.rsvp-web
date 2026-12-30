@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { gatePage, type SiteDocument } from "./document";
 import styles from "./GatePage.module.css";
 import { parseBlock, renderBlock } from "./registry";
@@ -13,12 +13,14 @@ export function GatePage({
   action,
   pageSlug,
   failed,
+  editing,
 }: {
   name: string;
   document: SiteDocument;
   action: string; // the URL that gets the form
   pageSlug: string; // the page that the visitor asked for; "" for Home
   failed?: boolean; // true after a wrong password
+  editing?: { blocks: ReactNode }; // the builder puts these in place of the blocks
 }) {
   const blocks = (gatePage(document)?.blocks ?? []).flatMap((block) => parseBlock(block) ?? []);
   const errorId = useId();
@@ -26,7 +28,7 @@ export function GatePage({
     <div className={site.site} style={themeStyle(readTheme(document))}>
       <main>
         <h1 className={site.title}>{name}</h1>
-        {blocks.map(renderBlock)}
+        {editing ? editing.blocks : blocks.map(renderBlock)}
         <form method="post" action={action} className={styles.form}>
           {failed && (
             <p id={errorId} role="alert" className={styles.error}>

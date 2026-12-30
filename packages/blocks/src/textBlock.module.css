@@ -13,6 +13,11 @@
   font-family: var(--site-font-heading);
 }
 
+/* The editor puts a paragraph in each list item. The guest page does not. */
+.body li > p:only-child {
+  margin: 0;
+}
+
 .body a {
   color: var(--site-color-accent);
 }

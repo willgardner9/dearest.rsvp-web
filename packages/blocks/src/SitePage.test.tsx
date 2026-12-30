@@ -149,3 +149,21 @@ describe("SitePage", () => {
     expect(html).not.toContain("url(//x)");
   });
 });
+
+describe("SitePage edit parts", () => {
+  it("shows_the_edit_parts", () => {
+    const document: SiteDocument = { schemaVersion: 1, pages: [home, travel] };
+    const html = renderToStaticMarkup(
+      <SitePage
+        name="A"
+        document={document}
+        page={travel}
+        hrefOf={hrefOf}
+        editing={{ title: <i>title</i>, blocks: <b>blocks</b> }}
+      />,
+    );
+
+    expect(h1Of(html)).toEqual(["<i>title</i>"]);
+    expect(html).toContain("<b>blocks</b></main>");
+  });
+});
