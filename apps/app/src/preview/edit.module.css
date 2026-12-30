@@ -236,6 +236,10 @@
   background: transparent;
 }
 
+.address[aria-invalid] {
+  border: 2px solid var(--site-color-accent);
+}
+
 .linkError {
   flex-basis: 100%;
   padding: 0 0.25rem;
@@ -261,6 +265,15 @@
 /* A narrow row scrolls. It does not cut the text of a control. */
 .touchToolbar .toolbar > * {
   flex-shrink: 0;
+}
+
+/* The link form wraps, so that the error message is on the screen. */
+.touchToolbar form.toolbar {
+  flex-wrap: wrap;
+}
+
+.touchToolbar form.toolbar > .address {
+  flex: 1 1 8rem;
 }
 
 @media (min-width: 48rem) {

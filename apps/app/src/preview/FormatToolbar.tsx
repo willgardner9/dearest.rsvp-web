@@ -8,7 +8,7 @@ import {
   TextItalicIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { normalizeHref } from "../site/linkHref";
 import classes from "./edit.module.css";
 import { lineFormat, setLineFormat, type LineFormat } from "./lineFormat";
@@ -28,6 +28,20 @@ export function FormatToolbar({ editor }: { editor: Editor }) {
       orderedList: editor.isActive("orderedList"),
     }),
   });
+
+  // The link form is for one selection. A return to the text closes it.
+  useEffect(() => {
+    const close = () => {
+      setAddress(null);
+      setError(false);
+    };
+    editor.on("focus", close);
+    editor.on("selectionUpdate", close);
+    return () => {
+      editor.off("focus", close);
+      editor.off("selectionUpdate", close);
+    };
+  }, [editor]);
 
   const closeLink = () => {
     setAddress(null);
@@ -83,12 +97,18 @@ export function FormatToolbar({ editor }: { editor: Editor }) {
             setError(false);
           }}
         />
-        <button type="submit" className={classes.tool}>
+        {/* A press must not take the focus. Some browsers then close the toolbar. */}
+        <button
+          type="submit"
+          className={classes.tool}
+          onMouseDown={(event) => event.preventDefault()}
+        >
           Apply
         </button>
         <button
           type="button"
           className={classes.tool}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             editor.chain().focus().extendMarkRange("link").unsetLink().run();
             closeLink();
