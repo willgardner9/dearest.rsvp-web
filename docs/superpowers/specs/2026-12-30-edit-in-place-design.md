@@ -1,7 +1,7 @@
 # Edit in place: design
 
 Date: 2026-12-30
-Status: draft, for approval by the product owner
+Status: the product owner approved this design on 2026-12-30
 Parent design: [Guest sites](2026-11-26-guest-sites-design.md)
 Replaces: the "Pages" block forms of the
 [Website page design](2026-12-29-website-page-design.md)
