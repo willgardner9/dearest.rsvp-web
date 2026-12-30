@@ -17,6 +17,7 @@ import {
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
 let shownId: string | undefined;
+let shownMode: PreviewContent["mode"] | undefined;
 // The content on the screen, and the number of edits that this frame sent.
 let shown: PreviewContent | undefined;
 let sent = 0;
@@ -24,6 +25,14 @@ let sent = 0;
 function render(content: PreviewContent) {
   const { name, document: draft } = content;
   const page = previewPage(content);
+  // WARNING: Stop a drag before the block list goes away. The keyboard sensor of dnd-kit
+  // keeps its listeners, but it stops a drag when the window changes its size.
+  const changes = page?.id !== shownId || content.mode !== shownMode;
+  if (changes && document.body.hasAttribute("data-dragging")) {
+    window.dispatchEvent(new Event("resize"));
+    document.body.removeAttribute("data-dragging");
+  }
+  shownMode = content.mode;
   // A new page starts at the top. An edit of the same page must not move it.
   if (page?.id !== shownId) window.scrollTo(0, 0);
   shownId = page?.id;
