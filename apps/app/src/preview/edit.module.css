@@ -258,6 +258,11 @@
   overflow-x: auto;
 }
 
+/* A narrow row scrolls. It does not cut the text of a control. */
+.touchToolbar .toolbar > * {
+  flex-shrink: 0;
+}
+
 @media (min-width: 48rem) {
   .touchToolbar {
     right: 0;

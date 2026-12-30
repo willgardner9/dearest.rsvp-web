@@ -21,7 +21,7 @@ import type { Site } from "../api/generated";
 import { AppAlert } from "../components/AppAlert";
 import { previewPage } from "../preview/message";
 import { applyPageEdit, hasUnpublishedChanges } from "./draft";
-import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
+import { addPage, movePage, pageSlugError, removePage, setPageSlug } from "./pages";
 import { PageSettings } from "./PageSettings";
 import { PageList } from "./PageList";
 import { SaveStatus } from "./SaveStatus";
@@ -128,7 +128,7 @@ function PagesEditor({
   // The page link warning compares with this document. A good publish changes it.
   const [linkBase, setLinkBase] = useState(initialDocument);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
-  const [view, setView] = useState("edit");
+  const [view, setView] = useState("page");
   // The preview must not get the pointer during a drag.
   const [dragging, setDragging] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -150,9 +150,9 @@ function PagesEditor({
   const cancelDrag = () => {
     if (dragging) window.dispatchEvent(new Event("resize"));
   };
-  // A change of tab hides the lists, so a drag must not continue after it. A click on
+  // A change of tab or view hides the lists, so a drag must not continue after it. A click on
   // a tab does not stop a drag that started from the keyboard.
-  useEffect(cancelDrag, [tab]);
+  useEffect(cancelDrag, [tab, view]);
 
   const selectPage = (id: string) => {
     cancelDrag();
@@ -181,19 +181,16 @@ function PagesEditor({
 
   return (
     <Stack>
-      {tab !== "settings" && (
-        <SegmentedControl
-          hiddenFrom="lg"
-          aria-label="Editor view"
-          data={[
-            { value: "edit", label: "Edit" },
-            { value: "preview", label: "Preview" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      )}
-      {/* The "Settings" tab hides the editor, but the editor stays mounted. */}
+      <SegmentedControl
+        hiddenFrom="lg"
+        aria-label="Editor view"
+        data={[
+          { value: "page", label: "Page" },
+          { value: "panel", label: "Panel" },
+        ]}
+        value={view}
+        onChange={setView}
+      />
       <div className={classes.layout} data-view={view} data-dragging={dragging || undefined}>
         <div className={classes.editor}>
           <Stack className={classes.blocks}>
@@ -237,7 +234,6 @@ function PagesEditor({
                         siteSlug={siteSlug}
                         savedSlug={sitePages(linkBase).find(({ id }) => id === pageId)?.slug}
                         slugError={(slug) => pageSlugError(document, pageId, slug)}
-                        onRename={(title) => edit((current) => renamePage(current, pageId, title))}
                         onSlugChange={(slug) =>
                           edit((current) => setPageSlug(current, pageId, slug))
                         }
@@ -271,8 +267,7 @@ function PagesEditor({
             <Tabs.Panel value="settings">{settings}</Tabs.Panel>
           </Stack>
 
-          {/* The settings have their own save buttons. */}
-          <Stack gap="xs" className={classes.bar} display={tab === "settings" ? "none" : undefined}>
+          <Stack gap="xs" className={classes.bar}>
             {saveState.kind === "error" && (
               <AppAlert kind="error" title="Could not save the changes">
                 <Stack gap="xs" align="flex-start">
@@ -340,6 +335,7 @@ function PagesEditor({
             name={weddingName}
             document={document}
             pageId={pageId}
+            locked={conflict}
             onSelectPage={selectPage}
             onEdit={(change) => edit((current) => applyPageEdit(current, change))}
           />

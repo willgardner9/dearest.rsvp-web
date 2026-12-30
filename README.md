@@ -143,22 +143,22 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 
 ## Pages
 
-| Path                    | Who                 | Purpose                                                                                                         |
-| ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `/login`                | logged out          | Log in with email and password                                                                                  |
-| `/signup`               | logged out          | Create an account                                                                                               |
-| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                                                                   |
-| `/verify-email/confirm` | anyone              | Open the link from the verification email                                                                       |
-| `/forgot-password`      | logged out          | Request a password reset email                                                                                  |
-| `/reset-password`       | anyone              | Set a new password from the reset email link                                                                    |
-| `/invite/$token`        | anyone              | Join a wedding from an invite                                                                                   |
-| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                                                        |
-| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                                                        |
-| `/w/$tenantId`          | member              | Wedding home                                                                                                    |
-| `/w/$tenantId/website`  | member              | The website link, who can see the website, the theme, the pages and their text blocks, the preview, and Publish |
-| `/w/$tenantId/guests`   | member              | The guest list: add parties with typed or pasted lines, search, edit and delete them                            |
-| `/w/$tenantId/details`  | member              | The wedding name and the wedding date                                                                           |
-| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                                                                   |
+| Path                    | Who                 | Purpose                                                                                                                                                               |
+| ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`                | logged out          | Log in with email and password                                                                                                                                        |
+| `/signup`               | logged out          | Create an account                                                                                                                                                     |
+| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                                                                                                                         |
+| `/verify-email/confirm` | anyone              | Open the link from the verification email                                                                                                                             |
+| `/forgot-password`      | logged out          | Request a password reset email                                                                                                                                        |
+| `/reset-password`       | anyone              | Set a new password from the reset email link                                                                                                                          |
+| `/invite/$token`        | anyone              | Join a wedding from an invite                                                                                                                                         |
+| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                                                                                                              |
+| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                                                                                                              |
+| `/w/$tenantId`          | member              | Wedding home                                                                                                                                                          |
+| `/w/$tenantId/website`  | member              | The couple edits the pages and their text on the page. The panel has the page list, the page links, the theme, the website link, who can see the website, and Publish |
+| `/w/$tenantId/guests`   | member              | The guest list: add parties with typed or pasted lines, search, edit and delete them                                                                                  |
+| `/w/$tenantId/details`  | member              | The wedding name and the wedding date                                                                                                                                 |
+| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                                                                                                                         |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.
 The session is an `HttpOnly` cookie from the API. The web app never reads a token.
@@ -175,8 +175,8 @@ The API sends all email to Mailpit. Open the Mailpit UI at `http://localhost:802
 - `apps/app/src/routing.ts`: the redirect rules. Unit tests cover them.
 - `apps/app/src/pages/`: one component for each page.
 - `apps/app/src/components/`: shared React components.
-- `apps/app/src/site/`: the editor of the wedding website. `draft.ts` edits the blocks, `pages.ts` edits the pages, `theme.ts` edits the theme, and `draftSaver.ts` saves it. The other files are the React parts.
-- `apps/app/src/preview/`: the page in the preview iframe. It does not use Mantine. `nginx.conf` lets only the builder frame it.
+- `apps/app/src/site/`: the editor of the wedding website. `draft.ts` applies the page edits, `pages.ts` edits the pages, `theme.ts` edits the theme, and `draftSaver.ts` saves it. The other files are the React parts.
+- `apps/app/src/preview/`: the framed page is the editor. It does not use Mantine. `nginx.conf` lets only the builder frame it.
 - `apps/app/src/queryClient.ts`: the TanStack Query client.
 
 ## Git hooks
