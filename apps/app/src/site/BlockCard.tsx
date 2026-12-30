@@ -1,18 +1,11 @@
-import { isEmptyRichText, parseBlock, type SiteBlock, type TextContent } from "@dearest/blocks";
+import { parseBlock, type SiteBlock, type TextContent } from "@dearest/blocks";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ActionIcon, Card, Group, Stack, Text } from "@mantine/core";
 import { DotsSixVerticalIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { isEmptyBlock } from "./draft";
 import { TextBlockForm } from "./TextBlockForm";
-
-// A block that the builder cannot read can have content, so it is not empty.
-function isEmptyBlock(block: SiteBlock): boolean {
-  const parsed = parseBlock(block);
-  return (
-    parsed !== null && parsed.content.heading.trim() === "" && isEmptyRichText(parsed.content.body)
-  );
-}
 
 export function BlockCard({
   block,

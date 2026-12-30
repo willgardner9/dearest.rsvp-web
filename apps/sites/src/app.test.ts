@@ -7,8 +7,13 @@ const textBlock = (id: string, heading: string, text: string) => ({
   id,
   type: "text",
   content: {
-    heading,
-    body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
+    body: {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: heading }] },
+        { type: "paragraph", content: [{ type: "text", text }] },
+      ],
+    },
   },
 });
 

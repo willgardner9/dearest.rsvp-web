@@ -1,3 +1,5 @@
+import { textblockTypeInputRule } from "@tiptap/core";
+import { Heading } from "@tiptap/extension-heading";
 import { Link } from "@tiptap/extension-link";
 import { ListItem } from "@tiptap/extension-list";
 import { StarterKit } from "@tiptap/starter-kit";
@@ -30,6 +32,31 @@ const SafeLink = Link.extend({
   },
 });
 
+// The text that makes a heading at the start of a line.
+export const HEADING_SHORTCUTS: { find: RegExp; level: 2 | 3 }[] = [
+  { find: /^#\s$/, level: 2 },
+  { find: /^##\s$/, level: 3 },
+];
+
+// A block has two heading levels. A pasted `h1` becomes the first level.
+const BlockHeading = Heading.extend({
+  addAttributes() {
+    return { level: { default: 2, rendered: false } };
+  },
+  parseHTML() {
+    return [
+      { tag: "h1", attrs: { level: 2 } },
+      { tag: "h2", attrs: { level: 2 } },
+      { tag: "h3", attrs: { level: 3 } },
+    ];
+  },
+  addInputRules() {
+    return HEADING_SHORTCUTS.map(({ find, level }) =>
+      textblockTypeInputRule({ find, type: this.type, getAttributes: { level } }),
+    );
+  },
+});
+
 // The editor can only make the nodes and marks of the rich text format.
 // `trailingNode` changes a document when the editor opens, so it is off.
 export const extensions = [
@@ -46,6 +73,7 @@ export const extensions = [
     trailingNode: false,
   }),
   // A list does not nest.
+  BlockHeading.configure({ levels: [2, 3] }),
   ListItem.extend({ content: "paragraph" }),
   SafeLink.configure({
     openOnClick: false,

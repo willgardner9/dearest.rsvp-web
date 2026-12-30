@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   addTextBlock,
   hasUnpublishedChanges,
+  isEmptyBlock,
   moveBlock,
   removeBlock,
   updateBlockContent,
@@ -98,7 +99,6 @@ describe("draft", () => {
     const before = structuredClone(textBlock.defaults);
     const output = addTextBlock(makeDocument(), "home", "d");
     const content = homeBlocks(output)[3].content as typeof textBlock.defaults;
-    content.heading = "changed";
     content.body.content.push({ type: "paragraph", content: [] });
     expect(textBlock.defaults).toEqual(before);
   });
@@ -144,5 +144,19 @@ describe("draft", () => {
     expect(hasUnpublishedChanges({ updated_at: late, published_at: early })).toBe(true);
     expect(hasUnpublishedChanges({ updated_at: early, published_at: early })).toBe(false);
     expect(hasUnpublishedChanges({ updated_at: early, published_at: late })).toBe(false);
+  });
+});
+
+describe("isEmptyBlock", () => {
+  const body = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "a" }] }],
+  };
+
+  it("is_true_only_for_a_block_with_no_text", () => {
+    expect(isEmptyBlock({ id: "a", type: "text", content: {} })).toBe(true);
+    expect(isEmptyBlock({ id: "a", type: "text", content: { body } })).toBe(false);
+    // A block that the builder cannot read can have content.
+    expect(isEmptyBlock({ id: "a", type: "photo", content: {} })).toBe(false);
   });
 });

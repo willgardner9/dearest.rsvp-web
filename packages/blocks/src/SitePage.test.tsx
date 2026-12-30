@@ -3,7 +3,18 @@ import { describe, expect, it } from "vite-plus/test";
 import type { SiteDocument, SitePageData } from "./document";
 import { SitePage } from "./SitePage";
 
-const text = (id: string, heading: string) => ({ id, type: "text", content: { heading } });
+const text = (id: string, heading: string) => ({
+  id,
+  type: "text",
+  content: {
+    body: {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: heading }] },
+      ],
+    },
+  },
+});
 
 function render(blocks: SitePageData["blocks"] | undefined) {
   const page = blocks && { id: "p1", kind: "home", slug: "", title: "Home", blocks };

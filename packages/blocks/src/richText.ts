@@ -7,9 +7,11 @@ export type Mark =
   | { type: "link"; attrs: { href: string } };
 export type Inline = { type: "text"; text: string; marks: Mark[] } | { type: "hardBreak" };
 export type Paragraph = { type: "paragraph"; content: Inline[] };
+export type Heading = { type: "heading"; attrs: { level: 2 | 3 }; content: Inline[] };
 export type ListItem = { type: "listItem"; content: Paragraph[] };
 export type RichTextNode =
   | Paragraph
+  | Heading
   | { type: "bulletList"; content: ListItem[] }
   | { type: "orderedList"; attrs: { start: number }; content: ListItem[] };
 export type RichTextDoc = { type: "doc"; content: RichTextNode[] };
@@ -50,6 +52,12 @@ const paragraphSchema = v.object({
   content: v.optional(inlinesSchema, []),
 });
 
+const headingSchema = v.object({
+  type: v.literal("heading"),
+  attrs: v.object({ level: v.picklist([2, 3]) }),
+  content: v.optional(inlinesSchema, []),
+});
+
 const listItemSchema = v.object({
   type: v.literal("listItem"),
   content: v.optional(v.array(paragraphSchema), []),
@@ -57,6 +65,7 @@ const listItemSchema = v.object({
 
 const nodeSchema = v.variant("type", [
   paragraphSchema,
+  headingSchema,
   v.object({
     type: v.literal("bulletList"),
     content: v.optional(v.array(listItemSchema), []),
@@ -79,10 +88,10 @@ export const richTextSchema: v.GenericSchema<unknown, RichTextDoc> = v.object({
 
 /** True if the document shows no text to a guest. */
 export function isEmptyRichText(doc: RichTextDoc): boolean {
-  const isBlank = (paragraph: Paragraph) =>
-    paragraph.content.every((inline) => inline.type !== "text" || inline.text.trim() === "");
+  const isBlank = (line: Paragraph | Heading) =>
+    line.content.every((inline) => inline.type !== "text" || inline.text.trim() === "");
   return doc.content.every((node) =>
-    node.type === "paragraph"
+    node.type === "paragraph" || node.type === "heading"
       ? isBlank(node)
       : node.content.every((item) => item.content.every(isBlank)),
   );

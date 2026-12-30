@@ -8,7 +8,20 @@ const sitePage = (id: string, kind: string, slug: string, title: string, heading
   kind,
   slug,
   title,
-  blocks: [{ id: `${id}-block`, type: "text", content: { heading } }],
+  blocks: [
+    {
+      id: `${id}-block`,
+      type: "text",
+      content: {
+        body: {
+          type: "doc",
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: heading }] },
+          ],
+        },
+      },
+    },
+  ],
 });
 
 const PASSWORD = "Sun; flower=é🌻";

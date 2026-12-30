@@ -10,14 +10,17 @@ export function RichTextInput({
   initialValue,
   onChange,
   disabled = false,
+  autoFocus = false,
 }: {
   label: string;
   initialValue: RichTextDoc;
   onChange: (value: RichTextDoc) => void;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   // The editor owns the text after the first render.
   const [options] = useState(() => ({
+    autofocus: autoFocus,
     // An empty string makes a document with one empty paragraph.
     content: initialValue.content.length > 0 ? initialValue : "",
     editorProps: {
@@ -44,6 +47,10 @@ export function RichTextInput({
       {/* The rich text format has no link target, so hide that switch. */}
       <RichTextEditor editor={editor} styles={{ linkEditorExternalControl: { display: "none" } }}>
         <RichTextEditor.Toolbar>
+          <RichTextEditor.ControlsGroup>
+            <RichTextEditor.H2 />
+            <RichTextEditor.H3 />
+          </RichTextEditor.ControlsGroup>
           <RichTextEditor.ControlsGroup>
             <RichTextEditor.Bold />
             <RichTextEditor.Italic />
