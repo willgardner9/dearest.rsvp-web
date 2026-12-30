@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { findPage, sitePages, type SiteDocument, type SitePageData } from "./document";
 import { parseBlock, renderBlock } from "./registry";
 import styles from "./SitePage.module.css";
@@ -10,13 +11,17 @@ export function SitePage({
   document,
   page,
   hrefOf,
+  editing,
 }: {
   name: string;
   document: SiteDocument;
   page: SitePageData | undefined;
   hrefOf: (page: SitePageData) => string;
+  /** The parts that the builder puts in place of the page title and the blocks. */
+  editing?: { title: ReactNode; blocks: ReactNode };
 }) {
   const blocks = (page?.blocks ?? []).flatMap((block) => parseBlock(block) ?? []);
+  const content = editing ? editing.blocks : blocks.map(renderBlock);
   const pages = sitePages(document);
   const style = themeStyle(readTheme(document));
   const title = <h1 className={styles.title}>{name}</h1>;
@@ -25,7 +30,7 @@ export function SitePage({
       <div className={styles.site} style={style}>
         <main>
           {title}
-          {blocks.map(renderBlock)}
+          {content}
         </main>
       </div>
     );
@@ -58,8 +63,8 @@ export function SitePage({
         </nav>
       </header>
       <main>
-        {!isHome && <h1 className={styles.pageTitle}>{page.title}</h1>}
-        {blocks.map(renderBlock)}
+        {!isHome && <h1 className={styles.pageTitle}>{editing ? editing.title : page.title}</h1>}
+        {content}
       </main>
     </div>
   );

@@ -30,7 +30,7 @@ export function SitePreview({ name, document, pageId, onSelectPage, onEdit }: Si
 
   // The number of edits that the frame sent since it loaded.
   const [received, setReceived] = useState(0);
-  const mode = "view";
+  const mode = "edit";
 
   const send = useCallback(
     (count: number) => {

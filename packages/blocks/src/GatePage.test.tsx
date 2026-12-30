@@ -129,3 +129,21 @@ describe("GatePage", () => {
     expect(html).toMatch(/<h2[^>]*>Welcome<\/h2>/);
   });
 });
+
+describe("GatePage edit parts", () => {
+  it("shows_the_edit_parts_before_the_form", () => {
+    const document: SiteDocument = { schemaVersion: 1, pages: [gate, home] };
+    const html = renderToStaticMarkup(
+      <GatePage
+        name="A"
+        document={document}
+        action=""
+        pageSlug=""
+        editing={{ blocks: <b>blocks</b> }}
+      />,
+    );
+
+    expect(html).toContain("<b>blocks</b><form");
+    expect(html).not.toContain("Welcome");
+  });
+});

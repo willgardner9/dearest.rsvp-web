@@ -1,0 +1,47 @@
+/* The styles of the edit parts. The guest page does not use them. */
+.text :global(.ProseMirror) {
+  outline: none;
+  white-space: pre-wrap;
+}
+
+/* The hint takes no space, so the text below it does not move. */
+.text[data-empty] :global(.ProseMirror) > p:first-child::before {
+  content: "Write something…";
+  float: left;
+  height: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.unknown {
+  opacity: 0.7;
+}
+
+/* The copy and the field are in the same cell. Thus the field is as high as the text. */
+.title {
+  display: grid;
+}
+
+.titleCopy,
+.titleInput {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.titleCopy {
+  visibility: hidden;
+}
+
+.titleInput {
+  width: 100%;
+  overflow: hidden;
+  resize: none;
+  color: inherit;
+  background: transparent;
+}
