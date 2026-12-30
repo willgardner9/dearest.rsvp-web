@@ -1,7 +1,7 @@
 import { TextSection, type RichTextDoc, type TextContent } from "@dearest/blocks";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { extensions } from "../site/richTextExtensions";
 import type { BlockEditorProps } from "./blockEditors";
 import classes from "./edit.module.css";
@@ -21,14 +21,17 @@ export function TextBlockEditor({
     autofocus: autoFocus,
     // An empty string makes a document with one empty paragraph.
     content: content.body.content.length > 0 ? content.body : "",
-    editorProps: {
-      attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label },
-    },
   }));
+  // The position of the block gives the name. A move changes it.
+  const editorProps = useMemo(
+    () => ({ attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label } }),
+    [label],
+  );
   const [empty, setEmpty] = useState(content.body.content.length === 0);
   const editor = useEditor({
     extensions,
     ...options,
+    editorProps,
     onCreate: ({ editor }) => setEmpty(editor.isEmpty),
     onUpdate: ({ editor }) => {
       setEmpty(editor.isEmpty);
@@ -58,7 +61,8 @@ export function TextBlockEditor({
       </TextSection>
       {!touch && (
         <BubbleMenu editor={editor} className={classes.bubble}>
-          <FormatToolbar editor={editor} />
+          {/* The menu does not always hide when the focus goes away. */}
+          {active && <FormatToolbar editor={editor} />}
         </BubbleMenu>
       )}
     </div>
