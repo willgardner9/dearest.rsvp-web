@@ -57,7 +57,6 @@ __metadata:
     "@mantine/form": "npm:9.9.0"
     "@mantine/hooks": "npm:9.9.0"
     "@mantine/notifications": "npm:9.9.0"
-    "@mantine/tiptap": "npm:9.9.0"
     "@phosphor-icons/react": "npm:^2.1.10"
     "@tanstack/react-query": "npm:^5.108.7"
     "@tanstack/react-router": "npm:^1.171.0"
@@ -440,20 +439,6 @@ __metadata:
   peerDependencies:
     react: ^19.2.0
   checksum: 10c0/11ce29734c6b89418285059609903c32e860686d81dd9bb6d32c85c946946514b5b0a4dc2f1139818afadcd9fbf763d22bff8b743a5d1ce6c4b1e1377c8fa2ea
-  languageName: node
-  linkType: hard
-
-"@mantine/tiptap@npm:9.9.0":
-  version: 9.9.0
-  resolution: "@mantine/tiptap@npm:9.9.0"
-  peerDependencies:
-    "@mantine/core": 9.9.0
-    "@mantine/hooks": 9.9.0
-    "@tiptap/extension-link": ">=3.3.0"
-    "@tiptap/react": ">=3.3.0"
-    react: ^19.2.0
-    react-dom: ^19.2.0
-  checksum: 10c0/2e61154e0bbdaceb48c10f63a192081b12fade6ed5004f2e11ae369e94ad0f37561e272eff2d05085f0a0cc9c386e882518e426775430787211547857e6a92c2
   languageName: node
   linkType: hard
 

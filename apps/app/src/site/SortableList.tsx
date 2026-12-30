@@ -22,6 +22,7 @@ export function SortableList({
   labelOf,
   onMove,
   onDragging,
+  handleHasMenu = false,
   children,
 }: {
   ids: string[];
@@ -29,11 +30,19 @@ export function SortableList({
   labelOf: (id: string) => string;
   onMove: (id: string, overId: string) => void;
   onDragging: (dragging: boolean) => void;
+  /** A click on the handle opens a menu. A drag starts only after the pointer moves. */
+  handleHasMenu?: boolean;
   children: ReactNode;
 }) {
   const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(PointerSensor, handleHasMenu ? { activationConstraint: { distance: 5 } } : {}),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      // With a menu, Enter opens the menu, so only Space starts a move.
+      ...(handleHasMenu && {
+        keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
+      }),
+    }),
   );
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {

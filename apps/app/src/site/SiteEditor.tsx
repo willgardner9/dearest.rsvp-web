@@ -12,7 +12,7 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -20,22 +20,13 @@ import { errorMessage } from "../api/errors";
 import type { Site } from "../api/generated";
 import { AppAlert } from "../components/AppAlert";
 import { previewPage } from "../preview/message";
-import { BlockCard } from "./BlockCard";
-import {
-  addTextBlock,
-  applyPageEdit,
-  hasUnpublishedChanges,
-  moveBlock,
-  removeBlock,
-  updateBlockContent,
-} from "./draft";
+import { applyPageEdit, hasUnpublishedChanges } from "./draft";
 import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
 import { PageSettings } from "./PageSettings";
 import { PageList } from "./PageList";
 import { SaveStatus } from "./SaveStatus";
 import classes from "./SiteEditor.module.css";
 import { SitePreview } from "./SitePreview";
-import { SortableList } from "./SortableList";
 import { changeTheme, resetColors } from "./theme";
 import { ThemeSettings } from "./ThemeSettings";
 import { useDraftEditor } from "./useDraftEditor";
@@ -134,7 +125,6 @@ function PagesEditor({
     mutationFn: editor.reload,
     onSuccess: (latest) => latest && onReload(latest),
   });
-  const [newBlockId, setNewBlockId] = useState<string | null>(null);
   // The page link warning compares with this document. A good publish changes it.
   const [linkBase, setLinkBase] = useState(initialDocument);
   // A narrow screen shows one part at a time. A wide screen shows the two parts.
@@ -167,14 +157,6 @@ function PagesEditor({
   const selectPage = (id: string) => {
     cancelDrag();
     setSelectedId(id);
-    // No text field of the new page gets the focus.
-    setNewBlockId(null);
-  };
-
-  const addBlock = () => {
-    const id = crypto.randomUUID();
-    setNewBlockId(id);
-    edit((current) => addTextBlock(current, pageId, id));
   };
 
   const addNewPage = (title: string) => {
@@ -193,7 +175,6 @@ function PagesEditor({
       edit((current) => removePage(current, pageId));
       // `null` selects Home.
       setSelectedId(null);
-      setNewBlockId(null);
     });
     titleRef.current?.focus();
   };
@@ -262,55 +243,8 @@ function PagesEditor({
                         }
                       />
                     )}
-                    {blocks.length === 0 && (
-                      <Text c="dimmed">
-                        {isGate
-                          ? "This page shows only your names and the password form. Add text to tell guests more."
-                          : isHome
-                            ? "Your home page shows only your names. Add text to tell guests more."
-                            : "This page is empty. Add text to tell guests more."}
-                      </Text>
-                    )}
-                    {/*
-                     * Each page gets a new list. The key must not be equal to the key of
-                     * `PageSettings`, or React keeps the fields of the old page.
-                     */}
-                    <SortableList
-                      key={`blocks-${pageId}`}
-                      ids={blocks.map((block) => block.id)}
-                      labelOf={(id) =>
-                        `text block ${blocks.findIndex((block) => block.id === id) + 1}`
-                      }
-                      onMove={(id, overId) =>
-                        edit((current) => moveBlock(current, pageId, id, overId))
-                      }
-                      onDragging={setDragging}
-                    >
-                      {blocks.map((block, index) => (
-                        <BlockCard
-                          key={block.id}
-                          block={block}
-                          position={index + 1}
-                          autoFocus={block.id === newBlockId}
-                          disabled={conflict}
-                          onChange={(changes) =>
-                            edit((current) =>
-                              updateBlockContent(current, pageId, block.id, changes),
-                            )
-                          }
-                          onRemove={() => edit((current) => removeBlock(current, pageId, block.id))}
-                        />
-                      ))}
-                    </SortableList>
-                    <Group justify="space-between">
-                      <Button
-                        variant="default"
-                        leftSection={<PlusIcon size={16} aria-hidden="true" />}
-                        onClick={addBlock}
-                      >
-                        Add text
-                      </Button>
-                      {!isHome && !isGate && (
+                    {!isHome && !isGate && (
+                      <Group>
                         <Button
                           variant="subtle"
                           color="red"
@@ -319,8 +253,8 @@ function PagesEditor({
                         >
                           Remove page
                         </Button>
-                      )}
-                    </Group>
+                      </Group>
+                    )}
                   </Stack>
                 </Fieldset>
               </Stack>
