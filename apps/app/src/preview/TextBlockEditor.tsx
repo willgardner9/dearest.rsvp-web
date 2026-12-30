@@ -1,9 +1,14 @@
 import { TextSection, type RichTextDoc, type TextContent } from "@dearest/blocks";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import { useState } from "react";
 import { extensions } from "../site/richTextExtensions";
 import type { BlockEditorProps } from "./blockEditors";
 import classes from "./edit.module.css";
+import { FormatToolbar } from "./FormatToolbar";
+
+// A touch screen shows its own menu at the selection.
+const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
 export function TextBlockEditor({
   content,
@@ -32,9 +37,30 @@ export function TextBlockEditor({
     },
   });
 
+  const [touch] = useState(isTouch);
+  // True if the focus is in the text or in its toolbar.
+  const [active, setActive] = useState(false);
+
   return (
-    <TextSection>
-      <EditorContent editor={editor} className={classes.text} data-empty={empty || undefined} />
-    </TextSection>
+    <div
+      onFocus={() => setActive(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setActive(false);
+      }}
+    >
+      {touch && active && (
+        <div className={classes.touchToolbar}>
+          <FormatToolbar editor={editor} />
+        </div>
+      )}
+      <TextSection>
+        <EditorContent editor={editor} className={classes.text} data-empty={empty || undefined} />
+      </TextSection>
+      {!touch && (
+        <BubbleMenu editor={editor} className={classes.bubble}>
+          <FormatToolbar editor={editor} />
+        </BubbleMenu>
+      )}
+    </div>
   );
 }
