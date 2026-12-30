@@ -2,11 +2,13 @@ import { textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
 import { describe, expect, it } from "vite-plus/test";
 import {
   addTextBlock,
+  applyPageEdit,
   hasUnpublishedChanges,
   isEmptyBlock,
   moveBlock,
   removeBlock,
   updateBlockContent,
+  type PageEdit,
 } from "./draft";
 
 const first = { id: "a", type: "text", content: { heading: "a", align: "center" }, extra: 1 };
@@ -158,5 +160,47 @@ describe("isEmptyBlock", () => {
     expect(isEmptyBlock({ id: "a", type: "text", content: { body } })).toBe(false);
     // A block that the builder cannot read can have content.
     expect(isEmptyBlock({ id: "a", type: "photo", content: {} })).toBe(false);
+  });
+});
+
+describe("page edits", () => {
+  it("adds_a_block_after_a_block", () => {
+    expect(ids(addTextBlock(makeDocument(), "home", "d", "a"))).toEqual(["a", "d", "b", "c"]);
+    expect(ids(addTextBlock(makeDocument(), "home", "d"))).toEqual(["a", "b", "c", "d"]);
+    // The other block can be gone. The new block must not be lost.
+    expect(ids(addTextBlock(makeDocument(), "home", "d", "x"))).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("applies_each_kind_of_edit", () => {
+    const input = makeDocument();
+    const apply = (edit: PageEdit) => applyPageEdit(input, edit);
+
+    expect(ids(apply({ kind: "add", pageId: "home", id: "d", afterId: "b" }))).toEqual([
+      "a",
+      "b",
+      "d",
+      "c",
+    ]);
+    expect(ids(apply({ kind: "move", pageId: "home", id: "a", overId: "c" }))).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+    expect(ids(apply({ kind: "remove", pageId: "home", id: "b" }))).toEqual(["a", "c"]);
+    expect(apply({ kind: "title", pageId: "travel", title: "Stay" }).pages[2].title).toBe("Stay");
+    const changed = apply({ kind: "content", pageId: "home", id: "a", changes: { body: 1 } });
+    expect(homeBlocks(changed)[0].content).toEqual({ ...first.content, body: 1 });
+  });
+
+  it.each<PageEdit>([
+    { kind: "content", pageId: "home", id: "x", changes: {} },
+    { kind: "content", pageId: "x", id: "a", changes: {} },
+    { kind: "move", pageId: "home", id: "a", overId: "x" },
+    { kind: "remove", pageId: "home", id: "x" },
+    { kind: "title", pageId: "home", title: "New" },
+    { kind: "title", pageId: "travel", title: " " },
+  ])("ignores_an_edit_with_no_target: %j", (edit) => {
+    const input = makeDocument();
+    expect(applyPageEdit(input, edit)).toBe(input);
   });
 });

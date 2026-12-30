@@ -7,6 +7,7 @@ import {
   type SiteBlock,
   type SiteDocument,
 } from "@dearest/blocks";
+import { renamePage } from "./pages";
 
 // Each edit changes only the blocks of one page. It copies each object that it
 // changes, so all the fields that the builder does not know stay in the document.
@@ -37,10 +38,20 @@ export function isEmptyBlock(block: SiteBlock): boolean {
   return parsed !== null && isEmptyRichText(parsed.content.body);
 }
 
-export function addTextBlock(document: SiteDocument, pageId: string, id: string): SiteDocument {
+// The new block goes after the block `afterId`. Without it, the block goes at the end.
+export function addTextBlock(
+  document: SiteDocument,
+  pageId: string,
+  id: string,
+  afterId: string | null = null,
+): SiteDocument {
   // Each new block gets its own copy of the default content.
   const block = { id, type: textBlock.type, content: structuredClone(textBlock.defaults) };
-  return editPageBlocks(document, pageId, (blocks) => [...blocks, block]);
+  return editPageBlocks(document, pageId, (blocks) => {
+    const after = blocks.findIndex((other) => other.id === afterId);
+    const at = after === -1 ? blocks.length : after + 1;
+    return [...blocks.slice(0, at), block, ...blocks.slice(at)];
+  });
 }
 
 export function updateBlockContent(
@@ -91,4 +102,28 @@ export function hasUnpublishedChanges(versions: {
 }): boolean {
   const { updated_at, published_at } = versions;
   return published_at === null || Date.parse(updated_at) > Date.parse(published_at);
+}
+
+/** An edit that the couple makes on the page. */
+export type PageEdit = { pageId: string } & (
+  | { kind: "content"; id: string; changes: Record<string, unknown> }
+  | { kind: "add"; id: string; afterId: string | null } // `null` adds at the end
+  | { kind: "move"; id: string; overId: string }
+  | { kind: "remove"; id: string }
+  | { kind: "title"; title: string }
+);
+
+export function applyPageEdit(document: SiteDocument, edit: PageEdit): SiteDocument {
+  switch (edit.kind) {
+    case "content":
+      return updateBlockContent(document, edit.pageId, edit.id, edit.changes);
+    case "add":
+      return addTextBlock(document, edit.pageId, edit.id, edit.afterId);
+    case "move":
+      return moveBlock(document, edit.pageId, edit.id, edit.overId);
+    case "remove":
+      return removeBlock(document, edit.pageId, edit.id);
+    case "title":
+      return renamePage(document, edit.pageId, edit.title);
+  }
 }
