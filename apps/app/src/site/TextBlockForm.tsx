@@ -1,5 +1,4 @@
 import type { TextContent } from "@dearest/blocks";
-import { Stack, TextInput } from "@mantine/core";
 import { RichTextInput } from "./RichTextInput";
 
 export function TextBlockForm({
@@ -15,19 +14,12 @@ export function TextBlockForm({
   onChange: (changes: Partial<TextContent>) => void;
 }) {
   return (
-    <Stack gap="sm">
-      <TextInput
-        label="Heading (optional)"
-        defaultValue={initialContent.heading}
-        autoFocus={autoFocus}
-        onChange={(event) => onChange({ heading: event.currentTarget.value })}
-      />
-      <RichTextInput
-        label="Text"
-        initialValue={initialContent.body}
-        disabled={disabled}
-        onChange={(body) => onChange({ body })}
-      />
-    </Stack>
+    <RichTextInput
+      label="Text"
+      initialValue={initialContent.body}
+      autoFocus={autoFocus}
+      disabled={disabled}
+      onChange={(body) => onChange({ body })}
+    />
   );
 }

@@ -1,4 +1,12 @@
-import { gatePage, sitePages, textBlock, type SiteBlock, type SiteDocument } from "@dearest/blocks";
+import {
+  gatePage,
+  isEmptyRichText,
+  parseBlock,
+  sitePages,
+  textBlock,
+  type SiteBlock,
+  type SiteDocument,
+} from "@dearest/blocks";
 
 // Each edit changes only the blocks of one page. It copies each object that it
 // changes, so all the fields that the builder does not know stay in the document.
@@ -21,6 +29,12 @@ function editPageBlocks(
     ...document,
     pages: document.pages.map((page) => (page === target ? { ...page, blocks } : page)),
   };
+}
+
+// A block that the builder cannot read can have content, so it is not empty.
+export function isEmptyBlock(block: SiteBlock): boolean {
+  const parsed = parseBlock(block);
+  return parsed !== null && isEmptyRichText(parsed.content.body);
 }
 
 export function addTextBlock(document: SiteDocument, pageId: string, id: string): SiteDocument {

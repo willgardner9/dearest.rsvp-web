@@ -3,7 +3,13 @@
   overflow-wrap: anywhere;
 }
 
-.heading {
+/* The editor keeps each space, so the page must keep it too. */
+.body {
+  white-space: pre-wrap;
+}
+
+.body h2,
+.body h3 {
   font-family: var(--site-font-heading);
 }
 

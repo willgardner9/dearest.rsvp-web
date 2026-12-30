@@ -4,7 +4,7 @@ import { Fragment, Slice } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { describe, expect, it } from "vite-plus/test";
-import { extensions } from "./richTextExtensions";
+import { extensions, HEADING_SHORTCUTS } from "./richTextExtensions";
 
 // The test needs no DOM. An editor with no element does not run its plugins, so
 // the test makes the state with the plugins of the editor.
@@ -98,4 +98,39 @@ describe("links in pasted HTML", () => {
       expect(parse(href)).toBe(false);
     },
   );
+});
+
+describe("the schema of the editor", () => {
+  it("makes_only_what_a_guest_page_can_show", () => {
+    expect(Object.keys(schema.nodes).sort()).toEqual([
+      "bulletList",
+      "doc",
+      "hardBreak",
+      "heading",
+      "listItem",
+      "orderedList",
+      "paragraph",
+      "text",
+    ]);
+    expect(Object.keys(schema.marks).sort()).toEqual(["bold", "italic", "link"]);
+  });
+
+  it("reads_h1_as_a_heading", () => {
+    const rules = schema.nodes.heading.spec.parseDOM!.map(({ tag, attrs }) => [tag, attrs?.level]);
+
+    expect(rules).toEqual([
+      ["h1", 2],
+      ["h2", 2],
+      ["h3", 3],
+    ]);
+  });
+
+  it.each([
+    ["# ", 2],
+    ["## ", 3],
+    ["### ", undefined],
+    ["a # ", undefined],
+  ])("heading_shortcut: %j", (typed, level) => {
+    expect(HEADING_SHORTCUTS.find(({ find }) => find.test(typed))?.level).toBe(level);
+  });
 });

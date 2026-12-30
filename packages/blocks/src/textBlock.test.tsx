@@ -13,30 +13,20 @@ const body = {
 const emptyBody = { type: "doc", content: [{ type: "paragraph" }] };
 
 describe("textBlock", () => {
-  it("fills_missing_fields", () => {
-    const defaults = { heading: "", body: { type: "doc", content: [] } };
+  it("reads_only_the_body", () => {
+    const defaults = { body: { type: "doc", content: [] } };
 
     expect(textBlock.defaults).toStrictEqual(defaults);
     expect(v.parse(textBlock.schema, {})).toStrictEqual(defaults);
+    expect(v.parse(textBlock.schema, { heading: "Travel" })).toStrictEqual(defaults);
   });
 
-  it("renders_heading_and_body", () => {
-    expect(render({ heading: "Travel", body })).toMatch(
-      /^<section[^>]*><h2[^>]*>Travel<\/h2><div[^>]*><p>Hello<\/p><\/div><\/section>$/,
-    );
+  it("renders_the_body", () => {
+    expect(render({ body })).toMatch(/^<section[^>]*><div[^>]*><p>Hello<\/p><\/div><\/section>$/);
   });
 
-  it("omits_empty_parts", () => {
-    for (const heading of ["", "   "]) {
-      const html = render({ heading, body });
-      expect(html).toContain("<p>Hello</p>");
-      expect(html).not.toContain("<h2");
-    }
-
-    const html = render({ heading: "Travel", body: emptyBody });
-    expect(html).toMatch(/^<section[^>]*><h2[^>]*>Travel<\/h2><\/section>$/);
-
+  it("renders_nothing_without_text", () => {
     expect(render({})).toBe("");
-    expect(render({ heading: " ", body: emptyBody })).toBe("");
+    expect(render({ body: emptyBody })).toBe("");
   });
 });

@@ -62,6 +62,7 @@ __metadata:
     "@tanstack/react-query": "npm:^5.108.7"
     "@tanstack/react-router": "npm:^1.171.0"
     "@tiptap/core": "npm:3.35.3"
+    "@tiptap/extension-heading": "npm:3.35.3"
     "@tiptap/extension-link": "npm:3.35.3"
     "@tiptap/extension-list": "npm:3.35.3"
     "@tiptap/pm": "npm:3.35.3"
