@@ -1,5 +1,5 @@
 /*
- * One column in the centre. The root and the names use `SitePage.module.css`.
+ * One column in the centre. The root and the heading use `SitePage.module.css`.
  * The `--site-*` properties come from `theme.ts`, in the `style` of the root.
  */
 .form {

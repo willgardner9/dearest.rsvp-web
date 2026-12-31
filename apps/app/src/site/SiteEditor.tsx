@@ -179,6 +179,18 @@ function PagesEditor({
     titleRef.current?.focus();
   };
 
+  // The title gets the focus only from the code, so it has no outline.
+  const heading = (
+    <Title
+      order={3}
+      ref={titleRef}
+      tabIndex={-1}
+      style={{ overflowWrap: "anywhere", outline: "none" }}
+    >
+      {isGate ? "Password page" : page?.title}
+    </Title>
+  );
+
   return (
     <Stack>
       <SegmentedControl
@@ -207,15 +219,8 @@ function PagesEditor({
                   onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
                   onDragging={setDragging}
                 />
-                {/* The title gets the focus only from the code, so it has no outline. */}
-                <Title
-                  order={3}
-                  ref={titleRef}
-                  tabIndex={-1}
-                  style={{ overflowWrap: "anywhere", outline: "none" }}
-                >
-                  {isGate ? "Password page" : page?.title}
-                </Title>
+                {/* Home has no settings below the title, so only a screen reader gets it. */}
+                {isHome && !isGate ? <VisuallyHidden>{heading}</VisuallyHidden> : heading}
                 {isGate && (
                   <Stack gap={4}>
                     <Text size="sm">Everyone with the link can see this page.</Text>

@@ -106,9 +106,11 @@ export function EditableBlocks({
         ))}
       </SortableList>
       {blocks.length === 0 && (
-        <button ref={start} type="button" className={classes.start} onClick={() => add(null)}>
-          Start to write
-        </button>
+        <section>
+          <button ref={start} type="button" className={classes.start} onClick={() => add(null)}>
+            Write something…
+          </button>
+        </section>
       )}
       <div role="status" className={classes.hidden}>
         {status}

@@ -26,7 +26,8 @@ the side and look at a separate picture of the page.
 - No file storage for pictures.
 - No undo for a block that the couple added, moved or removed. Undo works for the text in
   a block.
-- No edit of the couple's names on the page. They come from the wedding details.
+- The page does not show the couple's names. A couple writes them in a text block if they
+  want them. Only the browser tab, link previews and screen readers get the names.
 - No API change.
 
 ## Anti-goals
@@ -104,7 +105,7 @@ What a block is:
 - **Handle:** the couple drags it to move the block. A click opens a menu with "Move up",
   "Move down" and "Remove". "Remove" asks first if the block has content.
 - **Empty text block:** it shows the grey hint "Write something…".
-- **Empty page:** it shows a button "Start to write", which adds a text block.
+- **Empty page:** it shows the hint "Write something…". A click on the hint adds a text block.
 - **Page title:** the couple edits it on the page, with the same rules as the name field
   now. Home has no title. The navigation shows the new title at once.
 - **A block that the builder cannot read:** it shows "This block cannot be edited here.
@@ -122,11 +123,10 @@ What a block is:
   "Add text" and the page name field go away.
 - A "Preview" switch above the page hides all the edit controls and hints. The page is
   then the same as the guest page, and the text is not editable.
-- The widths get a new first value, "Fit". It uses the space that is available, with no
-  scale. It is the default. Phone, tablet and desktop stay, and the couple can edit in
-  all of them.
+- The widths are phone, tablet and desktop. "Desktop" uses the space that is available,
+  with no scale. It is the default. The couple can edit in all of them.
 - On a narrow screen, the switch "Edit / Preview" becomes "Page / Panel", and "Page" is
-  the default. The page uses "Fit" there, and the width control does not show.
+  the default. The page uses "Desktop" there, and the width control does not show.
 - The couple can edit the page on all three tabs. Thus the bar with "Publish", the save
   status and the alerts also shows on the "Settings" tab. The settings keep their own save
   buttons.
@@ -160,7 +160,7 @@ These are proposals. The product owner did not ask for them.
 
 - Two heading levels, "Heading" and "Subheading".
 - The shortcuts such as "# ".
-- The "Fit" width as the default.
+- "Desktop" without a scale, as the default width.
 - The "Preview" switch above the page.
 - The button on an empty page.
 - The page is editable on all three tabs, and the "Publish" bar always shows.

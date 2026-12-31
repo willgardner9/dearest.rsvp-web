@@ -55,6 +55,7 @@ describe("GatePage", () => {
     const html = render();
 
     expect(h1Of(html)).toEqual(["Alex &amp; Sam"]);
+    expect(html).toMatch(/<h1 class="[^"]*hidden[^"]*">/);
     expect(html).toMatch(/<h2[^>]*>Welcome<\/h2>/);
     const form = html.match(/<form [^>]*>/)![0];
     expect(form).toContain('method="post"');

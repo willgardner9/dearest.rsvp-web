@@ -16,10 +16,9 @@ describe("previewScale", () => {
 
 describe("previewWidth", () => {
   it.each([
-    ["fit", 912, 912],
     ["phone", 912, 390],
     ["tablet", 912, 768],
-    ["desktop", 912, 1280],
+    ["desktop", 912, 912],
   ] as const)("gives %s in a space of %d px the width %d", (device, available, width) => {
     expect(previewWidth(device, available)).toBe(width);
   });

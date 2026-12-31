@@ -157,7 +157,7 @@ function LinkForm({
           {...form.getInputProps("slug")}
         />
         <Group>
-          <Button type="submit" loading={save.isPending}>
+          <Button type="submit" variant={site ? "default" : "filled"} loading={save.isPending}>
             {site ? "Save link" : "Create website"}
           </Button>
         </Group>

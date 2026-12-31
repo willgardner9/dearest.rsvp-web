@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { findPage, sitePages, type SiteDocument, type SitePageData } from "./document";
+import { sitePages, type SiteDocument, type SitePageData } from "./document";
 import { parseBlock, renderBlock } from "./registry";
 import styles from "./SitePage.module.css";
 import { readTheme, themeStyle } from "./theme";
@@ -24,7 +24,8 @@ export function SitePage({
   const content = editing ? editing.blocks : blocks.map(renderBlock);
   const pages = sitePages(document);
   const style = themeStyle(readTheme(document));
-  const title = <h1 className={styles.title}>{name}</h1>;
+  // The page does not show the names. A screen reader gets them as the heading.
+  const title = <h1 className={styles.hidden}>{name}</h1>;
   if (pages.length < 2 || !page) {
     return (
       <div className={styles.site} style={style}>
@@ -37,7 +38,6 @@ export function SitePage({
   }
 
   const isHome = page.slug === "";
-  const home = findPage(document, "");
   const links = pages.map((item) => (
     <li key={item.slug}>
       <a href={hrefOf(item)} aria-current={item.slug === page.slug ? "page" : undefined}>
@@ -48,11 +48,6 @@ export function SitePage({
   return (
     <div className={styles.site} style={style}>
       <header>
-        {isHome ? (
-          title
-        ) : (
-          <p className={styles.title}>{home ? <a href={hrefOf(home)}>{name}</a> : name}</p>
-        )}
         {/* CSS shows only one of the two lists, so a screen reader gets one list. */}
         <nav aria-label="Pages">
           <details className={styles.menu}>
@@ -63,7 +58,11 @@ export function SitePage({
         </nav>
       </header>
       <main>
-        {!isHome && <h1 className={styles.pageTitle}>{editing ? editing.title : page.title}</h1>}
+        {isHome ? (
+          title
+        ) : (
+          <h1 className={styles.pageTitle}>{editing ? editing.title : page.title}</h1>
+        )}
         {content}
       </main>
     </div>
