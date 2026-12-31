@@ -76,7 +76,7 @@
 @media (min-width: $mantine-breakpoint-lg) {
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 26rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
     gap: var(--mantine-spacing-lg);
   }
 

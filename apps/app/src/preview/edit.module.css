@@ -4,8 +4,13 @@
   white-space: pre-wrap;
 }
 
-/* The hint takes no space, so the text below it does not move. */
-.text[data-empty] :global(.ProseMirror) > p:first-child::before {
+/*
+ * A block with one empty paragraph or heading shows the hint. Such a line has only the break
+ * that ProseMirror adds. The hint takes no space, so the text below it does not move.
+ */
+.text
+  :global(.ProseMirror)
+  > :is(p, h2, h3):only-child:has(> :global(br.ProseMirror-trailingBreak):only-child)::before {
   content: "Write something…";
   float: left;
   height: 0;
@@ -85,6 +90,17 @@
     right: 100%;
     bottom: auto;
     padding-right: 0.5rem;
+    /* The controls are higher than a line. Their centre is on the centre of the first line. */
+    margin-top: calc((1lh - 1.75rem) / 2);
+  }
+
+  /* A heading line is higher than a text line. */
+  .block:has(:global(.ProseMirror) > h2:first-child) > .controls {
+    margin-top: 0;
+  }
+
+  .block:has(:global(.ProseMirror) > h3:first-child) > .controls {
+    margin-top: -0.2rem;
   }
 }
 
@@ -97,8 +113,7 @@
 }
 
 .control,
-.menu button,
-.start {
+.menu button {
   border: 0;
   font: inherit;
   color: inherit;
@@ -127,8 +142,7 @@
 }
 
 .control:focus-visible,
-.menu button:focus-visible,
-.start:focus-visible {
+.menu button:focus-visible {
   outline: 2px solid var(--site-color-accent);
   outline-offset: 1px;
 }
@@ -159,14 +173,25 @@
   cursor: default;
 }
 
+/* A page with no block shows the same hint as an empty block, at the same place. */
 .start {
-  justify-self: center;
   display: block;
-  margin: 1.5rem auto;
-  min-height: 44px;
-  padding: 0 1.25rem;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 999px;
+  width: 100%;
+  /* The space of a paragraph. Thus the text does not move after a click. */
+  margin: 1em 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  opacity: 0.55;
+  cursor: text;
+}
+
+.start:focus-visible {
+  outline: 2px solid var(--site-color-accent);
+  outline-offset: 4px;
 }
 
 /* Only a screen reader gets this text. */

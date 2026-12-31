@@ -1,13 +1,7 @@
 import type { SiteDocument } from "@dearest/blocks";
 import { Group, Switch, Tabs, useMantineTheme } from "@mantine/core";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
-import {
-  ArrowsOutLineHorizontalIcon,
-  DesktopIcon,
-  DeviceMobileIcon,
-  DeviceTabletIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { DesktopIcon, DeviceMobileIcon, DeviceTabletIcon, type Icon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { previewMessage, readEditMessage, readSelectMessage } from "../preview/message";
 import type { PageEdit } from "./draft";
@@ -15,7 +9,6 @@ import { previewScale, previewWidth, type PreviewDevice } from "./previewSize";
 import classes from "./SitePreview.module.css";
 
 const DEVICES: { value: PreviewDevice; label: string; icon: Icon }[] = [
-  { value: "fit", label: "Fit", icon: ArrowsOutLineHorizontalIcon },
   { value: "phone", label: "Phone", icon: DeviceMobileIcon },
   { value: "tablet", label: "Tablet", icon: DeviceTabletIcon },
   { value: "desktop", label: "Desktop", icon: DesktopIcon },
@@ -39,15 +32,15 @@ export function SitePreview({
   onSelectPage,
   onEdit,
 }: SitePreviewProps) {
-  const [chosen, setChosen] = useState<PreviewDevice>("fit");
+  const [chosen, setChosen] = useState<PreviewDevice>("desktop");
   // True shows the page as a guest sees it.
   const [preview, setPreview] = useState(false);
   const theme = useMantineTheme();
-  // A narrow screen has no width control, so the page always fits.
+  // A narrow screen has no width control, so the page fills the space.
   const wide = useMediaQuery(`(min-width: ${theme.breakpoints.lg})`, true, {
     getInitialValueInEffect: false,
   });
-  const device = wide ? chosen : "fit";
+  const device = wide ? chosen : "desktop";
   // The size must not include the padding of the frame area.
   const frame = useElementSize({ box: "content-box" });
   const iframe = useRef<HTMLIFrameElement>(null);

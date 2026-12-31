@@ -95,7 +95,7 @@ export function AccessSettings({ tenantId, site }: { tenantId: string; site: Sit
           </Group>
         )}
         <Group>
-          <Button type="submit" loading={save.isPending} disabled={!level}>
+          <Button type="submit" variant="default" loading={save.isPending} disabled={!level}>
             Save
           </Button>
           {save.isSuccess && (

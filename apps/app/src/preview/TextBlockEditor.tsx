@@ -27,14 +27,11 @@ export function TextBlockEditor({
     () => ({ attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label } }),
     [label],
   );
-  const [empty, setEmpty] = useState(content.body.content.length === 0);
   const editor = useEditor({
     extensions,
     ...options,
     editorProps,
-    onCreate: ({ editor }) => setEmpty(editor.isEmpty),
     onUpdate: ({ editor }) => {
-      setEmpty(editor.isEmpty);
       // The JSON can omit empty fields. The schema of the block accepts this.
       onChange({ body: editor.getJSON() as RichTextDoc });
     },
@@ -57,7 +54,7 @@ export function TextBlockEditor({
         </div>
       )}
       <TextSection>
-        <EditorContent editor={editor} className={classes.text} data-empty={empty || undefined} />
+        <EditorContent editor={editor} className={classes.text} />
       </TextSection>
       {!touch && (
         <BubbleMenu editor={editor} className={classes.bubble}>

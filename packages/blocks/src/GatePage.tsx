@@ -27,7 +27,8 @@ export function GatePage({
   return (
     <div className={site.site} style={themeStyle(readTheme(document))}>
       <main>
-        <h1 className={site.title}>{name}</h1>
+        {/* The page does not show the names. A screen reader gets them as the heading. */}
+        <h1 className={site.hidden}>{name}</h1>
         {editing ? editing.blocks : blocks.map(renderBlock)}
         <form method="post" action={action} className={styles.form}>
           {failed && (

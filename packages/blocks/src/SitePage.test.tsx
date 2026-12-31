@@ -107,15 +107,18 @@ describe("SitePage", () => {
     for (const tag of others) expect(tag).not.toContain("aria-current");
   });
 
-  it("home_has_the_names_as_the_h1", () => {
-    expect(h1Of(renderSite(home))).toEqual(["Alex &amp; Sam"]);
+  it("home_has_the_names_only_for_a_screen_reader", () => {
+    const html = renderSite(home);
+
+    expect(h1Of(html)).toEqual(["Alex &amp; Sam"]);
+    expect(html).toMatch(/<h1 class="[^"]*hidden[^"]*">Alex &amp; Sam<\/h1>/);
   });
 
   it("other_page_has_its_title_as_the_h1", () => {
     const html = renderSite(travel);
 
     expect(h1Of(html)).toEqual(["Travel"]);
-    expect(html).toContain('<a href="/x/">Alex &amp; Sam</a>');
+    expect(html).not.toContain("Alex");
   });
 
   const styleOfRoot = (html: string) => html.match(/^<div [^>]*style="([^"]*)"/)![1];
