@@ -1,45 +1,84 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Party } from "../api";
-import { toBody, toForm } from "./partyForm";
+import {
+  cleanTags,
+  toBody,
+  without,
+  withGuest,
+  withNewGuest,
+  withNewPlusOne,
+  withParty,
+} from "./partyForm";
 
+const contact = { email: null, phone: null, tags: [] };
 const party: Party = {
   id: "p1",
+  name: "The Smiths",
+  tags: ["family"],
   address: null,
-  guests: [{ id: "g1", name: "John", email: null, phone: "07700 900123" }],
+  invite_token: "t",
+  guests: [
+    { id: "john", name: "John", ...contact, plus_ones: [{ id: "tbc", name: null, ...contact }] },
+    { id: "amanda", name: "Amanda", ...contact, tags: ["vegan"], plus_ones: [] },
+  ],
 };
+const body = toBody(party);
+const fields = { name: " Tom ", email: " a@x.com ", phone: "", tags: ["#Kid"] };
 
-describe("toForm", () => {
-  it("changes_null_to_empty_text_and_keeps_the_ids", () => {
-    const form = toForm(party);
-    expect(form.address).toBe("");
-    expect(form.guests).toEqual([
-      { key: "g1", id: "g1", name: "John", email: "", phone: "07700 900123" },
+describe("cleanTags", () => {
+  it("gives_small_letters_without_marks_or_duplicates", () => {
+    expect(cleanTags(["#Vegan", "vegan", " a b ", "c,d", "#"])).toEqual([
+      "vegan",
+      "a",
+      "b",
+      "c",
+      "d",
     ]);
   });
 });
 
-describe("toBody", () => {
-  it("trims_the_texts_and_changes_blank_values_to_null", () => {
-    expect(
-      toBody({
-        address: "  ",
-        guests: [
-          { key: "g1", id: "g1", name: " John ", email: " ", phone: "" },
-          { key: "new-1", id: null, name: "Amy", email: " a@x.com ", phone: " 07700 900123 " },
-        ],
-      }),
-    ).toEqual({
-      address: null,
-      guests: [
-        { id: "g1", name: "John", email: null, phone: null },
-        { id: null, name: "Amy", email: "a@x.com", phone: "07700 900123" },
-      ],
-    });
+describe("party bodies", () => {
+  it("keeps_each_id", () => {
+    expect(body.guests.map((guest) => guest.id)).toEqual(["john", "amanda"]);
+    expect(body.guests[0].plus_ones[0].id).toBe("tbc");
+    expect(body).not.toHaveProperty("invite_token");
   });
 
-  it("an_address_keeps_its_line_breaks", () => {
-    expect(toBody({ address: " 1 High Street\nLeeds ", guests: [] }).address).toBe(
-      "1 High Street\nLeeds",
-    );
+  it("changes_the_party_fields", () => {
+    const changed = withParty(body, { name: "  ", tags: ["A"], address: " 1 High St\nLeeds " });
+    expect(changed.name).toBeNull();
+    expect(changed.tags).toEqual(["a"]);
+    expect(changed.address).toBe("1 High St\nLeeds");
+    expect(changed.guests).toEqual(body.guests);
+  });
+
+  it("changes_a_guest_or_a_plus_one", () => {
+    const saved = { name: "Tom", email: "a@x.com", phone: null, tags: ["kid"] };
+    expect(withGuest(body, "amanda", fields).guests[1]).toMatchObject({ id: "amanda", ...saved });
+    const plus = withGuest(body, "tbc", fields);
+    expect(plus.guests[0].plus_ones[0]).toEqual({ id: "tbc", ...saved });
+    expect(plus.guests[0].name).toBe("John");
+  });
+
+  it("a_plus_one_can_have_a_blank_name", () => {
+    const changed = withGuest(body, "tbc", { ...fields, name: " " });
+    expect(changed.guests[0].plus_ones[0].name).toBeNull();
+  });
+
+  it("adds_a_guest_and_a_tbc_plus_one", () => {
+    expect(withNewGuest(body, fields).guests[2]).toMatchObject({
+      id: null,
+      name: "Tom",
+      plus_ones: [],
+    });
+    expect(withNewPlusOne(body, "amanda").guests[1].plus_ones).toEqual([
+      { id: null, name: null, ...contact },
+    ]);
+  });
+
+  it("removes_a_host_with_its_plus_ones_or_one_plus_one", () => {
+    expect(without(body, "john").guests.map((guest) => guest.id)).toEqual(["amanda"]);
+    expect(without(body, "tbc").guests[0].plus_ones).toEqual([]);
+    expect(without(body, "tbc").guests).toHaveLength(2);
   });
 });
