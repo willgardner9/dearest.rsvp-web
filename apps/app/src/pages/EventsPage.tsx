@@ -1,5 +1,5 @@
-import { Button, Group, Loader, Modal, Stack, Table, Text, Title } from "@mantine/core";
-import { getRouteApi } from "@tanstack/react-router";
+import { Anchor, Button, Group, Loader, Modal, Stack, Table, Text, Title } from "@mantine/core";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent } from "../api";
 import { AppAlert } from "../components/AppAlert";
@@ -56,9 +56,19 @@ function EventList({ tenantId }: { tenantId: string }) {
               {events.map((event) => (
                 <Table.Tr key={event.id}>
                   <Table.Td>
-                    <Text size="sm" fw={500}>
+                    <Anchor
+                      size="sm"
+                      fw={500}
+                      renderRoot={(props) => (
+                        <Link
+                          {...props}
+                          to="/w/$tenantId/events/$eventId"
+                          params={{ tenantId, eventId: event.id }}
+                        />
+                      )}
+                    >
                       {event.name}
-                    </Text>
+                    </Anchor>
                     {event.note && (
                       <Text size="xs" c="dimmed" lineClamp={2}>
                         {event.note}
