@@ -15,6 +15,7 @@ import { useState } from "react";
 import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { DrawerEscapeContext } from "../events/drawerEscape";
+import drawerClasses from "../events/InviteDrawer.module.css";
 import { EventDialog } from "../events/EventDialog";
 import { deleteQuestion, invitedText, whenText } from "../events/eventForm";
 
@@ -131,6 +132,7 @@ function EventList({ tenantId }: { tenantId: string }) {
         opened={eventId !== undefined}
         onClose={() => void navigate({ to: "/w/$tenantId/events", params: { tenantId } })}
         position="right"
+        classNames={{ content: drawerClasses.content, body: drawerClasses.body }}
         closeOnEscape={!escapeLocked}
         size="lg"
         closeButtonProps={{ "aria-label": "Close" }}

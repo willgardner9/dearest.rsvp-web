@@ -1,6 +1,6 @@
 import type { InvitesBody, Party } from "../api";
 import { errorCode, errorMessage } from "../api/errors";
-import { searchParties, tagsOf } from "../guests/guestList";
+import { isFlat, partyTitle } from "../guests/guestList";
 
 const groupIds = (guest: Party["guests"][number]) => [
   guest.id,
@@ -9,13 +9,6 @@ const groupIds = (guest: Party["guests"][number]) => [
 
 /** Each person of a party, in the order of the rows. */
 export const peopleIds = (party: Party) => party.guests.flatMap(groupIds);
-
-export function partyState(party: Party, invited: ReadonlySet<string>): "on" | "off" | "part" {
-  const ids = peopleIds(party);
-  const count = ids.filter((id) => invited.has(id)).length;
-  if (count === 0) return "off";
-  return count === ids.length ? "on" : "part";
-}
 
 /** The change that invites or removes the IDs. It holds only the IDs that change. */
 export function setInvited(ids: string[], on: boolean, invited: ReadonlySet<string>): InvitesBody {
@@ -47,18 +40,61 @@ export function tagIds(parties: Party[], tag: string): string[] {
   });
 }
 
-/**
- * The parties on the screen and the people that the bulk buttons change. A tag shows
- * each party in full, but the buttons change only the people of the tag.
- */
-export function inviteView(parties: Party[], selected: string | null, query: string) {
-  // A new load of the guest list can remove the selected tag.
-  const tag = selected !== null && tagsOf(parties).includes(selected) ? selected : null;
-  const tagged = tag === null ? parties : parties.filter((p) => tagIds([p], tag).length > 0);
-  const shown = searchParties(tagged, query);
-  const targetIds = tag === null ? shown.flatMap(peopleIds) : tagIds(shown, tag);
-  const scope = query.trim() !== "" ? "shown" : tag === null ? "all" : `#${tag}`;
-  return { tag, shown, targetIds, scope };
+/** One person of the guest list, as a row of the invite lists. */
+export type PersonRow = {
+  id: string;
+  name: string;
+  tags: string[];
+  /** Who the person comes with, or `null` for a person who comes alone. */
+  detail: string | null;
+  party: Party;
+};
+
+export function personRows(parties: Party[]): PersonRow[] {
+  return parties.flatMap((party) => {
+    const row = (person: Party["guests"][number]["plus_ones"][number], detail: string | null) => ({
+      id: person.id,
+      name: person.name ?? "TBC guest",
+      tags: [...new Set([...party.tags, ...person.tags])],
+      detail,
+      party,
+    });
+    return party.guests.flatMap((guest) => [
+      row(guest, isFlat(party) ? null : partyTitle(party)),
+      ...guest.plus_ones.map((plusOne) => row(plusOne, `Guest of ${guest.name}`)),
+    ]);
+  });
+}
+
+const digits = (text: string) => text.replace(/\D/g, "");
+
+/** The rows of the selected tag that match the query. `#` looks at tags only. */
+export function filterRows(
+  rows: PersonRow[],
+  parties: Party[],
+  tag: string | null,
+  query: string,
+): PersonRow[] {
+  const tagged = tag === null ? null : new Set(tagIds(parties, tag));
+  const text = query.trim().toLowerCase();
+  const number = /^[\d\s+().-]+$/.test(text) ? digits(text) : "";
+  const people = new Map(
+    parties.flatMap((party) =>
+      party.guests.flatMap((guest) => [guest, ...guest.plus_ones]).map((p) => [p.id, p]),
+    ),
+  );
+  return rows.filter((row) => {
+    if (tagged && !tagged.has(row.id)) return false;
+    if (text === "") return true;
+    if (text.startsWith("#")) return row.tags.some((t) => t.includes(text.slice(1)));
+    const person = people.get(row.id);
+    return (
+      [row.name, row.party.name, person?.email, ...row.tags].some((value) =>
+        value?.toLowerCase().includes(text),
+      ) ||
+      (number.length >= 3 && digits(person?.phone ?? "").includes(number))
+    );
+  });
 }
 
 /** The text for a failed change. The page has no fields to check. */
