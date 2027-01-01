@@ -1,4 +1,14 @@
-import { ActionIcon, Anchor, Code, Group, Paper, Stack, Text, Title, Tooltip } from "@mantine/core";
+import {
+  Accordion,
+  ActionIcon,
+  Code,
+  Group,
+  Paper,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+} from "@mantine/core";
 import { CaretLineLeftIcon, QuestionIcon } from "@phosphor-icons/react";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
@@ -34,15 +44,23 @@ const MORE_EXAMPLES = [
   ["Priya Patel, +2", "Two plus ones"],
 ] as const;
 
+// The accordion is part of the grey box, so it has no lines or space of its own.
+const ACCORDION = {
+  item: { border: 0 },
+  control: { paddingLeft: 0, paddingRight: 0 },
+  label: { paddingTop: 4, paddingBottom: 4, fontSize: "var(--mantine-font-size-sm)" },
+  chevron: { marginInlineEnd: 6 },
+  content: { paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
+} as const;
+
 function Examples() {
-  const [more, setMore] = useState(false);
   return (
     <Paper bg="stone.1" p="sm">
       <Stack gap={6}>
         <Group gap={6}>
           <QuestionIcon aria-hidden />
           <Text size="sm" fw={500}>
-            How to write a line
+            How to add guests
           </Text>
         </Group>
         <Code>
@@ -51,20 +69,25 @@ function Examples() {
         <Code>
           <Highlighted parts={KEY} />
         </Code>
-        {more &&
-          MORE_EXAMPLES.map(([example, text]) => (
-            <div key={example}>
-              <Code>
-                <Highlighted parts={highlight(example, new Set())} />
-              </Code>
-              <Text size="xs" c="dimmed">
-                {text}
-              </Text>
-            </div>
-          ))}
-        <Anchor component="button" type="button" size="xs" ta="left" onClick={() => setMore(!more)}>
-          {more ? "Fewer examples" : "More examples"}
-        </Anchor>
+        <Accordion chevronPosition="left" styles={ACCORDION}>
+          <Accordion.Item value="more">
+            <Accordion.Control>More examples</Accordion.Control>
+            <Accordion.Panel>
+              <Stack gap={6}>
+                {MORE_EXAMPLES.map(([example, text]) => (
+                  <div key={example}>
+                    <Code>
+                      <Highlighted parts={highlight(example, new Set())} />
+                    </Code>
+                    <Text size="xs" c="dimmed">
+                      {text}
+                    </Text>
+                  </div>
+                ))}
+              </Stack>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
       </Stack>
     </Paper>
   );

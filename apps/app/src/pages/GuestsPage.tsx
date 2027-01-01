@@ -56,7 +56,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
       <Flex direction={{ base: "column", md: "row" }} align="stretch" gap="xl">
         {/* The part stays in the page when hidden, so the typed text stays. */}
         <Box
-          w={{ base: "100%", md: 400 }}
+          w={{ base: "100%", md: 440 }}
           style={{ flex: "none", display: hidden ? "none" : undefined }}
         >
           <AddParties
