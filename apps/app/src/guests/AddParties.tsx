@@ -1,17 +1,6 @@
-import {
-  Accordion,
-  ActionIcon,
-  Code,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Title,
-  Tooltip,
-} from "@mantine/core";
-import { CaretLineLeftIcon, QuestionIcon } from "@phosphor-icons/react";
+import { Accordion, Code, Group, Paper, Stack, Text } from "@mantine/core";
+import { QuestionIcon } from "@phosphor-icons/react";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react";
-import { createPortal } from "react-dom";
 import { errorMessage, useAddParties } from "../api";
 import { highlight, type Kind, type Part } from "./highlight";
 import { Highlighted, HighlightedTextarea } from "./HighlightedTextarea";
@@ -38,6 +27,7 @@ const KEY: Part[] = [
 ];
 
 const MORE_EXAMPLES = [
+  [SAMPLE, "A party name, tags, an email and a plus one"],
   ["Priya Patel", "One guest"],
   ["John Smith, Amanda Smith", "Two guests, one party"],
   ["The Patels: Asha #uni, Dev", "A tag on one guest"],
@@ -69,9 +59,6 @@ function Examples() {
           </Text>
         </Group>
         <Code>
-          <Highlighted parts={highlight(SAMPLE, new Set())} />
-        </Code>
-        <Code>
           <Highlighted parts={KEY} />
         </Code>
         <Accordion chevronPosition="left" styles={ACCORDION}>
@@ -100,14 +87,10 @@ function Examples() {
 
 type Props = {
   tenantId: string;
-  /** The place for the preview. `null` shows no preview. */
-  previewSlot: HTMLElement | null;
-  /** No value gives no button to hide this part. */
-  onHide?: () => void;
   onAdded: () => void;
 };
 
-export function AddParties({ tenantId, previewSlot, onHide, onAdded }: Props) {
+export function AddParties({ tenantId, onAdded }: Props) {
   const add = useAddParties(tenantId);
   const [text, setText] = useState("");
   // The line whose error the preview does not show, because the user types on it.
@@ -163,23 +146,13 @@ export function AddParties({ tenantId, previewSlot, onHide, onAdded }: Props) {
 
   return (
     <Stack gap="sm">
-      <div>
-        <Group justify="space-between" wrap="nowrap">
-          <Title order={4}>Add guests</Title>
-          {onHide && (
-            <Tooltip label="Hide">
-              <ActionIcon variant="subtle" color="gray" aria-label="Hide" onClick={onHide}>
-                <CaretLineLeftIcon />
-              </ActionIcon>
-            </Tooltip>
-          )}
-        </Group>
-        <Text size="sm" c="dimmed">
-          One line is one party: the people who get one invitation.
-        </Text>
-      </div>
+      <Text size="sm" c="dimmed">
+        One line is one party: the people who get one invitation.
+      </Text>
       <HighlightedTextarea
         ref={box}
+        // A drawer puts the cursor here when it opens.
+        data-autofocus
         errorLines={new Set(shownErrors(lines, hidden).map((item) => item.line))}
         aria-label="Guests, one party on each line"
         // Grey text that goes when the user types, so it cannot be saved.
@@ -195,19 +168,16 @@ export function AddParties({ tenantId, previewSlot, onHide, onAdded }: Props) {
         onBlur={() => setHidden(null)}
         onKeyDown={onKeyDown}
       />
-      {lines.length > 0 &&
-        previewSlot &&
-        createPortal(
-          <PreviewCard
-            lines={lines}
-            hidden={hidden}
-            cursor={cursor}
-            saving={add.isPending}
-            error={add.isError ? errorMessage(add.error) : null}
-            onSave={save}
-          />,
-          previewSlot,
-        )}
+      {lines.length > 0 && (
+        <PreviewCard
+          lines={lines}
+          hidden={hidden}
+          cursor={cursor}
+          saving={add.isPending}
+          error={add.isError ? errorMessage(add.error) : null}
+          onSave={save}
+        />
+      )}
       <Examples />
     </Stack>
   );
