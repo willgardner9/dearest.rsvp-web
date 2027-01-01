@@ -1,5 +1,7 @@
 import { Button, Group, Modal, Stack, Textarea, TextInput } from "@mantine/core";
+import { DatePickerInput, TimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
+import { useRef, useState } from "react";
 import { errorMessage, useAddEvent, useSaveEvent, type WeddingEvent } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { weddingDateError } from "../weddingDetails";
@@ -8,6 +10,7 @@ import {
   NAME_MAX,
   NOTE_MAX,
   PLACE_MAX,
+  timeError,
   toEventBody,
   type EventValues,
 } from "./eventForm";
@@ -33,8 +36,15 @@ export function EventDialog({ tenantId, event, weddingDate, onClose }: Props) {
     },
   });
 
+  const hours = useRef<HTMLInputElement>(null);
+  const minutes = useRef<HTMLInputElement>(null);
+  const [partTime, setPartTime] = useState<string | null>(null);
+
   // A failed save keeps the dialog open, with its text.
   const onSubmit = form.onSubmit((values) => {
+    const error = timeError(hours.current?.value ?? "", minutes.current?.value ?? "");
+    setPartTime(error);
+    if (error) return;
     const body = toEventBody(values);
     if (event) save.mutate({ eventId: event.id, body }, { onSuccess: onClose });
     else add.mutate(body, { onSuccess: onClose });
@@ -58,14 +68,34 @@ export function EventDialog({ tenantId, event, weddingDate, onClose }: Props) {
             {...form.getInputProps("name")}
           />
           <Group grow align="flex-start">
-            <TextInput
+            <DatePickerInput
               label="Date"
-              type="date"
-              min="2000-01-01"
-              max="2100-12-31"
-              {...form.getInputProps("date")}
+              placeholder="Pick a date"
+              valueFormat="ddd D MMM YYYY"
+              minDate="2000-01-01"
+              maxDate="2100-12-31"
+              defaultDate={form.values.date || weddingDate || undefined}
+              clearable
+              // The picker uses null for no date. The form uses "".
+              value={form.values.date || null}
+              onChange={(date) => form.setFieldValue("date", date ?? "")}
+              error={form.errors.date}
             />
-            <TextInput label="Start time" type="time" {...form.getInputProps("start_time")} />
+            <TimePicker
+              label="Start time"
+              withDropdown
+              clearable
+              hoursInputLabel="Hours"
+              minutesInputLabel="Minutes"
+              hoursRef={hours}
+              minutesRef={minutes}
+              value={form.values.start_time}
+              onChange={(time) => {
+                setPartTime(null);
+                form.setFieldValue("start_time", time);
+              }}
+              error={partTime}
+            />
           </Group>
           <TextInput label="Place" maxLength={PLACE_MAX} {...form.getInputProps("place")} />
           <Textarea

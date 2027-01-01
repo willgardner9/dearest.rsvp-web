@@ -18,6 +18,7 @@
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@mantine/core": "9.9.0",
+    "@mantine/dates": "9.9.0",
     "@mantine/form": "9.9.0",
     "@mantine/hooks": "9.9.0",
     "@mantine/notifications": "9.9.0",
@@ -32,6 +33,7 @@
     "@tiptap/pm": "3.35.3",
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
+    "dayjs": "^1.11.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

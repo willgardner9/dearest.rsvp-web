@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { WeddingEvent } from "../api";
-import { deleteQuestion, eventFormValues, invitedText, toEventBody, whenText } from "./eventForm";
+import {
+  deleteQuestion,
+  eventFormValues,
+  invitedText,
+  timeError,
+  toEventBody,
+  whenText,
+} from "./eventForm";
 
 const golf = (invited: number): WeddingEvent => ({
   id: "e1",
@@ -60,5 +67,13 @@ describe("eventForm", () => {
       place: null,
       note: null,
     });
+  });
+
+  // The picker gives no value for a part of a time. The save must not drop it.
+  it("a_part_of_a_time_is_an_error", () => {
+    expect(timeError("14", "")).toBe("Enter the hours and the minutes.");
+    expect(timeError("", "30")).toBe("Enter the hours and the minutes.");
+    expect(timeError("14", "00")).toBeNull();
+    expect(timeError("", "")).toBeNull();
   });
 });

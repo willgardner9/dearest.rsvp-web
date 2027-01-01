@@ -33,6 +33,11 @@ export function deleteQuestion(event: WeddingEvent): string {
   return `Delete ${event.name} and its ${count} ${count === 1 ? "invite" : "invites"}?`;
 }
 
+/** The picker gives "" for a part of a time. This check stops a save that would drop it. */
+export function timeError(hours: string, minutes: string): string | null {
+  return (hours === "") === (minutes === "") ? null : "Enter the hours and the minutes.";
+}
+
 /** The values of the form. An input uses "" for no value. */
 export type EventValues = {
   name: string;

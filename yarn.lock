@@ -54,6 +54,7 @@ __metadata:
     "@dnd-kit/utilities": "npm:3.2.2"
     "@hey-api/openapi-ts": "npm:0.99.0"
     "@mantine/core": "npm:9.9.0"
+    "@mantine/dates": "npm:9.9.0"
     "@mantine/form": "npm:9.9.0"
     "@mantine/hooks": "npm:9.9.0"
     "@mantine/notifications": "npm:9.9.0"
@@ -71,6 +72,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@types/react-dom": "npm:^19.3.0"
     "@vitejs/plugin-react": "npm:^6.3.1"
+    dayjs: "npm:^1.11.23"
     postcss: "npm:^8.5.34"
     postcss-preset-mantine: "npm:1.18.0"
     postcss-simple-vars: "npm:^7.0.1"
@@ -394,6 +396,21 @@ __metadata:
     react: ^19.2.0
     react-dom: ^19.2.0
   checksum: 10c0/cdba3fb23578a1524eb13aeb3c494e89b360265a9b40c05e8c34a5b429b4a8737a6a88c62c76448ae9137bee869896f0ab1a4dfe5e2aac700653637389a0df48
+  languageName: node
+  linkType: hard
+
+"@mantine/dates@npm:9.9.0":
+  version: 9.9.0
+  resolution: "@mantine/dates@npm:9.9.0"
+  dependencies:
+    clsx: "npm:^2.1.1"
+  peerDependencies:
+    "@mantine/core": 9.9.0
+    "@mantine/hooks": 9.9.0
+    dayjs: ">=1.0.0"
+    react: ^19.2.0
+    react-dom: ^19.2.0
+  checksum: 10c0/1a073a3f5bb6b592843fac2140b7bb5a30089bd1efb587403cd8daaea78d36f76b636ff1ab9a32574ea5aced3afb59d15bdc7a02da764787d5266debb68e394b
   languageName: node
   linkType: hard
 
@@ -2120,6 +2137,13 @@ __metadata:
   version: 3.2.3
   resolution: "csstype@npm:3.2.3"
   checksum: 10c0/cd29c51e70fa822f1cecd8641a1445bed7063697469d35633b516e60fe8c1bde04b08f6c5b6022136bb669b64c63d4173af54864510fbb4ee23281801841a3ce
+  languageName: node
+  linkType: hard
+
+"dayjs@npm:^1.11.23":
+  version: 1.11.23
+  resolution: "dayjs@npm:1.11.23"
+  checksum: 10c0/69ab04bf19c676e44ab50cc2fca223d265f3dafd107151ef3b0f3ad74d360c37caa602abe62f87cb25d90bd9f6bee003698af47df5b0dbf10a998b7b5f3bb3f1
   languageName: node
   linkType: hard
 
