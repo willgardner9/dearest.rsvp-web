@@ -4,13 +4,12 @@ import { useEffect } from "react";
 import { errorMessage, useSaveSiteSettings } from "../api";
 import type { Site, SiteSettings } from "../api";
 import { AppAlert } from "../components/AppAlert";
-import { passwordError } from "./access";
+import { levelOption, passwordError } from "./access";
 
 type Level = NonNullable<SiteSettings["security_level"]>;
 
-// A site with the level `pin` selects no option.
 function formValues(site: Site) {
-  const level: Level | "" = site.security_level === "pin" ? "" : site.security_level;
+  const level: Level | "" = levelOption(site.security_level);
   return { level, password: site.password ?? "" };
 }
 
