@@ -72,13 +72,14 @@ Sam Lee sam@example.com 07700 900123
 
 These are the new errors:
 
-| Line             | Error                                |
-| ---------------- | ------------------------------------ |
-| `+1, John Smith` | `+1` is before the first name.       |
-| `John Smith +1`  | There is no comma before `+1`.       |
-| `John Smith, +0` | The number is zero.                  |
-| `+3, a@x.com`    | Contact details follow `+2` or more. |
-| `The Smiths:`    | There is no guest.                   |
+| Line             | Error                                       |
+| ---------------- | ------------------------------------------- |
+| `+1, John Smith` | `+1` is before the first name.              |
+| `John Smith +1`  | There is no comma before `+1`.              |
+| `John Smith, +0` | The number is zero.                         |
+| `+3, a@x.com`    | Contact details follow `+2` or more.        |
+| `A, B, x: C`     | There is a comma or a tab before the colon. |
+| `The Smiths:`    | There is no guest.                          |
 
 - A phone number such as `+1 415 555 0100` is not a plus one, because the part holds more text.
 - A party part can hold only tags, for example `#family: John Smith`.

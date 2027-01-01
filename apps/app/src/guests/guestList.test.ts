@@ -128,14 +128,17 @@ describe("table helpers", () => {
     expect(tagsOf([smiths, { ...priya, tags: ["vegan"] }])).toEqual(["family", "vegan"]);
   });
 
+  // A party can change between flat and not flat while a row is in edit.
   it.each([
     ["1", "party", true],
     ["1", "new", true],
     ["1", "p1", true],
-    ["1", "flat", false],
+    ["1", "flat", true],
+    ["1", "John Smith", true],
     ["1", "gone", false],
     ["2", "flat", true],
-    ["2", "party", false],
+    ["2", "party", true],
+    ["2", "Priya Patel", true],
     ["9", "new", false],
   ])("the_edit_of_party_%s_row_%s_stays_%s", (partyId, row, stays) => {
     const edit = { partyId, row };

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   createParties,
   deleteParty,
@@ -48,19 +48,29 @@ export async function removeParty(tenantId: string, partyId: string) {
   return null;
 }
 
-export function useSaveParty(tenantId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
+// The list loads again also after an error. A different member can change the party,
+// and the next save then needs the new IDs.
+export function savePartyOptions(queryClient: QueryClient, tenantId: string) {
+  return {
     mutationFn: ({ partyId, body }: { partyId: string; body: UpdatePartyBody }) =>
       saveParty(tenantId, partyId, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
-  });
+    onSettled: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
+  };
+}
+
+export function removePartyOptions(queryClient: QueryClient, tenantId: string) {
+  return {
+    mutationFn: (partyId: string) => removeParty(tenantId, partyId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
+  };
+}
+
+export function useSaveParty(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(savePartyOptions(queryClient, tenantId));
 }
 
 export function useDeleteParty(tenantId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (partyId: string) => removeParty(tenantId, partyId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
-  });
+  return useMutation(removePartyOptions(queryClient, tenantId));
 }

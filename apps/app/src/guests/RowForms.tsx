@@ -2,6 +2,7 @@ import { Button, Group, Stack, TagsInput, Textarea, TextInput } from "@mantine/c
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { errorMessage } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { escapeCancels } from "./escape";
 import { cleanTags, type GuestFields, type PartyFields } from "./partyForm";
 
 const MAX_TAGS = 10;
@@ -54,9 +55,8 @@ export function RowForm(props: Props) {
     if (!saving) props.onSave(guest, party);
   }
 
-  // A field with an open list uses Escape first, and stops the default action.
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && !event.defaultPrevented && !saving) props.onCancel();
+    if (escapeCancels(event) && !saving) props.onCancel();
   }
 
   return (
