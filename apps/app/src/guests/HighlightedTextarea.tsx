@@ -6,19 +6,43 @@ import {
   type ComponentPropsWithoutRef,
   type Ref,
 } from "react";
-import { highlight, type Kind } from "./highlight";
+import { TAG_COLOR } from "./cells";
+import { highlight, type Kind, type Part } from "./highlight";
 
 // Only colour and decoration. A change of weight or padding would move the text away from
 // the text of the textarea.
-const STYLES: Record<Kind, { color?: string; backgroundColor?: string }> = {
+export const KIND_STYLES: Record<Kind, { color?: string; backgroundColor?: string }> = {
   party: { color: "var(--mantine-color-indigo-7)" },
-  tag: { color: "var(--mantine-color-teal-8)", backgroundColor: "var(--mantine-color-teal-0)" },
+  tag: {
+    color: `var(--mantine-color-${TAG_COLOR}-8)`,
+    backgroundColor: `var(--mantine-color-${TAG_COLOR}-0)`,
+  },
   plus: {
     color: "var(--mantine-color-orange-8)",
     backgroundColor: "var(--mantine-color-orange-0)",
   },
   contact: { color: "var(--mantine-color-gray-6)" },
 };
+
+export const KIND_NAMES: Record<Kind, string> = {
+  party: "Party name",
+  tag: "#tag",
+  plus: "+1 plus one",
+  contact: "Email or phone",
+};
+
+export const Highlighted = ({ parts }: { parts: Part[] }) =>
+  parts.map((part, index) => (
+    <span
+      key={index}
+      style={{
+        ...(part.kind && KIND_STYLES[part.kind]),
+        textDecoration: part.error ? "underline wavy var(--mantine-color-red-6)" : undefined,
+      }}
+    >
+      {part.text}
+    </span>
+  ));
 
 // The styles that decide where each character shows.
 const COPIED = [
@@ -99,17 +123,7 @@ export function HighlightedTextarea({ value, errorLines, ref, onScroll, ...props
           boxSizing: "border-box",
         }}
       >
-        {highlight(value, errorLines).map((part, index) => (
-          <span
-            key={index}
-            style={{
-              ...(part.kind && STYLES[part.kind]),
-              textDecoration: part.error ? "underline wavy var(--mantine-color-red-6)" : undefined,
-            }}
-          >
-            {part.text}
-          </span>
-        ))}
+        <Highlighted parts={highlight(value, errorLines)} />
         {/* An empty last line needs a character to have a height. */}{" "}
       </Box>
       <Textarea

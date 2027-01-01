@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Group, Popover, Stack, Table, Text } from "@mantine/core";
+import { ActionIcon, Button, Group, Popover, Stack, Table, Text } from "@mantine/core";
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -20,7 +20,7 @@ import {
   type GuestFields,
   type PartyFields,
 } from "./partyForm";
-import { Cell, IconAction, PlusOneMark, ROW_HEIGHT } from "./cells";
+import { Cell, IconAction, PlusOneMark, PlusOneName, ROW_HEIGHT } from "./cells";
 import { EditRow, NO_GUEST } from "./EditRow";
 import { TagCell } from "./TagCell";
 
@@ -322,16 +322,7 @@ export function PartyRows(props: PartyRowsProps) {
           <Row
             key={plusOne.id}
             indent={2}
-            name={
-              <Group gap={6} wrap="nowrap">
-                <Badge size="sm" variant="outline">
-                  +1
-                </Badge>
-                <Text size="sm" c={plusOne.name === null ? "dimmed" : undefined}>
-                  {plusOne.name ?? "TBC"}
-                </Text>
-              </Group>
-            }
+            name={<PlusOneName name={plusOne.name} />}
             details={contactText(plusOne)}
             tags={tagCell(plusOne.id, plusOne.name ?? "the TBC guest", plusOne.tags)}
             actions={actions(

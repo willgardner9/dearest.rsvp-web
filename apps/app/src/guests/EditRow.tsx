@@ -100,7 +100,7 @@ export function EditRow(props: Props) {
       <Cell indent={props.indent}>
         <Group gap={6} wrap="nowrap">
           {props.plusOne && (
-            <Badge size="sm" variant="outline" style={{ flex: "none" }}>
+            <Badge size="sm" variant="outline" color="orange" style={{ flex: "none" }}>
               +1
             </Badge>
           )}

@@ -27,6 +27,8 @@ function GuestList({ tenantId }: { tenantId: string }) {
   // An empty list always shows the part that adds guests.
   const hasParties = parties !== undefined && parties.length > 0;
   const hidden = wantHidden && hasParties;
+  // A new list has no table, so the part that adds guests is in the middle of the page.
+  const empty = parties !== undefined && parties.length === 0;
   // The preview of the new parties shows above the table.
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
 
@@ -36,10 +38,10 @@ function GuestList({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <Stack gap="lg" pt="xl" px="md">
+    <Stack gap="lg" pt="xl" px="md" w="100%" maw={empty ? 760 : undefined} mx="auto">
       <Group justify="space-between" align="baseline">
         <Title order={2}>Guest list</Title>
-        {parties && (
+        {parties && hasParties && (
           <Text size="sm" c="dimmed">
             {countText(parties)}
           </Text>
@@ -51,16 +53,22 @@ function GuestList({ tenantId }: { tenantId: string }) {
           {errorMessage(error)}
         </AppAlert>
       )}
-      <Flex direction={{ base: "column", md: "row" }} align="stretch" gap="xl">
+      <Flex
+        direction={empty ? "column" : { base: "column", md: "row" }}
+        align="stretch"
+        gap={empty ? "sm" : "xl"}
+      >
         {/* The part stays in the page when hidden, so the typed text stays. */}
         <Box
-          w={{ base: "100%", md: 400 }}
+          w={empty ? "100%" : { base: "100%", md: 400 }}
           style={{ flex: "none", display: hidden ? "none" : undefined }}
         >
           <AddParties
             tenantId={tenantId}
             previewSlot={hidden ? null : previewSlot}
             onHide={hasParties ? () => setHidden(true) : undefined}
+            // The part stays after a save, also if the user hid it for an older list.
+            onAdded={() => setHidden(false)}
           />
         </Box>
         <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>

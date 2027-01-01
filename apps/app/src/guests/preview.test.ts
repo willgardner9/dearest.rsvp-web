@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { parseLines } from "./parseParties";
-import { canAdd, lineAt, shownErrors, shownLines, typedLine } from "./preview";
+import { canAdd, lineAt, previewRows, shownErrors, shownLines, typedLine } from "./preview";
 
 const numbers = (text: string, hidden: number | null) =>
   shownLines(parseLines(text), hidden).map((line) => line.line);
@@ -41,5 +41,29 @@ describe("preview", () => {
     expect(canAdd(parseLines(""))).toBe(false);
     expect(canAdd(parseLines("Amy\n".repeat(500)))).toBe(true);
     expect(canAdd(parseLines("Amy\n".repeat(501)))).toBe(false);
+  });
+
+  const rows = (text: string) =>
+    previewRows(parseLines(text)[0]).map(({ level, name, details, tags }) => [
+      level,
+      name,
+      details,
+      tags,
+    ]);
+
+  it("one_guest_is_one_row_with_all_its_tags", () => {
+    expect(rows("#work: Priya sam@example.com #vegan")).toEqual([
+      [1, "Priya", "sam@example.com", ["work", "vegan"]],
+    ]);
+  });
+
+  it("a_party_has_a_header_and_each_plus_one_is_below_its_host", () => {
+    expect(rows("The Smiths #family: Jo, Barney, +1, Ben")).toEqual([
+      [0, "The Smiths (4)", "", ["family"]],
+      [1, "Jo", "", []],
+      [1, "Barney", "", []],
+      [2, null, "", []],
+      [1, "Ben", "", []],
+    ]);
   });
 });
