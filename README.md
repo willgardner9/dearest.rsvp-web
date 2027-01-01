@@ -156,7 +156,7 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 | `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                                                                                                              |
 | `/w/$tenantId`          | member              | Wedding home                                                                                                                                                          |
 | `/w/$tenantId/website`  | member              | The couple edits the pages and their text on the page. The panel has the page list, the page links, the theme, the website link, who can see the website, and Publish |
-| `/w/$tenantId/guests`   | member              | The guest list: add parties in a text box with a live preview, search, edit and delete them                                                                           |
+| `/w/$tenantId/guests`   | member              | The guest list: add parties with names, tags and plus ones in a text box with a live preview, search them, and edit them in the table                                 |
 | `/w/$tenantId/details`  | member              | The wedding name and the wedding date                                                                                                                                 |
 | `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                                                                                                                         |
 
