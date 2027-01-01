@@ -6,9 +6,6 @@ import type { ReactNode } from "react";
 /** One height for a row in view and in edit, so an edit does not move the other rows. */
 export const ROW_HEIGHT = 36;
 
-/** The colour of the row of a party, which is the header of its guests. */
-export const PARTY_ROW_BG = "stone.1";
-
 /**
  * The left space of a name. Level 1 is a guest with no party row, in line with the party
  * names. Level 2 is a guest of a party. A plus one is one level after its host.
