@@ -1,5 +1,6 @@
 import type { InvitesBody, Party } from "../api";
 import { errorCode, errorMessage } from "../api/errors";
+import { searchParties, tagsOf } from "../guests/guestList";
 
 const groupIds = (guest: Party["guests"][number]) => [
   guest.id,
@@ -44,6 +45,20 @@ export function tagIds(parties: Party[], tag: string): string[] {
       return guest.plus_ones.filter(({ tags }) => tags.includes(tag)).map(({ id }) => id);
     });
   });
+}
+
+/**
+ * The parties on the screen and the people that the bulk buttons change. A tag shows
+ * each party in full, but the buttons change only the people of the tag.
+ */
+export function inviteView(parties: Party[], selected: string | null, query: string) {
+  // A new load of the guest list can remove the selected tag.
+  const tag = selected !== null && tagsOf(parties).includes(selected) ? selected : null;
+  const tagged = tag === null ? parties : parties.filter((p) => tagIds([p], tag).length > 0);
+  const shown = searchParties(tagged, query);
+  const targetIds = tag === null ? shown.flatMap(peopleIds) : tagIds(shown, tag);
+  const scope = query.trim() !== "" ? "shown" : tag === null ? "all" : `#${tag}`;
+  return { tag, shown, targetIds, scope };
 }
 
 /** The text for a failed change. The page has no fields to check. */
