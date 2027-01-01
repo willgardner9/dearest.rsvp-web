@@ -1,7 +1,7 @@
 # Guest list: party names, tags and plus ones
 
 Date: 2027-01-01
-Status: waiting for approval
+Status: approved
 Repositories: `dearest.rsvp-api` (data and endpoints), `dearest.rsvp-web` (the page)
 Changes: [the guest list design](2026-12-29-guest-list-design.md) and
 [the live preview design](2026-12-31-guest-list-preview-design.md)
@@ -10,13 +10,14 @@ Changes: [the guest list design](2026-12-29-guest-list-design.md) and
 
 The product owner builds the guest list of their own wedding. They must be able to put
 parties into the app fast, then examine and correct them. Some invitations are for one
-person. Some guests can bring a person whose name is not known.
+person. Some guests can bring one or more
+people whose names are not known, for example children.
 
 ## Goals
 
 - Give a party an optional name.
 - Give tags to a party and to a guest.
-- Add a plus one as a guest whose name is not known yet (TBC).
+- Add plus ones as guests whose names are not known yet (TBC).
 - Show the list as a table that groups the guests of a party, with edits for each guest.
 - Add guests on the left and examine the list on the right. The user can hide the left part.
 
@@ -65,24 +66,25 @@ Sam Lee sam@example.com 07700 900123
 1. Text before the first `:` is the party part. It holds the party name and the party tags.
 2. A comma or a tab separates the parts of the remaining text.
 3. A word that starts with `#` is a tag. In a part, it is a tag of the guest of that part.
-4. A part that is only `+1` is the plus one of the guest before it, with the name TBC.
+4. A part that is only `+` and a number adds that many plus ones to the guest before it.
+   `+1` adds one, and `+3` adds three. Each has the name TBC.
 5. The rules for email, phone and name do not change.
 
 These are the new errors:
 
-| Line             | Error                                       |
-| ---------------- | ------------------------------------------- |
-| `+1, John Smith` | `+1` is before the first name.              |
-| `John Smith +1`  | There is no comma before `+1`.              |
-| `John, +1, +1`   | A guest has two plus ones.                  |
-| `John Smith, +2` | A part is `+` and a number that is not `1`. |
-| `The Smiths:`    | There is no guest.                          |
+| Line             | Error                                |
+| ---------------- | ------------------------------------ |
+| `+1, John Smith` | `+1` is before the first name.       |
+| `John Smith +1`  | There is no comma before `+1`.       |
+| `John Smith, +0` | The number is zero.                  |
+| `+3, a@x.com`    | Contact details follow `+2` or more. |
+| `The Smiths:`    | There is no guest.                   |
 
 - A phone number such as `+1 415 555 0100` is not a plus one, because the part holds more text.
 - A party part can hold only tags, for example `#family: John Smith`.
-- A tag in a `+1` part belongs to the plus one.
+- A tag in a `+` part belongs to each plus one of that part.
 - Contact details after `+1` belong to the plus one, as for each guest.
-- Each guest of a party can have one plus one, for example `John, +1, Amanda, +1`.
+- Each guest of a party can have more than one plus one. `+1, +1` is the same as `+2`.
 - The app changes a tag to small letters and removes duplicates.
 
 ## Data
@@ -96,7 +98,7 @@ These are the new errors:
 | `guests`  | `name`                 | changes to null for a TBC guest   |
 
 - A plus one is a guest row with `plus_one_of_guest_id`. The value is the ID of its host.
-- A deleted host deletes its plus one. The column is unique, so a host has one plus one.
+- A deleted host deletes its plus one. A host can have more than one plus one.
 - A host is in the same party. A plus one cannot be a host.
 - Only a plus one can have no name. It keeps its link after it gets a name.
 - A party has one host or more. Thus a party of plus ones only cannot exist.
@@ -107,9 +109,10 @@ A stored tag has no `#`, no comma and no space.
 ## API
 
 The routes do not change. `GET`, `POST` and `PUT` for parties get `name` and `tags` on a
-party, and `tags` and `plus_one` on a guest. All new fields are required in a request body.
+party, and `tags` and `plus_ones` on a guest. All new fields are required in a request body.
 
-`plus_one` is `null`, or an object inside its host, in requests and in responses. A request
+`plus_ones` is a list inside its host, in requests and in responses. It is empty if the
+host has none. A request
 cannot send a plus one without a host.
 
 ```json
@@ -119,15 +122,15 @@ cannot send a plus one without a host.
   "email": null,
   "phone": null,
   "tags": [],
-  "plus_one": { "id": "…", "name": null, "email": null, "phone": null, "tags": [] }
+  "plus_ones": [{ "id": "…", "name": null, "email": null, "phone": null, "tags": [] }]
 }
 ```
 
 - A `POST` body has no IDs.
-- In a `PUT`, the ID of a plus one must be the plus one of that host. A null ID is a new one.
+- In a `PUT`, the ID of a plus one must be a plus one of that host. A null ID is a new one.
 - The limit of 50 guests in a party includes each plus one.
 
-The internal port also gives `plus_one` in each guest, with its `id` and `name` only. The
+The internal port also gives `plus_ones` in each guest, with its `id` and `name` only. The
 name of a TBC guest is null. A name search never matches a TBC guest.
 
 An edit of one guest uses the `PUT` of the full party. The last save wins, as before.
@@ -181,8 +184,7 @@ The edits occur in the row. The edit window goes away.
 - Only one row is in edit at a time.
 - A failed save keeps the row in edit, with the typed text and the error.
 - Delete and remove ask for a confirmation in the row.
-- "Add plus one" shows only for a guest without one.
-- When a guest with a plus one goes, the confirmation also gives the plus one.
+- When a guest with plus ones goes, the confirmation also gives the plus ones.
 - A party keeps at least one host. To remove the last one, delete the party.
 - The name of a plus one can stay empty. The name of each other guest cannot.
 
@@ -196,7 +198,7 @@ full parties. A query that starts with `#` looks at tags only.
 - Parser: a unit test for each new rule and each new error.
 - Search, counts and the request bodies: unit tests.
 - API: integration tests for the new fields, the limits, and the internal port without
-  tags and party names, and a delete of a host with a plus one.
+  tags and party names, and a delete of a host with plus ones.
 - Page: a manual check in the local stack for add, each edit, hide, and a narrow screen.
 
 ## Delivery
