@@ -118,26 +118,34 @@ Golf        Sun 13 Jun  10:00   Links Club    12 invited   Edit  Delete
 ### Invites: `/w/$tenantId/events/$eventId`
 
 ```text
-< Events
-Golf    Sun 13 Jun 10:00   Links Club                 12 invited
-[ Search names or #tags ]  [ Invite by tag v ]  [ Invite all ]  [ Remove all ]
-
+Golf                                                   X
+Sun 13 Jun 10:00 · Links Club
+[ Search names or #tags ]
+( #family ) ( #uni )
+[-] All guests (4)
+----------------------------------------------------------
 [-] The Smiths #family
       [x] John Smith
       [ ] Amanda Smith
 [x] Priya Patel
       [x] TBC guest
+==========================================================
+3 invited                               [ Cancel ] [ Save ]
 ```
+
+The invites open in a drawer on the right of the events page. The address stays.
 
 - The page shows the parties in the order of the guest list.
 - A party box is on, off or part. A click on an off or part box invites all its people.
 - A click on a host changes its plus ones also. A click on a plus one changes only that one.
-- "Invite by tag": a party tag invites all people of the party. A guest tag invites that
-  person and the plus ones of that person.
-- With a search, the two buttons are "Invite shown" and "Remove shown".
-- "Remove all" and "Remove shown" ask first.
-- Each click saves. The box changes at once. If the save fails, it changes back and the
-  page shows the error.
+- A tag chip shows only the parties of the tag. A party tag names all people of the party.
+  A guest tag names that person and the plus ones of that person.
+- The "All" box ticks or clears the people of the current filter. With a tag, it changes
+  only the people of the tag.
+- A tick does not save. The bar at the bottom shows the number of changes. "Save" sends
+  them. "Cancel" removes them.
+- A close of the drawer with changes asks first.
+- If the save fails, the ticks stay and the bar shows the error.
 - An empty guest list shows a link to the guest list page.
 
 ## Tests

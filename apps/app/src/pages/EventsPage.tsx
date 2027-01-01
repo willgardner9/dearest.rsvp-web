@@ -16,6 +16,7 @@ import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent }
 import { AppAlert } from "../components/AppAlert";
 import { EventDialog } from "../events/EventDialog";
 import { deleteQuestion, invitedText, whenText } from "../events/eventForm";
+import drawerClasses from "../events/InviteDrawer.module.css";
 
 const route = getRouteApi("/w/$tenantId/events");
 
@@ -130,6 +131,7 @@ function EventList({ tenantId }: { tenantId: string }) {
         onClose={() => void navigate({ to: "/w/$tenantId/events", params: { tenantId } })}
         position="right"
         size="lg"
+        classNames={{ content: drawerClasses.content, body: drawerClasses.body }}
         closeButtonProps={{ "aria-label": "Close" }}
         title={
           <Text fw={600} size="lg">
