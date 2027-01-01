@@ -1,16 +1,5 @@
-import {
-  Anchor,
-  Box,
-  Button,
-  Checkbox,
-  Chip,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
-import { getRouteApi, Link, useBlocker } from "@tanstack/react-router";
+import { Anchor, Button, Chip, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   errorMessage,
@@ -23,17 +12,8 @@ import {
 } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { invitedText, whenText } from "../events/eventForm";
-import classes from "../events/InviteDrawer.module.css";
 import { InviteList } from "../events/InviteList";
-import {
-  draftInvites,
-  editDraft,
-  forgetSent,
-  inviteErrorText,
-  inviteView,
-  setInvited,
-  type Draft,
-} from "../events/invites";
+import { inviteErrorText, inviteView, setInvited } from "../events/invites";
 import { tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
@@ -46,7 +26,7 @@ export function EventInvitesPage() {
   const error = events.error ?? parties.error;
 
   return (
-    <Stack flex={1}>
+    <Stack>
       {(events.isPending || parties.isPending) && <Loader />}
       {error && (
         <AppAlert kind="error" title="Could not load the invites">
@@ -66,40 +46,45 @@ type InvitesProps = { tenantId: string; event: WeddingEvent; parties: Party[] };
 
 function Invites({ tenantId, event, parties }: InvitesProps) {
   const change = useChangeInvites(tenantId, event.id);
-  const [draft, setDraft] = useState<Draft>(new Map());
+  // A later click must not hide the error of an earlier save.
+  const [failure, setFailure] = useState<unknown>(null);
   const [query, setQuery] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const invited = new Set(event.guest_ids);
   const [selected, setSelected] = useState<string | null>(null);
   const { tag, shown, targetIds, scope } = inviteView(parties, selected, query);
   const tags = tagsOf(parties);
-  const { invited, change: unsaved } = draftInvites(parties, new Set(event.guest_ids), draft);
-  const added = unsaved.add.length;
-  const removed = unsaved.remove.length;
-  const dirty = added + removed > 0;
-  const ticked = targetIds.filter((id) => invited.has(id)).length;
-  const allTicked = ticked === targetIds.length;
   const subtitle = [whenText(event.date, event.start_time), event.place]
     .filter(Boolean)
     .join("  ·  ");
-  // A close of the drawer or a different page must not lose the ticks without a question.
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirty,
-    enableBeforeUnload: () => dirty,
-    withResolver: true,
-  });
 
-  const edit = (ticks: InvitesBody) => setDraft((now) => editDraft(now, ticks));
-
-  function save() {
-    // A failed save keeps the ticks. The alert in the bar gives the error.
-    change.mutate(unsaved, { onSuccess: () => setDraft((now) => forgetSent(now, unsaved)) });
+  function send(body: InvitesBody) {
+    if (body.add.length === 0 && body.remove.length === 0) return;
+    setFailure(null);
+    change.mutateAsync(body).catch(setFailure);
   }
 
+  const toAdd = setInvited(targetIds, true, invited);
+  const toRemove = setInvited(targetIds, false, invited);
+  const filter = scope === "all" ? "all" : scope === "shown" ? "all shown" : `all ${scope}`;
+
   return (
-    <Stack flex={1}>
-      {subtitle && (
+    <Stack>
+      {/* The drawer title shows the name of the event. */}
+      <Group justify="space-between" align="baseline">
+        {subtitle && (
+          <Text size="sm" c="dimmed">
+            {subtitle}
+          </Text>
+        )}
         <Text size="sm" c="dimmed">
-          {subtitle}
+          {invitedText(event.guest_ids.length)}
         </Text>
+      </Group>
+      {failure !== null && (
+        <AppAlert kind="error" title="Could not save the invites">
+          {inviteErrorText(failure)}
+        </AppAlert>
       )}
       {parties.length === 0 ? (
         <Text>
@@ -119,7 +104,11 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
             aria-label="Search"
             placeholder="Search names or #tags"
             value={query}
-            onChange={(input) => setQuery(input.currentTarget.value)}
+            onChange={(input) => {
+              setQuery(input.currentTarget.value);
+              // The remove question is about the old filter.
+              setRemoving(false);
+            }}
           />
           {tags.length > 0 && (
             <Group gap={6} role="group" aria-label="Filter by tag">
@@ -128,76 +117,64 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
                   key={name}
                   size="xs"
                   checked={tag === name}
-                  onChange={(checked) => setSelected(checked ? name : null)}
+                  onChange={(checked) => {
+                    setSelected(checked ? name : null);
+                    setRemoving(false);
+                  }}
                 >
                   #{name}
                 </Chip>
               ))}
             </Group>
           )}
+          {/* A second dialog on the drawer goes behind it, and Escape closes the two. */}
+          {removing && (
+            <Group justify="space-between">
+              <Text size="sm">
+                Remove {toRemove.remove.length}{" "}
+                {toRemove.remove.length === 1 ? "invite" : "invites"} from {event.name}?
+              </Text>
+              <Group gap="xs">
+                <Button variant="default" size="compact-sm" onClick={() => setRemoving(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  color="red"
+                  size="compact-sm"
+                  onClick={() => {
+                    send(toRemove);
+                    setRemoving(false);
+                  }}
+                >
+                  Remove
+                </Button>
+              </Group>
+            </Group>
+          )}
+          {shown.length > 0 && (
+            <Group justify="flex-end" gap="xs">
+              {toRemove.remove.length > 0 && (
+                <Button
+                  variant="subtle"
+                  color="red"
+                  size="compact-sm"
+                  onClick={() => setRemoving(true)}
+                >
+                  Remove {filter} ({toRemove.remove.length})
+                </Button>
+              )}
+              {toAdd.add.length > 0 && (
+                <Button size="compact-sm" onClick={() => send(toAdd)}>
+                  Invite {filter} ({toAdd.add.length})
+                </Button>
+              )}
+            </Group>
+          )}
           {shown.length === 0 ? (
             <Text c="dimmed">No guest matches your filter.</Text>
           ) : (
-            <>
-              <Checkbox
-                fw={600}
-                pb="sm"
-                style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}
-                label={`${scope === "all" ? "All guests" : `All ${scope}`} (${targetIds.length})`}
-                checked={allTicked}
-                indeterminate={!allTicked && ticked > 0}
-                onChange={() => edit(setInvited(targetIds, !allTicked, invited))}
-              />
-              <InviteList parties={shown} invited={invited} onChange={edit} />
-            </>
+            <InviteList parties={shown} invited={invited} onChange={send} />
           )}
-          <Box className={classes.bar}>
-            <Stack gap="sm">
-              {change.isError && (
-                <AppAlert kind="error" title="Could not save the invites">
-                  {inviteErrorText(change.error)}
-                </AppAlert>
-              )}
-              {blocker.status === "blocked" ? (
-                <Group justify="space-between">
-                  <Text size="sm">Discard your changes?</Text>
-                  <Group gap="xs">
-                    <Button variant="default" onClick={blocker.reset}>
-                      Keep editing
-                    </Button>
-                    <Button color="red" onClick={blocker.proceed}>
-                      Discard
-                    </Button>
-                  </Group>
-                </Group>
-              ) : (
-                <Group justify="space-between">
-                  <Text size="sm" c="dimmed">
-                    {dirty
-                      ? [added && `${added} to add`, removed && `${removed} to remove`]
-                          .filter(Boolean)
-                          .join("  ·  ")
-                      : invitedText(event.guest_ids.length)}
-                  </Text>
-                  <Group gap="xs">
-                    <Button
-                      variant="default"
-                      disabled={!dirty}
-                      onClick={() => {
-                        setDraft(new Map());
-                        change.reset();
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                    <Button disabled={!dirty} loading={change.isPending} onClick={save}>
-                      Save
-                    </Button>
-                  </Group>
-                </Group>
-              )}
-            </Stack>
-          </Box>
         </>
       )}
     </Stack>

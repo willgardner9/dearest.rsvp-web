@@ -1,0 +1,17 @@
+/* A line under each row connects the name to its button across the drawer. */
+.row {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* An invited button shows "Remove" before a click, so the click has no surprise. */
+.remove,
+.toggle:hover .invited,
+.toggle:focus-visible .invited {
+  display: none;
+}
+
+.toggle:hover .remove,
+.toggle:focus-visible .remove {
+  display: inline;
+}
