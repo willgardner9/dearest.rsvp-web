@@ -11,7 +11,7 @@ import { highlight, type Kind, type Part } from "./highlight";
 
 // Only colour and decoration. A change of weight or padding would move the text away from
 // the text of the textarea.
-export const KIND_STYLES: Record<Kind, { color?: string; backgroundColor?: string }> = {
+const KIND_STYLES: Record<Kind, { color?: string; backgroundColor?: string }> = {
   party: { color: "var(--mantine-color-indigo-7)" },
   tag: {
     color: `var(--mantine-color-${TAG_COLOR}-8)`,
@@ -22,13 +22,6 @@ export const KIND_STYLES: Record<Kind, { color?: string; backgroundColor?: strin
     backgroundColor: "var(--mantine-color-orange-0)",
   },
   contact: { color: "var(--mantine-color-gray-6)" },
-};
-
-export const KIND_NAMES: Record<Kind, string> = {
-  party: "Party name",
-  tag: "#tag",
-  plus: "+1 plus one",
-  contact: "Email or phone",
 };
 
 export const Highlighted = ({ parts }: { parts: Part[] }) =>
