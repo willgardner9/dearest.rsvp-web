@@ -1,10 +1,9 @@
-import { Box, Button, Flex, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Box, Button, Drawer, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage, useParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { AddParties } from "../guests/AddParties";
-import { readHidden, saveHidden } from "../guests/addPanel";
 import { countText, liveEdit, shownParties, tagsOf } from "../guests/guestList";
 import type { RowEdit } from "../guests/PartyRows";
 import { PartyTable } from "../guests/PartyTable";
@@ -23,29 +22,23 @@ function GuestList({ tenantId }: { tenantId: string }) {
   const [wantEdit, setEdit] = useState<RowEdit | null>(null);
   const edit = liveEdit(parties ?? [], wantEdit);
   const found = shownParties(parties ?? [], query, edit?.partyId ?? null);
-  const [wantHidden, setWantHidden] = useState(readHidden);
-  // An empty list always shows the part that adds guests.
+  const [adding, setAdding] = useState(false);
   const hasParties = parties !== undefined && parties.length > 0;
-  const hidden = wantHidden && hasParties;
-  // A new list has no table yet. A text shows where the guests will be.
+  // An empty list has no table, so the part that adds guests is in the page.
   const empty = parties !== undefined && parties.length === 0;
-  // The preview of the new parties shows above the table.
-  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
-
-  function setHidden(value: boolean) {
-    setWantHidden(value);
-    saveHidden(value);
-  }
 
   return (
     <Stack>
-      <Group justify="space-between" align="baseline">
-        <Title order={2}>Guest list</Title>
-        {parties && hasParties && (
-          <Text size="sm" c="dimmed">
-            {countText(parties)}
-          </Text>
-        )}
+      <Group justify="space-between">
+        <Group align="baseline">
+          <Title order={2}>Guest list</Title>
+          {parties && hasParties && (
+            <Text size="sm" c="dimmed">
+              {countText(parties)}
+            </Text>
+          )}
+        </Group>
+        {hasParties && <Button onClick={() => setAdding(true)}>Add guests</Button>}
       </Group>
       {isPending && <Loader />}
       {isError && (
@@ -53,55 +46,50 @@ function GuestList({ tenantId }: { tenantId: string }) {
           {errorMessage(error)}
         </AppAlert>
       )}
-      <Flex direction={{ base: "column", md: "row" }} align="stretch" gap="xl">
-        {/* The part stays in the page when hidden, so the typed text stays. */}
-        <Box
-          w={{ base: "100%", md: 440 }}
-          style={{ flex: "none", display: hidden ? "none" : undefined }}
-        >
-          <AddParties
-            tenantId={tenantId}
-            previewSlot={hidden ? null : previewSlot}
-            onHide={hasParties ? () => setHidden(true) : undefined}
-            // The part stays after a save, also if the user hid it for an older list.
-            onAdded={() => setHidden(false)}
-          />
+      {empty && (
+        <Box maw={720}>
+          <AddParties tenantId={tenantId} onAdded={() => setAdding(false)} />
         </Box>
-        <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
-          <div ref={setPreviewSlot} />
-          {empty && <Text c="dimmed">Your guests will show here.</Text>}
-          {hasParties && (
-            <>
-              {/* The button shares the line of the search, so the table does not move. */}
-              <Group gap="sm" wrap="nowrap">
-                {hidden && (
-                  <Button variant="default" onClick={() => setHidden(false)}>
-                    Add guests
-                  </Button>
-                )}
-                <TextInput
-                  aria-label="Search"
-                  placeholder="Search names or #tags"
-                  style={{ flex: 1 }}
-                  value={query}
-                  onChange={(event) => setQuery(event.currentTarget.value)}
-                />
-              </Group>
-              {found.length === 0 ? (
-                <Text c="dimmed">No guest matches your search.</Text>
-              ) : (
-                <PartyTable
-                  tenantId={tenantId}
-                  parties={found}
-                  allTags={tagsOf(parties)}
-                  edit={edit}
-                  onEdit={setEdit}
-                />
-              )}
-            </>
+      )}
+      {hasParties && (
+        <Stack gap="sm">
+          <TextInput
+            aria-label="Search"
+            placeholder="Search names or #tags"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+          {found.length === 0 ? (
+            <Text c="dimmed">No guest matches your search.</Text>
+          ) : (
+            <PartyTable
+              tenantId={tenantId}
+              parties={found}
+              allTags={tagsOf(parties)}
+              edit={edit}
+              onEdit={setEdit}
+            />
           )}
         </Stack>
-      </Flex>
+      )}
+      {/* The drawer stays in the page when closed, so the typed text stays. */}
+      {hasParties && (
+        <Drawer
+          keepMounted
+          opened={adding}
+          onClose={() => setAdding(false)}
+          position="right"
+          size="xl"
+          closeButtonProps={{ "aria-label": "Close" }}
+          title={
+            <Text fw={600} size="lg">
+              Add guests
+            </Text>
+          }
+        >
+          <AddParties tenantId={tenantId} onAdded={() => setAdding(false)} />
+        </Drawer>
+      )}
     </Stack>
   );
 }
