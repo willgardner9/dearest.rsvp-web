@@ -20,7 +20,18 @@ import {
   type GuestFields,
   type PartyFields,
 } from "./partyForm";
-import { Cell, IconAction, PARTY_ROW_BG, PlusOneMark, PlusOneName, ROW_HEIGHT } from "./cells";
+import {
+  Cell,
+  hostLine,
+  IconAction,
+  PARTY_LINE,
+  PARTY_ROW_BG,
+  PlusOneMark,
+  PlusOneName,
+  ROW_HEIGHT,
+  type Level,
+  type TreeLine,
+} from "./cells";
 import { EditRow, NO_GUEST } from "./EditRow";
 import { TagCell } from "./TagCell";
 
@@ -52,14 +63,17 @@ type RowProps = {
   details: ReactNode;
   tags: ReactNode;
   actions: ReactNode;
-  indent?: number;
+  indent?: Level;
+  lines?: TreeLine[];
   header?: boolean;
 };
 
-function Row({ name, details, tags, actions, indent = 0, header }: RowProps) {
+function Row({ name, details, tags, actions, indent = 0, lines, header }: RowProps) {
   return (
     <Table.Tr h={ROW_HEIGHT} bg={header ? PARTY_ROW_BG : undefined}>
-      <Cell indent={indent}>{name}</Cell>
+      <Cell indent={indent} lines={lines}>
+        {name}
+      </Cell>
       <Cell>
         <Text size="xs" c="dimmed">
           {details}
@@ -197,6 +211,10 @@ export function PartyRows(props: PartyRowsProps) {
   // The rows are one list with a key for each row. A party can change between flat and
   // not flat during an edit, and the form must then keep its typed text.
   const rows: ReactNode[] = [];
+  // The tree lines show which rows are in this party. A flat party has no party row.
+  const level: Level = flat ? 1 : 2;
+  const plusOneLevel: Level = flat ? 2 : 3;
+  const adding = editing === "new";
   const Caret = props.open ? CaretDownIcon : CaretRightIcon;
 
   if (editing === "party") {
@@ -248,6 +266,10 @@ export function PartyRows(props: PartyRowsProps) {
 
   party.guests.forEach((guest, index) => {
     if (!flat && !props.open) return;
+    const lastGuest = index === party.guests.length - 1 && !adding;
+    const guestLines: TreeLine[] | undefined = flat
+      ? undefined
+      : [{ x: PARTY_LINE, kind: lastGuest ? "end" : "branch" }];
     // The edit of a flat row also has the fields of the party.
     const withPartyFields = editing === "flat" && index === 0;
     if (withPartyFields || editing === guest.id) {
@@ -258,7 +280,8 @@ export function PartyRows(props: PartyRowsProps) {
         <EditRow
           {...form}
           key={guest.id}
-          indent={1}
+          indent={level}
+          lines={guestLines}
           guest={{ ...fields, tags }}
           party={withPartyFields ? partyFieldsOf(party) : undefined}
           onSave={(guestFields, partyFields) => {
@@ -273,7 +296,8 @@ export function PartyRows(props: PartyRowsProps) {
       rows.push(
         <Row
           key={guest.id}
-          indent={1}
+          indent={level}
+          lines={guestLines}
           name={<Text size="sm">{guest.name}</Text>}
           details={[contactText(guest), party.address].filter(Boolean).join(" · ")}
           tags={tagCell("flat", guest.name, [...new Set([...party.tags, ...guest.tags])])}
@@ -292,7 +316,8 @@ export function PartyRows(props: PartyRowsProps) {
       rows.push(
         <Row
           key={guest.id}
-          indent={1}
+          indent={level}
+          lines={guestLines}
           name={<Text size="sm">{guest.name}</Text>}
           details={contactText(guest)}
           tags={tagCell(guest.id, guest.name, guest.tags)}
@@ -308,13 +333,18 @@ export function PartyRows(props: PartyRowsProps) {
       );
     }
 
-    for (const plusOne of guest.plus_ones) {
+    guest.plus_ones.forEach((plusOne, plusOneIndex) => {
+      // The new guest of a flat party goes below the plus ones, on the same line.
+      const lastPlusOne = plusOneIndex === guest.plus_ones.length - 1 && !(flat && adding);
+      const lines: TreeLine[] = [{ x: hostLine(level), kind: lastPlusOne ? "end" : "branch" }];
+      if (!flat && !lastGuest) lines.unshift({ x: PARTY_LINE, kind: "pass" });
       rows.push(
         editing === plusOne.id ? (
           <EditRow
             {...form}
             key={plusOne.id}
-            indent={2}
+            indent={plusOneLevel}
+            lines={lines}
             plusOne
             nameRequired={false}
             guest={fieldsOf(plusOne)}
@@ -323,7 +353,8 @@ export function PartyRows(props: PartyRowsProps) {
         ) : (
           <Row
             key={plusOne.id}
-            indent={2}
+            indent={plusOneLevel}
+            lines={lines}
             name={<PlusOneName name={plusOne.name} />}
             details={contactText(plusOne)}
             tags={tagCell(plusOne.id, plusOne.name ?? "the TBC guest", plusOne.tags)}
@@ -337,7 +368,7 @@ export function PartyRows(props: PartyRowsProps) {
           />
         ),
       );
-    }
+    });
   });
 
   if (editing === "new") {
@@ -345,7 +376,8 @@ export function PartyRows(props: PartyRowsProps) {
       <EditRow
         {...form}
         key="new"
-        indent={1}
+        indent={2}
+        lines={[{ x: flat ? hostLine(1) : PARTY_LINE, kind: "end" }]}
         guest={NO_GUEST}
         onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
       />,
