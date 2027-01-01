@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Badge,
   Button,
   Code,
@@ -8,9 +9,10 @@ import {
   ScrollArea,
   Stack,
   Text,
-  Textarea,
   Title,
+  Tooltip,
 } from "@mantine/core";
+import { CaretLineLeftIcon } from "@phosphor-icons/react";
 import {
   Fragment,
   useEffect,
@@ -24,6 +26,7 @@ import { createPortal } from "react-dom";
 import { errorMessage, useAddParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { partyCountText } from "./guestList";
+import { HighlightedTextarea } from "./HighlightedTextarea";
 import {
   MAX_PARTIES,
   parseLines,
@@ -180,9 +183,11 @@ type Props = {
   tenantId: string;
   /** The place for the preview. `null` shows no preview. */
   previewSlot: HTMLElement | null;
+  /** No value gives no button to hide this part. */
+  onHide?: () => void;
 };
 
-export function AddParties({ tenantId, previewSlot }: Props) {
+export function AddParties({ tenantId, previewSlot, onHide }: Props) {
   const add = useAddParties(tenantId);
   const [text, setText] = useState("");
   // The line whose error the preview does not show, because the user types on it.
@@ -243,13 +248,23 @@ export function AddParties({ tenantId, previewSlot }: Props) {
         </AppAlert>
       )}
       <div>
-        <Title order={4}>Add guests</Title>
+        <Group justify="space-between" wrap="nowrap">
+          <Title order={4}>Add guests</Title>
+          {onHide && (
+            <Tooltip label="Hide">
+              <ActionIcon variant="subtle" color="gray" aria-label="Hide" onClick={onHide}>
+                <CaretLineLeftIcon />
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </Group>
         <Text size="sm" c="dimmed">
           One line is one party: the people who get one invitation.
         </Text>
       </div>
-      <Textarea
+      <HighlightedTextarea
         ref={box}
+        errorLines={new Set(shownErrors(lines, hidden).map((item) => item.line))}
         aria-label="Guests, one party on each line"
         description="Put a comma between guests. You can paste a list."
         inputWrapperOrder={["label", "input", "description", "error"]}
