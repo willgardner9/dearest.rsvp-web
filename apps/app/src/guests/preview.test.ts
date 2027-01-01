@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vite-plus/test";
+import { parseLines } from "./parseParties";
+import { canAdd, lineAt, shownLines, typedLine } from "./preview";
+
+const numbers = (text: string, hidden: number | null) =>
+  shownLines(parseLines(text), hidden).map((line) => line.line);
+
+describe("preview", () => {
+  it("a_position_gives_its_line", () => {
+    expect(lineAt("Amy\nBo", 3)).toBe(1);
+    expect(lineAt("Amy\nBo", 4)).toBe(2);
+  });
+
+  it("typing_hides_a_line_and_a_paste_does_not", () => {
+    expect(typedLine("Amy\nBo", 6, "insertText")).toBe(2);
+    expect(typedLine("Amy\nBo", 6, "insertFromPaste")).toBeNull();
+    expect(typedLine("Amy\nBo", 6, "insertFromDrop")).toBeNull();
+  });
+
+  it("only_an_error_line_can_be_hidden", () => {
+    expect(numbers("Amy\nBo bo@", 2)).toEqual([1]);
+    expect(numbers("Amy\nBo bo@", 1)).toEqual([1, 2]);
+    expect(numbers("Amy\nBo bo@", null)).toEqual([1, 2]);
+  });
+
+  it("empty_lines_keep_the_numbers_of_the_box", () => {
+    expect(numbers("Amy\n\nBo bo@", null)).toEqual([1, 3]);
+  });
+
+  it("a_hidden_error_still_stops_the_save", () => {
+    expect(canAdd(parseLines("Amy\nBo bo@"))).toBe(false);
+  });
+
+  it("the_count_of_parties_has_limits", () => {
+    expect(canAdd(parseLines(""))).toBe(false);
+    expect(canAdd(parseLines("Amy\n".repeat(500)))).toBe(true);
+    expect(canAdd(parseLines("Amy\n".repeat(501)))).toBe(false);
+  });
+});
