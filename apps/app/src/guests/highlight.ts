@@ -2,7 +2,7 @@
 
 import { digits, MIN_PHONE_DIGITS, PHONE_RUN } from "./parseParties";
 
-export type Kind = "party" | "tag" | "plus" | "contact";
+export type Kind = "party" | "colon" | "tag" | "plus" | "contact";
 export type Part = { text: string; kind: Kind | null; error: boolean };
 
 const EMAIL_WORD = /[^\s,<>]*@[^\s,<>]*/g;
@@ -23,6 +23,7 @@ function kindsOf(line: string): (Kind | null)[] {
   const guests = colon + 1;
   if (colon >= 0) {
     kinds.fill("party", 0, guests);
+    kinds[colon] = "colon";
     paint("tag", TAG_WORD, 0, colon);
   }
   for (const match of line.slice(guests).matchAll(PHONE_RUN)) {
