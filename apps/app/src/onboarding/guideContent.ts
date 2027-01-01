@@ -44,8 +44,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
         title: "Build your website",
         shortName: "website",
         navLabel: "Website",
-        description:
-          "Put your details online. Choose open, password or PIN to protect it. PIN is recommended.",
+        description: "Put your details online. Choose if guests need a password to see it.",
         needs: [],
       },
     ],

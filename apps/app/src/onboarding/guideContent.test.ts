@@ -57,11 +57,10 @@ describe("guideContent", () => {
     for (const step of allSteps) expect(guideStep(step.id)).toBe(step);
   });
 
-  it("guide_website_names_security_levels_and_recommends_pin", () => {
+  it("guide_website_names_the_password_and_no_pin", () => {
     const d = guideStep("website").description;
-    expect(d.toLowerCase()).toContain("open");
     expect(d.toLowerCase()).toContain("password");
-    expect(d).toMatch(/PIN[^.]*recommended/);
+    expect(d).not.toMatch(/PIN/);
   });
 
   it("guide_events_hold_the_rsvp_questions", () => {
