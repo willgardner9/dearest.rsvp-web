@@ -66,31 +66,3 @@ export function inviteErrorText(error: unknown): string {
   if (errorCode(error) === "invalid_input") return "The guest list changed. Try again.";
   return errorMessage(error);
 }
-
-/** The ticks that are not saved. Each entry is a person ID and the wanted state. */
-export type Draft = ReadonlyMap<string, boolean>;
-
-export function editDraft(draft: Draft, { add, remove }: InvitesBody): Draft {
-  const next = new Map(draft);
-  for (const id of add) next.set(id, true);
-  for (const id of remove) next.set(id, false);
-  return next;
-}
-
-/** The boxes to show, and the change to save. It ignores people that are gone. */
-export function draftInvites(parties: Party[], saved: ReadonlySet<string>, draft: Draft) {
-  const ids = parties.flatMap(peopleIds);
-  const add = ids.filter((id) => draft.get(id) === true && !saved.has(id));
-  const remove = ids.filter((id) => draft.get(id) === false && saved.has(id));
-  const invited = new Set([...saved, ...add]);
-  for (const id of remove) invited.delete(id);
-  return { invited, change: { add, remove } };
-}
-
-/** The draft after a save. A tick from during the save stays. */
-export function forgetSent(draft: Draft, { add, remove }: InvitesBody): Draft {
-  const next = new Map(draft);
-  for (const id of add) if (next.get(id) === true) next.delete(id);
-  for (const id of remove) if (next.get(id) === false) next.delete(id);
-  return next;
-}
