@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { hasManyLines, MAX_PARTIES, parseLines } from "./parseParties";
+import { MAX_PARTIES, parseLines } from "./parseParties";
 
 const guest = (name: string, email: string | null = null, phone: string | null = null) => ({
   name,
@@ -97,16 +97,5 @@ describe("parseLines", () => {
     expect(errorOf("a".repeat(100))).toBeNull();
     expect(errorOf(Array(50).fill("A").join(","))).toBeNull();
     expect(MAX_PARTIES).toBe(500);
-  });
-});
-
-describe("hasManyLines", () => {
-  it("one_line_with_a_line_break_is_one_line", () => {
-    expect(hasManyLines("John\n")).toBe(false);
-    expect(hasManyLines("\r\nJohn\r\n")).toBe(false);
-  });
-
-  it("two_lines_are_many", () => {
-    expect(hasManyLines("John\nAmy")).toBe(true);
   });
 });

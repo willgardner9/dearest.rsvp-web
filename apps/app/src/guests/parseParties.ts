@@ -93,7 +93,3 @@ export function parseLines(text: string): ParsedLine[] {
       : [{ line: index + 1, guests: result, error: null }];
   });
 }
-
-export function hasManyLines(text: string): boolean {
-  return splitLines(text).filter((line) => line.trim() !== "").length > 1;
-}
