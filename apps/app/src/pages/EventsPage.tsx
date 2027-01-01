@@ -1,5 +1,16 @@
-import { Anchor, Button, Group, Loader, Modal, Stack, Table, Text, Title } from "@mantine/core";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import {
+  Anchor,
+  Button,
+  Drawer,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Table,
+  Text,
+  Title,
+} from "@mantine/core";
+import { getRouteApi, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent } from "../api";
 import { AppAlert } from "../components/AppAlert";
@@ -21,6 +32,10 @@ function EventList({ tenantId }: { tenantId: string }) {
   const [editing, setEditing] = useState<WeddingEvent | "new" | null>(null);
   const [removing, setRemoving] = useState<WeddingEvent | null>(null);
   const empty = events?.length === 0;
+  // The address has an event ID while the drawer of that event is open.
+  const { eventId } = useParams({ strict: false });
+  const open = events?.find(({ id }) => id === eventId);
+  const navigate = useNavigate();
 
   return (
     <Stack maw={960}>
@@ -110,6 +125,20 @@ function EventList({ tenantId }: { tenantId: string }) {
       {removing && (
         <DeleteDialog tenantId={tenantId} event={removing} onClose={() => setRemoving(null)} />
       )}
+      <Drawer
+        opened={eventId !== undefined}
+        onClose={() => void navigate({ to: "/w/$tenantId/events", params: { tenantId } })}
+        position="right"
+        size="lg"
+        closeButtonProps={{ "aria-label": "Close" }}
+        title={
+          <Text fw={600} size="lg">
+            {open?.name ?? "Event"}
+          </Text>
+        }
+      >
+        <Outlet />
+      </Drawer>
     </Stack>
   );
 }

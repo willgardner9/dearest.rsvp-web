@@ -1,15 +1,4 @@
-import {
-  Anchor,
-  Button,
-  Group,
-  Loader,
-  Menu,
-  Modal,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Anchor, Button, Group, Loader, Menu, Stack, Text, TextInput } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -37,13 +26,7 @@ export function EventInvitesPage() {
   const error = events.error ?? parties.error;
 
   return (
-    <Stack maw={720}>
-      <Anchor
-        size="sm"
-        renderRoot={(props) => <Link {...props} to="/w/$tenantId/events" params={{ tenantId }} />}
-      >
-        ‹ Events
-      </Anchor>
+    <Stack>
       {(events.isPending || parties.isPending) && <Loader />}
       {error && (
         <AppAlert kind="error" title="Could not load the invites">
@@ -86,15 +69,13 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
 
   return (
     <Stack>
+      {/* The drawer title shows the name of the event. */}
       <Group justify="space-between" align="baseline">
-        <div>
-          <Title order={2}>{event.name}</Title>
-          {subtitle && (
-            <Text size="sm" c="dimmed">
-              {subtitle}
-            </Text>
-          )}
-        </div>
+        {subtitle && (
+          <Text size="sm" c="dimmed">
+            {subtitle}
+          </Text>
+        )}
         <Text size="sm" c="dimmed">
           {invitedText(event.guest_ids.length)}
         </Text>
@@ -158,6 +139,30 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
               {searching ? "Remove shown" : "Remove all"}
             </Button>
           </Group>
+          {/* A second dialog on the drawer goes behind it, and Escape closes the two. */}
+          {removing && (
+            <Group justify="space-between">
+              <Text size="sm">
+                Remove {toRemove.remove.length}{" "}
+                {toRemove.remove.length === 1 ? "invite" : "invites"} from {event.name}?
+              </Text>
+              <Group gap="xs">
+                <Button variant="default" size="compact-sm" onClick={() => setRemoving(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  color="red"
+                  size="compact-sm"
+                  onClick={() => {
+                    send(toRemove);
+                    setRemoving(false);
+                  }}
+                >
+                  Remove
+                </Button>
+              </Group>
+            </Group>
+          )}
           {shown.length === 0 ? (
             <Text c="dimmed">No guest matches your search.</Text>
           ) : (
@@ -165,28 +170,6 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
           )}
         </>
       )}
-      <Modal opened={removing} onClose={() => setRemoving(false)} title="Remove invites">
-        <Stack>
-          <Text>
-            Remove {toRemove.remove.length} {toRemove.remove.length === 1 ? "invite" : "invites"}{" "}
-            from {event.name}?
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setRemoving(false)}>
-              Cancel
-            </Button>
-            <Button
-              color="red"
-              onClick={() => {
-                send(toRemove);
-                setRemoving(false);
-              }}
-            >
-              Remove
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
     </Stack>
   );
 }

@@ -214,9 +214,10 @@ const eventsRoute = createRoute({
   component: EventsPage,
 });
 
+// A child of the list, so the list stays on the screen behind the event.
 const eventInvitesRoute = createRoute({
-  getParentRoute: () => weddingRoute,
-  path: "/events/$eventId",
+  getParentRoute: () => eventsRoute,
+  path: "/$eventId",
   component: EventInvitesPage,
 });
 
@@ -241,8 +242,7 @@ const routeTree = rootRoute.addChildren([
     weddingHomeRoute,
     websiteRoute,
     guestsRoute,
-    eventsRoute,
-    eventInvitesRoute,
+    eventsRoute.addChildren([eventInvitesRoute]),
     detailsRoute,
     membersRoute,
   ]),
