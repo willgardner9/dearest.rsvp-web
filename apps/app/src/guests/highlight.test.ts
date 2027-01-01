@@ -26,8 +26,8 @@ describe("highlight", () => {
   });
 
   it("marks_guest_tags_plus_ones_and_contact_details", () => {
-    expect(marked("Jo #vegan, +2, sam@example.com 07700 900123")).toEqual([
-      ["#vegan", "tag"],
+    expect(marked("Jo #uni, +2, sam@example.com 07700 900123")).toEqual([
+      ["#uni", "tag"],
       ["+2", "plus"],
       ["sam@example.com", "contact"],
       ["07700 900123", "contact"],

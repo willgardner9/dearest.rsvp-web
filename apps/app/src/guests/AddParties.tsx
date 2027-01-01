@@ -10,12 +10,12 @@ import { PreviewCard } from "./PreviewCard";
 import { canAdd, lineAt, shownErrors, typedLine } from "./preview";
 
 // One line with each part that has a colour.
-const SAMPLE = "The Smiths #family: Jo #vegan, Sam sam@example.com, +1";
+const SAMPLE = "The Smiths #family: Jo #uni, Sam sam@example.com, +1";
 
 const MORE_EXAMPLES = [
   ["Priya Patel", "One guest"],
   ["John Smith, Amanda Smith", "Two guests, one party"],
-  ["The Patels: Asha #vegan, Dev", "A tag on one guest"],
+  ["The Patels: Asha #uni, Dev", "A tag on one guest"],
   ["Priya Patel, +2", "Two plus ones"],
 ] as const;
 

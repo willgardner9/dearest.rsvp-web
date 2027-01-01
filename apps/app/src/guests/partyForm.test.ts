@@ -20,7 +20,7 @@ const party: Party = {
   invite_token: "t",
   guests: [
     { id: "john", name: "John", ...contact, plus_ones: [{ id: "tbc", name: null, ...contact }] },
-    { id: "amanda", name: "Amanda", ...contact, tags: ["vegan"], plus_ones: [] },
+    { id: "amanda", name: "Amanda", ...contact, tags: ["uni"], plus_ones: [] },
   ],
 };
 const body = toBody(party);
@@ -28,13 +28,7 @@ const fields = { name: " Tom ", email: " a@x.com ", phone: "", tags: ["#Kid"] };
 
 describe("cleanTags", () => {
   it("gives_small_letters_without_marks_or_duplicates", () => {
-    expect(cleanTags(["#Vegan", "vegan", " a b ", "c,d", "#"])).toEqual([
-      "vegan",
-      "a",
-      "b",
-      "c",
-      "d",
-    ]);
+    expect(cleanTags(["#Uni", "uni", " a b ", "c,d", "#"])).toEqual(["uni", "a", "b", "c", "d"]);
   });
 });
 
