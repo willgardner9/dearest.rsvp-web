@@ -36,7 +36,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
         shortName: "events",
         navLabel: "Events",
         description:
-          "The ceremony, the reception, the golf the day after. Add the questions guests answer, such as meal choice and dietary needs.",
+          "The ceremony, the reception, the golf the day after. Choose who you invite to each one.",
         needs: [],
       },
       {
@@ -92,7 +92,10 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
 
 // The page of a step. A step with `null` has no page yet. The guide and the navigation
 // link to a step with a page.
-export function stepPath(id: GuideStepId): "/w/$tenantId/website" | "/w/$tenantId/guests" | null {
+export function stepPath(
+  id: GuideStepId,
+): "/w/$tenantId/events" | "/w/$tenantId/website" | "/w/$tenantId/guests" | null {
+  if (id === "events") return "/w/$tenantId/events";
   if (id === "website") return "/w/$tenantId/website";
   if (id === "guest_list") return "/w/$tenantId/guests";
   return null;

@@ -42,10 +42,10 @@ describe("guideContent", () => {
     });
   });
 
-  it("guide_the_website_and_guest_list_steps_have_pages", () => {
+  it("guide_the_built_steps_have_pages", () => {
     const paths = Object.fromEntries(allSteps.map((s) => [s.id, stepPath(s.id)]));
     expect(paths).toEqual({
-      events: null,
+      events: "/w/$tenantId/events",
       website: "/w/$tenantId/website",
       guest_list: "/w/$tenantId/guests",
       save_the_dates: null,
@@ -63,10 +63,10 @@ describe("guideContent", () => {
     expect(d).not.toMatch(/PIN/);
   });
 
-  it("guide_events_hold_the_rsvp_questions", () => {
-    const d = guideStep("events").description.toLowerCase();
-    expect(d).toContain("meal");
-    expect(d).toContain("dietary");
+  it("guide_events_name_the_invites", () => {
+    expect(guideStep("events").description).toBe(
+      "The ceremony, the reception, the golf the day after. Choose who you invite to each one.",
+    );
   });
 
   it("guide_guest_list_groups_guests_into_parties", () => {

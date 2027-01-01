@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { WeddingEvent } from "../api";
+import { deleteQuestion, eventFormValues, invitedText, toEventBody, whenText } from "./eventForm";
+
+const golf = (invited: number): WeddingEvent => ({
+  id: "e1",
+  name: "Golf",
+  date: null,
+  start_time: null,
+  place: null,
+  note: null,
+  guest_ids: Array.from({ length: invited }, (_, i) => `g${i}`),
+});
+
+describe("eventForm", () => {
+  it("when_text_shows_the_parts_that_the_event_has", () => {
+    expect(whenText("2027-06-12", "14:00")).toBe("Sat 12 Jun 14:00");
+    expect(whenText("2027-06-12", null)).toBe("Sat 12 Jun");
+    expect(whenText(null, "14:00")).toBe("14:00");
+    expect(whenText(null, null)).toBe("");
+  });
+
+  it("invited_text_gives_the_count", () => {
+    expect(invitedText(84)).toBe("84 invited");
+  });
+
+  it("delete_question_names_the_invites", () => {
+    expect(deleteQuestion(golf(0))).toBe("Delete Golf?");
+    expect(deleteQuestion(golf(1))).toBe("Delete Golf and its 1 invite?");
+    expect(deleteQuestion(golf(12))).toBe("Delete Golf and its 12 invites?");
+  });
+
+  it("a_new_event_has_the_wedding_date", () => {
+    expect(eventFormValues(null, "2027-06-12")).toEqual({
+      name: "",
+      date: "2027-06-12",
+      start_time: "",
+      place: "",
+      note: "",
+    });
+    expect(eventFormValues(null, null).date).toBe("");
+  });
+
+  it("an_edit_has_the_values_of_the_event", () => {
+    const event = { ...golf(0), start_time: "14:00", place: "Links Club" };
+    expect(eventFormValues(event, "2027-06-12")).toEqual({
+      name: "Golf",
+      date: "",
+      start_time: "14:00",
+      place: "Links Club",
+      note: "",
+    });
+  });
+
+  it("a_blank_field_goes_as_null", () => {
+    expect(toEventBody({ name: "Golf", date: "", start_time: "", place: " ", note: "" })).toEqual({
+      name: "Golf",
+      date: null,
+      start_time: null,
+      place: null,
+      note: null,
+    });
+  });
+});

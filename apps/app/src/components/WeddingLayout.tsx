@@ -23,6 +23,7 @@ const route = getRouteApi("/w/$tenantId");
 // The pages of the navigation. Add a page here when its feature ships.
 const PAGES = [
   { to: "/w/$tenantId", label: "Home", exact: true },
+  { to: "/w/$tenantId/events", label: "Events", exact: false },
   { to: "/w/$tenantId/website", label: "Website", exact: false },
   { to: "/w/$tenantId/guests", label: "Guest list", exact: false },
 ] as const;
