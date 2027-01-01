@@ -1,7 +1,7 @@
 import { Badge, Group, Table, TagsInput, Textarea, TextInput } from "@mantine/core";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Cell, IconAction, ONE_LINE_TAGS, ROW_HEIGHT } from "./cells";
+import { Cell, IconAction, ONE_LINE_TAGS, PARTY_ROW_BG, ROW_HEIGHT } from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags, type GuestFields, type PartyFields } from "./partyForm";
 
@@ -96,7 +96,7 @@ export function EditRow(props: Props) {
   const tags = props.guest ? guest.tags : party.tags;
 
   return (
-    <Table.Tr h={ROW_HEIGHT} onKeyDown={onKeyDown}>
+    <Table.Tr h={ROW_HEIGHT} bg={props.guest ? undefined : PARTY_ROW_BG} onKeyDown={onKeyDown}>
       <Cell indent={props.indent}>
         <Group gap={6} wrap="nowrap">
           {props.plusOne && (
