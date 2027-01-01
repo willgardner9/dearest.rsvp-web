@@ -2,6 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Party } from "../api";
 import { ApiError } from "../api/client";
 import {
+  draftInvites,
+  editDraft,
+  forgetSent,
   inviteErrorText,
   inviteView,
   partyState,
@@ -111,5 +114,37 @@ describe("invite view", () => {
     const view = inviteView(all, "gone", "");
     expect(view.tag).toBeNull();
     expect(view.shown).toEqual(all);
+  });
+});
+
+describe("draft invites", () => {
+  const none: ReadonlyMap<string, boolean> = new Map();
+
+  it("a_tick_is_not_a_change_until_it_differs_from_the_saved_list", () => {
+    const on = editDraft(none, { add: ["g"], remove: [] });
+    expect(draftInvites([party], set("h"), on).change).toEqual({ add: ["g"], remove: [] });
+    const off = editDraft(on, { add: [], remove: ["g"] });
+    expect(draftInvites([party], set("h"), off).change).toEqual({ add: [], remove: [] });
+  });
+
+  it("the_boxes_show_the_saved_list_with_the_edits", () => {
+    const edits = editDraft(none, { add: ["g"], remove: ["h"] });
+    expect(draftInvites([party], set("h", "p"), edits).invited).toEqual(set("p", "g"));
+  });
+
+  it("an_edit_for_a_removed_guest_is_not_sent", () => {
+    const edits = editDraft(none, { add: ["gone", "g"], remove: [] });
+    expect(draftInvites([party], set(), edits).change).toEqual({ add: ["g"], remove: [] });
+  });
+
+  // A tick during a save must stay after the save.
+  it("a_save_forgets_only_what_it_sent", () => {
+    const edits = editDraft(none, { add: ["g"], remove: ["h"] });
+    const later = editDraft(edits, { add: ["h", "p"], remove: [] });
+    const left = forgetSent(later, { add: ["g"], remove: ["h"] });
+    expect([...left]).toEqual([
+      ["h", true],
+      ["p", true],
+    ]);
   });
 });
