@@ -2,6 +2,7 @@ export * from "./auth";
 export * from "./client";
 export * from "./clientConfig";
 export * from "./errors";
+export * from "./events";
 export * from "./health";
 export * from "./invites";
 export * from "./parties";
@@ -9,11 +10,13 @@ export * from "./sites";
 export * from "./tenants";
 export type {
   ErrorCode,
+  EventBody,
   Guest,
   GuestInput,
   Health,
   Invite,
   InvitePreview,
+  InvitesBody,
   Me,
   Member,
   MembershipSummary,
@@ -28,4 +31,5 @@ export type {
   SiteVersions,
   Tenant,
   UpdatePartyBody,
+  WeddingEvent,
 } from "./generated";
