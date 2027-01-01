@@ -6,7 +6,6 @@ import {
   Group,
   Paper,
   ScrollArea,
-  SimpleGrid,
   Stack,
   Text,
   Textarea,
@@ -24,24 +23,39 @@ import {
 import { errorMessage, useAddParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { partyCountText } from "./guestList";
-import { MAX_PARTIES, parseLines, type ParsedGuest, type ParsedLine } from "./parseParties";
+import {
+  MAX_PARTIES,
+  parseLines,
+  type ParsedGuest,
+  type ParsedLine,
+  type ParsedPlusOne,
+} from "./parseParties";
 import { canAdd, lineAt, shownErrors, typedLine } from "./preview";
 
 const EXAMPLES = [
   ["Priya Patel", "One guest"],
   ["John Smith, Amanda Smith", "Two guests, one party"],
+  ["The Smiths #family: John Smith, Amanda Smith", "Party name and tag"],
+  ["Priya Patel, +1", "With a plus one"],
   ["Sam Lee sam@example.com 07700 900123", "With email and phone"],
 ] as const;
 
 // More errors than this push the parties out of view.
 const MAX_ERRORS = 5;
 
-function Guest({ name, email, phone }: ParsedGuest) {
+const TagText = ({ tags }: { tags: string[] }) =>
+  tags.length > 0 && (
+    <Text size="xs" c="dimmed">
+      {tags.map((tag) => `#${tag}`).join(" ")}
+    </Text>
+  );
+
+function Chip({ name, email, phone, tags }: ParsedGuest | ParsedPlusOne) {
   const contact = [email, phone].filter(Boolean).join(", ");
   return (
     <Group gap={6} wrap="wrap">
       <Badge
-        variant="light"
+        variant={name === null ? "outline" : "light"}
         tt="none"
         size="lg"
         maw="100%"
@@ -49,13 +63,14 @@ function Guest({ name, email, phone }: ParsedGuest) {
         mih={26}
         styles={{ label: { whiteSpace: "normal" } }}
       >
-        {name}
+        {name ?? "TBC +1"}
       </Badge>
       {contact && (
         <Text size="xs" c="dimmed">
           {contact}
         </Text>
       )}
+      <TagText tags={tags} />
     </Group>
   );
 }
@@ -117,11 +132,23 @@ function Preview({ lines, hidden, cursor }: PreviewProps) {
               {parties.map((item, index) => (
                 <Fragment key={item.line}>
                   {index > 0 && <Divider />}
-                  <Group gap="sm" data-line={item.line}>
-                    {item.guests.map((guest, position) => (
-                      <Guest key={position} {...guest} />
-                    ))}
-                  </Group>
+                  <Stack gap={4} data-line={item.line}>
+                    {(item.name !== null || item.tags.length > 0) && (
+                      <Group gap={6}>
+                        <Text size="sm" fw={500}>
+                          {item.name}
+                        </Text>
+                        <TagText tags={item.tags} />
+                      </Group>
+                    )}
+                    <Group gap="sm">
+                      {item.guests
+                        .flatMap((guest) => [guest, ...guest.plus_ones])
+                        .map((person, position) => (
+                          <Chip key={position} {...person} />
+                        ))}
+                    </Group>
+                  </Stack>
                 </Fragment>
               ))}
             </Stack>
@@ -151,7 +178,7 @@ export function AddParties({ tenantId }: { tenantId: string }) {
     }
     saving.current = true;
     add.mutate(
-      lines.map(({ guests }) => ({ address: null, guests })),
+      lines.map(({ name, tags, guests }) => ({ name, tags, address: null, guests })),
       {
         onSuccess: () => {
           setText("");
@@ -198,25 +225,23 @@ export function AddParties({ tenantId }: { tenantId: string }) {
           One line is one party: the people who get one invitation.
         </Text>
       </div>
-      <SimpleGrid cols={{ base: 1, sm: 2 }}>
-        <Textarea
-          ref={box}
-          aria-label="Guests, one party on each line"
-          description="Put a comma between guests. You can paste a list."
-          inputWrapperOrder={["label", "input", "description", "error"]}
-          autosize
-          minRows={6}
-          maxRows={16}
-          readOnly={add.isPending}
-          error={shownErrors(lines, hidden).length > 0}
-          value={text}
-          onChange={onChange}
-          onSelect={onSelect}
-          onBlur={() => setHidden(null)}
-          onKeyDown={onKeyDown}
-        />
-        <Preview lines={lines} hidden={hidden} cursor={cursor} />
-      </SimpleGrid>
+      <Textarea
+        ref={box}
+        aria-label="Guests, one party on each line"
+        description="Put a comma between guests. You can paste a list."
+        inputWrapperOrder={["label", "input", "description", "error"]}
+        autosize
+        minRows={6}
+        maxRows={16}
+        readOnly={add.isPending}
+        error={shownErrors(lines, hidden).length > 0}
+        value={text}
+        onChange={onChange}
+        onSelect={onSelect}
+        onBlur={() => setHidden(null)}
+        onKeyDown={onKeyDown}
+      />
+      <Preview lines={lines} hidden={hidden} cursor={cursor} />
       <Group justify="flex-end">
         <Button disabled={!canAdd(lines)} loading={add.isPending} onClick={save}>
           {lines.length === 0 ? "Add parties" : `Add ${partyCountText(lines.length)}`}
