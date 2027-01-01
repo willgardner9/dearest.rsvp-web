@@ -20,7 +20,7 @@ import {
   type GuestFields,
   type PartyFields,
 } from "./partyForm";
-import { Cell, IconAction, PlusOneMark, PlusOneName, ROW_HEIGHT } from "./cells";
+import { Cell, IconAction, PARTY_ROW_BG, PlusOneMark, PlusOneName, ROW_HEIGHT } from "./cells";
 import { EditRow, NO_GUEST } from "./EditRow";
 import { TagCell } from "./TagCell";
 
@@ -53,11 +53,12 @@ type RowProps = {
   tags: ReactNode;
   actions: ReactNode;
   indent?: number;
+  header?: boolean;
 };
 
-function Row({ name, details, tags, actions, indent = 0 }: RowProps) {
+function Row({ name, details, tags, actions, indent = 0, header }: RowProps) {
   return (
-    <Table.Tr h={ROW_HEIGHT}>
+    <Table.Tr h={ROW_HEIGHT} bg={header ? PARTY_ROW_BG : undefined}>
       <Cell indent={indent}>{name}</Cell>
       <Cell>
         <Text size="xs" c="dimmed">
@@ -212,6 +213,7 @@ export function PartyRows(props: PartyRowsProps) {
     rows.push(
       <Row
         key="party"
+        header
         name={
           <Group gap={4} wrap="nowrap">
             <ActionIcon

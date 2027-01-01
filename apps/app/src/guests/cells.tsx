@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 /** One height for a row in view and in edit, so an edit does not move the other rows. */
 export const ROW_HEIGHT = 36;
 
+/** The colour of the row of a party, which is the header of its guests. */
+export const PARTY_ROW_BG = "stone.1";
+
 export const INDENT = (level: number) => 8 + level * 28;
 
 /** A tags field on one line. More tags scroll to the side. */

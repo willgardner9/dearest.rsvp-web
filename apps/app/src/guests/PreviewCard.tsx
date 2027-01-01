@@ -1,7 +1,7 @@
 import { Badge, Button, Group, Paper, ScrollArea, Stack, Table, Text } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { AppAlert } from "../components/AppAlert";
-import { Cell, PlusOneName, ROW_HEIGHT, TagBadges } from "./cells";
+import { Cell, PARTY_ROW_BG, PlusOneName, ROW_HEIGHT, TagBadges } from "./cells";
 import { partyCountText } from "./guestList";
 import { MAX_PARTIES, type ParsedLine } from "./parseParties";
 import { canAdd, previewRows, shownErrors } from "./preview";
@@ -84,7 +84,12 @@ export function PreviewCard({ lines, hidden, cursor, saving, error, onSave }: Pr
               <Table.Tbody>
                 {parties.flatMap((party) =>
                   previewRows(party).map((row, index) => (
-                    <Table.Tr key={`${party.line}-${index}`} data-line={party.line} h={ROW_HEIGHT}>
+                    <Table.Tr
+                      key={`${party.line}-${index}`}
+                      data-line={party.line}
+                      h={ROW_HEIGHT}
+                      bg={row.level === 0 ? PARTY_ROW_BG : undefined}
+                    >
                       <Cell indent={row.level}>
                         {row.level === 2 ? (
                           <PlusOneName name={row.name} />

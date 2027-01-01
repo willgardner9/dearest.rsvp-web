@@ -49,7 +49,7 @@ function TagButton({ tags, name, locked, onEdit }: Props) {
       style={{
         border: `1px solid ${active ? "var(--mantine-color-gray-4)" : "transparent"}`,
         borderRadius: "var(--mantine-radius-sm)",
-        background: active ? "var(--mantine-color-gray-0)" : undefined,
+        background: active ? "var(--mantine-color-body)" : undefined,
         cursor: locked ? "default" : "text",
       }}
     >
