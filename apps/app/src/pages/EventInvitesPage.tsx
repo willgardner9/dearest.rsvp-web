@@ -1,6 +1,6 @@
-import { Anchor, Button, Chip, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
+import { Anchor, Button, Chip, Group, Loader, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   errorMessage,
   useChangeInvites,
@@ -11,6 +11,7 @@ import {
   type WeddingEvent,
 } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { DrawerEscapeContext } from "../events/drawerEscape";
 import { invitedText, whenText } from "../events/eventForm";
 import { InviteList } from "../events/InviteList";
 import { inviteErrorText, inviteView, setInvited } from "../events/invites";
@@ -50,6 +51,11 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const [failure, setFailure] = useState<unknown>(null);
   const [query, setQuery] = useState("");
   const [removing, setRemoving] = useState(false);
+  const lockEscape = useContext(DrawerEscapeContext);
+  useEffect(() => {
+    lockEscape(removing);
+    return () => lockEscape(false);
+  }, [removing, lockEscape]);
   const invited = new Set(event.guest_ids);
   const [selected, setSelected] = useState<string | null>(null);
   const { tag, shown, targetIds, scope } = inviteView(parties, selected, query);
@@ -106,8 +112,6 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
             value={query}
             onChange={(input) => {
               setQuery(input.currentTarget.value);
-              // The remove question is about the old filter.
-              setRemoving(false);
             }}
           />
           {tags.length > 0 && (
@@ -119,36 +123,11 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
                   checked={tag === name}
                   onChange={(checked) => {
                     setSelected(checked ? name : null);
-                    setRemoving(false);
                   }}
                 >
                   #{name}
                 </Chip>
               ))}
-            </Group>
-          )}
-          {/* A second dialog on the drawer goes behind it, and Escape closes the two. */}
-          {removing && (
-            <Group justify="space-between">
-              <Text size="sm">
-                Remove {toRemove.remove.length}{" "}
-                {toRemove.remove.length === 1 ? "invite" : "invites"} from {event.name}?
-              </Text>
-              <Group gap="xs">
-                <Button variant="default" size="compact-sm" onClick={() => setRemoving(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  color="red"
-                  size="compact-sm"
-                  onClick={() => {
-                    send(toRemove);
-                    setRemoving(false);
-                  }}
-                >
-                  Remove
-                </Button>
-              </Group>
             </Group>
           )}
           {shown.length > 0 && (
@@ -175,6 +154,34 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
           ) : (
             <InviteList parties={shown} invited={invited} onChange={send} />
           )}
+          {/* The drawer has a z-index of 200, so the dialog needs a larger one. */}
+          <Modal
+            opened={removing}
+            onClose={() => setRemoving(false)}
+            title="Remove invites"
+            zIndex={300}
+          >
+            <Stack>
+              <Text>
+                Remove {toRemove.remove.length}{" "}
+                {toRemove.remove.length === 1 ? "invite" : "invites"} from {event.name}?
+              </Text>
+              <Group justify="flex-end">
+                <Button variant="default" onClick={() => setRemoving(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  color="red"
+                  onClick={() => {
+                    send(toRemove);
+                    setRemoving(false);
+                  }}
+                >
+                  Remove
+                </Button>
+              </Group>
+            </Stack>
+          </Modal>
         </>
       )}
     </Stack>

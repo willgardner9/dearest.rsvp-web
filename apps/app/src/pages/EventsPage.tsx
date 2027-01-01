@@ -14,6 +14,7 @@ import { getRouteApi, Link, Outlet, useNavigate, useParams } from "@tanstack/rea
 import { useState } from "react";
 import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { DrawerEscapeContext } from "../events/drawerEscape";
 import { EventDialog } from "../events/EventDialog";
 import { deleteQuestion, invitedText, whenText } from "../events/eventForm";
 
@@ -36,6 +37,7 @@ function EventList({ tenantId }: { tenantId: string }) {
   const { eventId } = useParams({ strict: false });
   const open = events?.find(({ id }) => id === eventId);
   const navigate = useNavigate();
+  const [escapeLocked, setEscapeLocked] = useState(false);
 
   return (
     <Stack maw={960}>
@@ -129,6 +131,7 @@ function EventList({ tenantId }: { tenantId: string }) {
         opened={eventId !== undefined}
         onClose={() => void navigate({ to: "/w/$tenantId/events", params: { tenantId } })}
         position="right"
+        closeOnEscape={!escapeLocked}
         size="lg"
         closeButtonProps={{ "aria-label": "Close" }}
         title={
@@ -137,7 +140,9 @@ function EventList({ tenantId }: { tenantId: string }) {
           </Text>
         }
       >
-        <Outlet />
+        <DrawerEscapeContext value={setEscapeLocked}>
+          <Outlet />
+        </DrawerEscapeContext>
       </Drawer>
     </Stack>
   );
