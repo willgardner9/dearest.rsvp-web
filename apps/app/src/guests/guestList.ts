@@ -1,22 +1,25 @@
 import type { Party } from "../api";
 
+/** A saved party or a typed party. */
+type Shape = { name: string | null; guests: { name: string; plus_ones: unknown[] }[] };
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export const guestCountText = (count: number) => plural(count, "guest", "guests");
 export const partyCountText = (count: number) => plural(count, "party", "parties");
 
-const plusOneCount = (party: Party) =>
+const plusOneCount = (party: Shape) =>
   party.guests.reduce((sum, guest) => sum + guest.plus_ones.length, 0);
 
 /** The guests and the plus ones of a party. */
-export const guestsIn = (party: Party) => party.guests.length + plusOneCount(party);
+export const guestsIn = (party: Shape) => party.guests.length + plusOneCount(party);
 
 export function countText(parties: Party[]): string {
   const guests = parties.reduce((sum, party) => sum + guestsIn(party), 0);
   return `${guestCountText(guests)} in ${partyCountText(parties.length)}`;
 }
 
-export function partyTitle(party: Party): string {
+export function partyTitle(party: Shape): string {
   if (party.name !== null) return party.name;
   const names = party.guests.map((guest) => guest.name).join(", ");
   const extra = plusOneCount(party);
@@ -24,7 +27,7 @@ export function partyTitle(party: Party): string {
 }
 
 /** A flat party is one row, without a header. */
-export const isFlat = (party: Party) => party.name === null && guestsIn(party) === 1;
+export const isFlat = (party: Shape) => party.name === null && guestsIn(party) === 1;
 
 const PHONE_CHARS = /^[\d\s+().-]+$/;
 const digits = (text: string) => text.replace(/\D/g, "");

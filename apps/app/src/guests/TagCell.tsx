@@ -1,6 +1,6 @@
-import { Badge, Group, TagsInput, Text, UnstyledButton } from "@mantine/core";
+import { TagsInput, Text, UnstyledButton } from "@mantine/core";
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { ONE_LINE_TAGS } from "./cells";
+import { ONE_LINE_TAGS, TagBadges } from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags } from "./partyForm";
 
@@ -35,13 +35,7 @@ export function TagCell(props: Props) {
           + tag
         </Text>
       ) : (
-        <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
-          {props.tags.map((tag) => (
-            <Badge key={tag} size="sm" variant="light" tt="none" style={{ flex: "none" }}>
-              {tag}
-            </Badge>
-          ))}
-        </Group>
+        <TagBadges tags={props.tags} />
       )}
     </UnstyledButton>
   );

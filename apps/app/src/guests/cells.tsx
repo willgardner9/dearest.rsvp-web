@@ -1,6 +1,6 @@
 // The parts of a table row that the row in view and the row in edit both use.
 
-import { ActionIcon, Table, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Badge, Group, Table, Text, Tooltip } from "@mantine/core";
 import type { ReactNode } from "react";
 
 /** One height for a row in view and in edit, so an edit does not move the other rows. */
@@ -77,4 +77,35 @@ export const Cell = ({ children, indent }: { children?: ReactNode; indent?: numb
   >
     {children}
   </Table.Td>
+);
+
+/** The colour of a tag, the same in the input, the preview and the table. */
+export const TAG_COLOR = "teal";
+
+export const TagBadges = ({ tags }: { tags: string[] }) => (
+  <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
+    {tags.map((tag) => (
+      <Badge
+        key={tag}
+        size="sm"
+        variant="light"
+        color={TAG_COLOR}
+        tt="none"
+        style={{ flex: "none" }}
+      >
+        {tag}
+      </Badge>
+    ))}
+  </Group>
+);
+
+export const PlusOneName = ({ name }: { name: string | null }) => (
+  <Group gap={6} wrap="nowrap">
+    <Badge size="sm" variant="outline" color="orange">
+      +1
+    </Badge>
+    <Text size="sm" c={name === null ? "dimmed" : undefined}>
+      {name ?? "TBC"}
+    </Text>
+  </Group>
 );

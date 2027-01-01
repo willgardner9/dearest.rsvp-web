@@ -225,3 +225,14 @@ full parties. A query that starts with `#` looks at tags only.
 - A row in edit keeps its height. Each field is in the column of its value.
 - The row actions are icon buttons. The question before a delete or a remove shows above the row.
 - The `Hide` button is an icon beside the `Add guests` title. The `Add guests` button shares the line of the search.
+
+## Changes after the UI review
+
+These changes replace the earlier rules for the examples and the preview.
+
+- One line with colours and a key replaces the list of examples. `More examples` shows more.
+- The preview shows the new parties as faded table rows. The save button is in the preview.
+- Each plus one shows below its host in the preview.
+- A tag has one colour in the input, the preview and the table.
+- An empty list has one column in the middle of the page, without the guest count.
+- The part that adds guests stays after a save.
