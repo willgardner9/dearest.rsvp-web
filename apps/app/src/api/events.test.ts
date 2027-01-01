@@ -11,6 +11,7 @@ import {
   removeEvent,
   saveEvent,
 } from "./events";
+import { partyKeys } from "./parties";
 
 function mockFetch(body: unknown, status = 200) {
   const text = status === 204 ? null : JSON.stringify(body);
@@ -74,7 +75,7 @@ describe("events", () => {
   });
 
   it("a_failed_change_undoes_only_its_own_ids", async () => {
-    // Change A waits for its answer until change B is done.
+    // Change A waits for its answer while change B starts.
     let failFirst = () => {};
     const first = new Promise<Response>((resolve) => {
       failFirst = () => resolve(new Response('{"error":"invalid_input"}', { status: 400 }));
@@ -91,10 +92,50 @@ describe("events", () => {
     const b = new MutationObserver(queryClient, invitesOptions(queryClient, "t1", "e1"));
 
     const failed = a.mutate({ add: ["g1"], remove: [] });
-    await b.mutate({ add: ["g2"], remove: [] });
+    const saved = b.mutate({ add: ["g2"], remove: [] });
     failFirst();
+    await saved;
 
     await expect(failed).rejects.toBeDefined();
     expect(queryClient.getQueryData<WeddingEvent[]>(key)?.[0].guest_ids).toEqual(["g2"]);
+  });
+
+  // Two clicks on one box must reach the API in the order of the clicks.
+  it("a_second_change_waits_for_the_first", async () => {
+    let answerFirst = () => {};
+    const first = new Promise<Response>((resolve) => {
+      answerFirst = () => resolve(new Response(JSON.stringify(event("e1", ["g1"]))));
+    });
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(new Response(JSON.stringify(event("e1", []))));
+    vi.stubGlobal("fetch", fetchMock);
+    const queryClient = new QueryClient();
+    const key = eventKeys.list("t1");
+    queryClient.setQueryData(key, [event("e1", [])]);
+    const a = new MutationObserver(queryClient, invitesOptions(queryClient, "t1", "e1"));
+    const b = new MutationObserver(queryClient, invitesOptions(queryClient, "t1", "e1"));
+
+    const on = a.mutate({ add: ["g1"], remove: [] });
+    const off = b.mutate({ add: [], remove: ["g1"] });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    // The page shows both clicks, and only the first request is on its way.
+    expect(queryClient.getQueryData<WeddingEvent[]>(key)?.[0].guest_ids).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    answerFirst();
+    await Promise.all([on, off]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  // A different member can remove a guest. The page then needs the new guest list.
+  it("a_failed_change_loads_the_guest_list_again", async () => {
+    mockFetch({ error: "invalid_input" }, 400);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const observer = new MutationObserver(queryClient, invitesOptions(queryClient, "t1", "e1"));
+    await expect(observer.mutate({ add: ["g1"], remove: [] })).rejects.toBeDefined();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: partyKeys.list("t1") });
   });
 });

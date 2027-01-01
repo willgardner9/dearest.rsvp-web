@@ -9,6 +9,7 @@ import {
   type InvitesBody,
   type WeddingEvent,
 } from "./generated";
+import { partyKeys } from "./parties";
 
 export const eventKeys = {
   list: (tenantId: string) => ["tenants", tenantId, "events"] as const,
@@ -102,6 +103,8 @@ export function invitesOptions(queryClient: QueryClient, tenantId: string, event
     );
   return {
     mutationKey,
+    // One save at a time for an event, so the API gets the clicks in their order.
+    scope: { id: [...mutationKey, eventId].join("/") },
     mutationFn: (change: InvitesBody) => changeInvites(tenantId, eventId, change),
     onMutate: async (change: InvitesBody) => {
       await queryClient.cancelQueries({ queryKey });
@@ -109,6 +112,8 @@ export function invitesOptions(queryClient: QueryClient, tenantId: string, event
     },
     onError: (_: unknown, { add, remove }: InvitesBody) => {
       apply({ add: remove, remove: add });
+      // A different member can remove a guest. The old list would fail each time.
+      void queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) });
     },
     // A load during a different save would remove its change from the page.
     onSettled: () => {

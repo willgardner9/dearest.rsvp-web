@@ -1,4 +1,5 @@
 import type { InvitesBody, Party } from "../api";
+import { errorCode, errorMessage } from "../api/errors";
 
 const groupIds = (guest: Party["guests"][number]) => [
   guest.id,
@@ -43,4 +44,10 @@ export function tagIds(parties: Party[], tag: string): string[] {
       return guest.plus_ones.filter(({ tags }) => tags.includes(tag)).map(({ id }) => id);
     });
   });
+}
+
+/** The text for a failed change. The page has no fields to check. */
+export function inviteErrorText(error: unknown): string {
+  if (errorCode(error) === "invalid_input") return "The guest list changed. Try again.";
+  return errorMessage(error);
 }

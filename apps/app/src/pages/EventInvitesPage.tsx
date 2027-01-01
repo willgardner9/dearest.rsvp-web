@@ -24,7 +24,7 @@ import {
 import { AppAlert } from "../components/AppAlert";
 import { invitedText, whenText } from "../events/eventForm";
 import { InviteList } from "../events/InviteList";
-import { peopleIds, setInvited, tagIds } from "../events/invites";
+import { inviteErrorText, peopleIds, setInvited, tagIds } from "../events/invites";
 import { searchParties, tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
@@ -101,7 +101,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
       </Group>
       {failure !== null && (
         <AppAlert kind="error" title="Could not save the invites">
-          {errorMessage(failure)}
+          {inviteErrorText(failure)}
         </AppAlert>
       )}
       {parties.length === 0 ? (
