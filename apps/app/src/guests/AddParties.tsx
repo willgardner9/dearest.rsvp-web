@@ -17,7 +17,7 @@ const keyPart = (text: string, kind: Kind | null = null): Part => ({ text, kind,
 const KEY: Part[] = [
   keyPart("Party name ", "party"),
   keyPart("#tag", "tag"),
-  keyPart(":", "party"),
+  keyPart(":", "colon"),
   keyPart(" Guest "),
   keyPart("#tag", "tag"),
   keyPart(", Guest "),

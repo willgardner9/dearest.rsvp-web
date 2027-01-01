@@ -12,7 +12,9 @@ import { highlight, type Kind, type Part } from "./highlight";
 // Only colour and decoration. A change of weight or padding would move the text away from
 // the text of the textarea.
 const KIND_STYLES: Record<Kind, { color?: string; backgroundColor?: string }> = {
-  party: { color: "var(--mantine-color-indigo-7)" },
+  // A name has the colour of the text, which is the easiest to read.
+  party: {},
+  colon: { color: "var(--mantine-color-gray-6)" },
   tag: {
     color: `var(--mantine-color-${TAG_COLOR}-8)`,
     backgroundColor: `var(--mantine-color-${TAG_COLOR}-0)`,

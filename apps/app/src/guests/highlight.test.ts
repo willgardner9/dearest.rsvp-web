@@ -21,7 +21,7 @@ describe("highlight", () => {
     expect(marked("The Smiths #family: Jo")).toEqual([
       ["The Smiths ", "party"],
       ["#family", "tag"],
-      [":", "party"],
+      [":", "colon"],
     ]);
   });
 
