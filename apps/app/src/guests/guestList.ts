@@ -53,3 +53,44 @@ export function searchParties(parties: Party[], query: string): Party[] {
       ),
   );
 }
+
+/** The search result, and the party in edit, so a search cannot remove its typed text. */
+export function shownParties(all: Party[], query: string, editingPartyId: string | null): Party[] {
+  const found = new Set(searchParties(all, query).map((party) => party.id));
+  return all.filter((party) => found.has(party.id) || party.id === editingPartyId);
+}
+
+const listText = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+/** The question before a remove. It gives each person that goes. */
+export function removeQuestion(party: Party, guestId: string): string {
+  const host = party.guests.find((guest) => guest.id === guestId);
+  if (!host) {
+    const plusOne = party.guests.flatMap((guest) => guest.plus_ones).find((p) => p.id === guestId);
+    return `Remove ${plusOne?.name ?? "the TBC guest"}?`;
+  }
+  const names = [host.name, ...host.plus_ones.flatMap(({ name }) => (name === null ? [] : [name]))];
+  const unknown = host.plus_ones.filter(({ name }) => name === null).length;
+  if (unknown > 0) names.push(plural(unknown, "TBC guest", "TBC guests"));
+  return `Remove ${listText(names)}?`;
+}
+
+/** Each tag of the list one time, in alphabetical order. */
+export function tagsOf(parties: Party[]): string[] {
+  const tags = parties.flatMap((party) => [party, ...peopleOf(party)].flatMap((item) => item.tags));
+  return [...new Set(tags)].sort();
+}
+
+/** The row in edit, or `null` if a new load of the list removed it. */
+export function liveEdit<T extends { partyId: string; row: string }>(
+  parties: Party[],
+  edit: T | null,
+): T | null {
+  const party = parties.find(({ id }) => id === edit?.partyId);
+  if (!edit || !party) return null;
+  if (edit.row === "new") return edit;
+  if (edit.row === "flat") return isFlat(party) ? edit : null;
+  if (edit.row === "party") return isFlat(party) ? null : edit;
+  return peopleOf(party).some(({ id }) => id === edit.row) ? edit : null;
+}
