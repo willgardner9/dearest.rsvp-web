@@ -1,4 +1,4 @@
-import { Anchor, Button, Group, Loader, Menu, Stack, Text, TextInput } from "@mantine/core";
+import { Anchor, Button, Chip, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -13,8 +13,8 @@ import {
 import { AppAlert } from "../components/AppAlert";
 import { invitedText, whenText } from "../events/eventForm";
 import { InviteList } from "../events/InviteList";
-import { inviteErrorText, peopleIds, setInvited, tagIds } from "../events/invites";
-import { searchParties, tagsOf } from "../guests/guestList";
+import { inviteErrorText, inviteView, setInvited } from "../events/invites";
+import { tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
 
@@ -51,9 +51,8 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const [query, setQuery] = useState("");
   const [removing, setRemoving] = useState(false);
   const invited = new Set(event.guest_ids);
-  const searching = query.trim() !== "";
-  const shown = searchParties(parties, query);
-  const shownIds = shown.flatMap(peopleIds);
+  const [selected, setSelected] = useState<string | null>(null);
+  const { tag, shown, targetIds, scope } = inviteView(parties, selected, query);
   const tags = tagsOf(parties);
   const subtitle = [whenText(event.date, event.start_time), event.place]
     .filter(Boolean)
@@ -65,7 +64,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
     change.mutateAsync(body).catch(setFailure);
   }
 
-  const toRemove = setInvited(shownIds, false, invited);
+  const toRemove = setInvited(targetIds, false, invited);
 
   return (
     <Stack>
@@ -105,40 +104,44 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
               placeholder="Search names or #tags"
               style={{ flex: 1, minWidth: 200 }}
               value={query}
-              onChange={(input) => setQuery(input.currentTarget.value)}
+              onChange={(input) => {
+                setQuery(input.currentTarget.value);
+                // The remove question is about the old filter.
+                setRemoving(false);
+              }}
             />
-            <Menu position="bottom-end">
-              <Menu.Target>
-                <Button variant="default" disabled={tags.length === 0}>
-                  Invite by tag
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown mah={300} style={{ overflowY: "auto" }}>
-                {tags.map((tag) => (
-                  <Menu.Item
-                    key={tag}
-                    onClick={() => send(setInvited(tagIds(parties, tag), true, invited))}
-                  >
-                    #{tag}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
             <Button
               variant="default"
-              disabled={shownIds.every((id) => invited.has(id))}
-              onClick={() => send(setInvited(shownIds, true, invited))}
+              disabled={targetIds.every((id) => invited.has(id))}
+              onClick={() => send(setInvited(targetIds, true, invited))}
             >
-              {searching ? "Invite shown" : "Invite all"}
+              Invite {scope}
             </Button>
             <Button
               variant="default"
               disabled={toRemove.remove.length === 0}
               onClick={() => setRemoving(true)}
             >
-              {searching ? "Remove shown" : "Remove all"}
+              Remove {scope}
             </Button>
           </Group>
+          {tags.length > 0 && (
+            <Group gap={6} role="group" aria-label="Filter by tag">
+              {tags.map((name) => (
+                <Chip
+                  key={name}
+                  size="xs"
+                  checked={tag === name}
+                  onChange={(checked) => {
+                    setSelected(checked ? name : null);
+                    setRemoving(false);
+                  }}
+                >
+                  #{name}
+                </Chip>
+              ))}
+            </Group>
+          )}
           {/* A second dialog on the drawer goes behind it, and Escape closes the two. */}
           {removing && (
             <Group justify="space-between">
@@ -164,7 +167,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
             </Group>
           )}
           {shown.length === 0 ? (
-            <Text c="dimmed">No guest matches your search.</Text>
+            <Text c="dimmed">No guest matches your filter.</Text>
           ) : (
             <InviteList parties={shown} invited={invited} onChange={send} />
           )}
