@@ -82,15 +82,13 @@ export function tagsOf(parties: Party[]): string[] {
   return [...new Set(tags)].sort();
 }
 
-/** The row in edit, or `null` if a new load of the list removed it. */
+/** The row in edit, or `null` if a new load of the list removed its party or guest. */
 export function liveEdit<T extends { partyId: string; row: string }>(
   parties: Party[],
   edit: T | null,
 ): T | null {
   const party = parties.find(({ id }) => id === edit?.partyId);
   if (!edit || !party) return null;
-  if (edit.row === "new") return edit;
-  if (edit.row === "flat") return isFlat(party) ? edit : null;
-  if (edit.row === "party") return isFlat(party) ? null : edit;
+  if (["new", "flat", "party"].includes(edit.row)) return edit;
   return peopleOf(party).some(({ id }) => id === edit.row) ? edit : null;
 }

@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { configureApiClient } from "./clientConfig";
-import { addParties, removeParty, saveParty } from "./parties";
+import { QueryClient, MutationObserver } from "@tanstack/react-query";
+import {
+  addParties,
+  partyKeys,
+  removeParty,
+  removePartyOptions,
+  saveParty,
+  savePartyOptions,
+} from "./parties";
 
 function mockFetch(body: unknown, status = 200) {
   const text = status === 204 ? null : JSON.stringify(body);
@@ -64,5 +72,18 @@ describe("parties", () => {
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(request.url).toBe("http://api.test/tenants/t1/parties/p1");
     expect(request.method).toBe("DELETE");
+  });
+
+  // A different member can change the party. The next save then needs the new list.
+  it.each([
+    ["save", savePartyOptions, { partyId: "p1", body: {} }],
+    ["delete", removePartyOptions, "p1"],
+  ])("a_failed_%s_loads_the_list_again", async (_, options, variables) => {
+    mockFetch({ error: "invalid_input" }, 400);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const observer = new MutationObserver(queryClient, options(queryClient, "t1") as never);
+    await expect(observer.mutate(variables as never)).rejects.toBeDefined();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: partyKeys.list("t1") });
   });
 });

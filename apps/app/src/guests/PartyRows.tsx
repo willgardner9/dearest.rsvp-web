@@ -185,172 +185,176 @@ export function PartyRows(props: PartyRowsProps) {
     <Action label="Remove" color="red" disabled={locked} onClick={() => props.onConfirm(id)} />
   );
 
-  const error = props.removeError ?? (editing === null ? props.saveError : null);
-  const errorRow = error != null && (
-    <FullRow>
-      <Text size="sm" c="red">
-        {errorMessage(error)}
-      </Text>
-    </FullRow>
-  );
+  // The rows are one list with a key for each row. A party can change between flat and
+  // not flat during an edit, and the form must then keep its typed text.
+  const rows: ReactNode[] = [];
+  const Caret = props.open ? CaretDownIcon : CaretRightIcon;
 
-  const newRow = editing === "new" && (
-    <FullRow>
-      <RowForm
-        {...form}
-        guest={NO_GUEST}
-        onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
-      />
-    </FullRow>
-  );
+  if (editing === "party") {
+    rows.push(
+      <FullRow key="party">
+        <RowForm
+          {...form}
+          party={partyFieldsOf(party)}
+          onSave={(_, fields) => props.onSave(withParty(body(), fields))}
+        />
+      </FullRow>,
+    );
+  } else if (!flat) {
+    rows.push(
+      <Row
+        key="party"
+        name={
+          <Group gap={4} wrap="nowrap">
+            <ActionIcon
+              variant="subtle"
+              size="sm"
+              aria-label={props.open ? "Close the party" : "Open the party"}
+              aria-expanded={props.open}
+              // A closed party would hide the row in edit.
+              disabled={editing !== null}
+              onClick={props.onToggle}
+            >
+              <Caret />
+            </ActionIcon>
+            <Text size="sm" fw={600}>
+              {partyTitle(party)} ({guestsIn(party)})
+            </Text>
+          </Group>
+        }
+        details={party.address}
+        tags={party.tags}
+        actions={actions(
+          "party",
+          <>
+            {edit("party")}
+            {addGuest}
+            {deleteParty}
+          </>,
+        )}
+      />,
+    );
+  }
 
-  if (flat) {
-    const [guest] = party.guests;
-    return (
-      <>
-        {editing === "flat" ? (
-          <FullRow>
+  party.guests.forEach((guest, index) => {
+    if (!flat && !props.open) return;
+    // The edit of a flat row also has the fields of the party.
+    const withPartyFields = editing === "flat" && index === 0;
+    if (withPartyFields || editing === guest.id) {
+      rows.push(
+        <FullRow key={guest.id}>
+          <RowForm
+            {...form}
+            guest={fieldsOf(guest)}
+            party={withPartyFields ? partyFieldsOf(party) : undefined}
+            onSave={(guestFields, partyFields) => {
+              const changed = withGuest(body(), guest.id, guestFields);
+              props.onSave(withPartyFields ? withParty(changed, partyFields) : changed);
+            }}
+          />
+        </FullRow>,
+      );
+    } else if (flat) {
+      rows.push(
+        <Row
+          key={guest.id}
+          indent={1}
+          name={<Text size="sm">{guest.name}</Text>}
+          details={[contactText(guest), party.address].filter(Boolean).join(" · ")}
+          tags={[...new Set([...party.tags, ...guest.tags])]}
+          actions={actions(
+            "party",
+            <>
+              {edit("flat")}
+              {addGuest}
+              {addPlusOne(guest.id)}
+              {deleteParty}
+            </>,
+          )}
+        />,
+      );
+    } else {
+      rows.push(
+        <Row
+          key={guest.id}
+          indent={1}
+          name={<Text size="sm">{guest.name}</Text>}
+          details={contactText(guest)}
+          tags={guest.tags}
+          actions={actions(
+            guest.id,
+            <>
+              {edit(guest.id)}
+              {addPlusOne(guest.id)}
+              {!lastHost && remove(guest.id)}
+            </>,
+          )}
+        />,
+      );
+    }
+
+    for (const plusOne of guest.plus_ones) {
+      rows.push(
+        editing === plusOne.id ? (
+          <FullRow key={plusOne.id}>
             <RowForm
               {...form}
-              guest={fieldsOf(guest)}
-              party={partyFieldsOf(party)}
-              onSave={(guestFields, partyFields) =>
-                props.onSave(withParty(withGuest(body(), guest.id, guestFields), partyFields))
-              }
+              nameRequired={false}
+              guest={fieldsOf(plusOne)}
+              onSave={(fields) => props.onSave(withGuest(body(), plusOne.id, fields))}
             />
           </FullRow>
         ) : (
           <Row
-            indent={1}
-            name={<Text size="sm">{guest.name}</Text>}
-            details={[contactText(guest), party.address].filter(Boolean).join(" · ")}
-            tags={[...new Set([...party.tags, ...guest.tags])]}
+            key={plusOne.id}
+            indent={2}
+            name={
+              <Group gap={6} wrap="nowrap">
+                <Badge size="sm" variant="outline">
+                  +1
+                </Badge>
+                <Text size="sm" c={plusOne.name === null ? "dimmed" : undefined}>
+                  {plusOne.name ?? "TBC"}
+                </Text>
+              </Group>
+            }
+            details={contactText(plusOne)}
+            tags={plusOne.tags}
             actions={actions(
-              "party",
+              plusOne.id,
               <>
-                {edit("flat")}
-                {addGuest}
-                {addPlusOne(guest.id)}
-                {deleteParty}
+                {edit(plusOne.id)}
+                {remove(plusOne.id)}
               </>,
             )}
           />
-        )}
-        {newRow}
-        {errorRow}
-      </>
+        ),
+      );
+    }
+  });
+
+  if (editing === "new") {
+    rows.push(
+      <FullRow key="new">
+        <RowForm
+          {...form}
+          guest={NO_GUEST}
+          onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
+        />
+      </FullRow>,
     );
   }
 
-  const Caret = props.open ? CaretDownIcon : CaretRightIcon;
-  return (
-    <>
-      {editing === "party" ? (
-        <FullRow>
-          <RowForm
-            {...form}
-            party={partyFieldsOf(party)}
-            onSave={(_, fields) => props.onSave(withParty(body(), fields))}
-          />
-        </FullRow>
-      ) : (
-        <Row
-          name={
-            <Group gap={4} wrap="nowrap">
-              <ActionIcon
-                variant="subtle"
-                size="sm"
-                aria-label={props.open ? "Close the party" : "Open the party"}
-                aria-expanded={props.open}
-                // A closed party would hide the row in edit.
-                disabled={editing !== null}
-                onClick={props.onToggle}
-              >
-                <Caret />
-              </ActionIcon>
-              <Text size="sm" fw={600}>
-                {partyTitle(party)} ({guestsIn(party)})
-              </Text>
-            </Group>
-          }
-          details={party.address}
-          tags={party.tags}
-          actions={actions(
-            "party",
-            <>
-              {edit("party")}
-              {addGuest}
-              {deleteParty}
-            </>,
-          )}
-        />
-      )}
-      {props.open &&
-        party.guests.flatMap((guest) => [
-          editing === guest.id ? (
-            <FullRow key={guest.id}>
-              <RowForm
-                {...form}
-                guest={fieldsOf(guest)}
-                onSave={(fields) => props.onSave(withGuest(body(), guest.id, fields))}
-              />
-            </FullRow>
-          ) : (
-            <Row
-              key={guest.id}
-              indent={1}
-              name={<Text size="sm">{guest.name}</Text>}
-              details={contactText(guest)}
-              tags={guest.tags}
-              actions={actions(
-                guest.id,
-                <>
-                  {edit(guest.id)}
-                  {addPlusOne(guest.id)}
-                  {!lastHost && remove(guest.id)}
-                </>,
-              )}
-            />
-          ),
-          ...guest.plus_ones.map((plusOne) =>
-            editing === plusOne.id ? (
-              <FullRow key={plusOne.id}>
-                <RowForm
-                  {...form}
-                  nameRequired={false}
-                  guest={fieldsOf(plusOne)}
-                  onSave={(fields) => props.onSave(withGuest(body(), plusOne.id, fields))}
-                />
-              </FullRow>
-            ) : (
-              <Row
-                key={plusOne.id}
-                indent={2}
-                name={
-                  <Group gap={6} wrap="nowrap">
-                    <Badge size="sm" variant="outline">
-                      +1
-                    </Badge>
-                    <Text size="sm" c={plusOne.name === null ? "dimmed" : undefined}>
-                      {plusOne.name ?? "TBC"}
-                    </Text>
-                  </Group>
-                }
-                details={contactText(plusOne)}
-                tags={plusOne.tags}
-                actions={actions(
-                  plusOne.id,
-                  <>
-                    {edit(plusOne.id)}
-                    {remove(plusOne.id)}
-                  </>,
-                )}
-              />
-            ),
-          ),
-        ])}
-      {newRow}
-      {errorRow}
-    </>
-  );
+  const error = props.removeError ?? (editing === null ? props.saveError : null);
+  if (error != null) {
+    rows.push(
+      <FullRow key="error">
+        <Text size="sm" c="red">
+          {errorMessage(error)}
+        </Text>
+      </FullRow>,
+    );
+  }
+
+  return <>{rows}</>;
 }

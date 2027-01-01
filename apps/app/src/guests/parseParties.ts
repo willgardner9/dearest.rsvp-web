@@ -161,6 +161,10 @@ function readLine(text: string): Party | string {
   if (colon >= 0) {
     const read = readTags(text.slice(0, colon));
     if (typeof read === "string") return read;
+    // A comma or a tab between words shows that guests are before the colon.
+    if (/[,\t]/.test(text.slice(0, colon).trim())) {
+      return "Put only the party name and tags before the colon.";
+    }
     const name = read.words.join(" ");
     if (length(name) > MAX_NAME_LEN) return "Use 100 characters or fewer for a party name.";
     party.name = name || null;

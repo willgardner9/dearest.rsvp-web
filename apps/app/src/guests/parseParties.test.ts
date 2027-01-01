@@ -187,6 +187,8 @@ describe("party names, tags and plus ones", () => {
 
   it.each([
     ["+1, John", "Put +1 after a name."],
+    ["John, Amanda, note: vegan", "Put only the party name and tags before the colon."],
+    ["John\tAmanda\tnote: vegan", "Put only the party name and tags before the colon."],
     ["John +2", "Put a comma before +2."],
     ["John, +0", "Use +1 or more."],
     ["John, +2, a@x.com", "Add contact details after +1 only."],
