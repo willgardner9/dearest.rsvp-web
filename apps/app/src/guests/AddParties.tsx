@@ -10,7 +10,7 @@ import { PreviewCard } from "./PreviewCard";
 import { canAdd, lineAt, shownErrors, typedLine } from "./preview";
 
 // One line with each part that has a colour.
-const SAMPLE = "The Smiths #family: Sam Lee sam@example.com, +1";
+const SAMPLE = "The Smiths #family: Jo #vegan, Sam sam@example.com, +1";
 
 const MORE_EXAMPLES = [
   ["Priya Patel", "One guest"],
@@ -37,7 +37,9 @@ function Examples() {
         {more &&
           MORE_EXAMPLES.map(([example, text]) => (
             <div key={example}>
-              <Code>{example}</Code>
+              <Code>
+                <Highlighted parts={highlight(example, new Set())} />
+              </Code>
               <Text size="xs" c="dimmed">
                 {text}
               </Text>
