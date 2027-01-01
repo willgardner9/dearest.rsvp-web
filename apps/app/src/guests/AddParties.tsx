@@ -20,6 +20,7 @@ import {
   type KeyboardEvent,
   type SyntheticEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { errorMessage, useAddParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { partyCountText } from "./guestList";
@@ -36,6 +37,7 @@ const EXAMPLES = [
   ["Priya Patel", "One guest"],
   ["John Smith, Amanda Smith", "Two guests, one party"],
   ["The Smiths #family: John Smith, Amanda Smith", "Party name and tag"],
+  ["The Patels #work: Asha Patel #vegan, Dev Patel", "Party tag and guest tag"],
   ["Priya Patel, +1", "With a plus one"],
   ["Sam Lee sam@example.com 07700 900123", "With email and phone"],
 ] as const;
@@ -77,6 +79,27 @@ function Chip({ name, email, phone, tags }: ParsedGuest | ParsedPlusOne) {
 
 type PreviewProps = { lines: ParsedLine[]; hidden: number | null; cursor: number };
 
+function Examples() {
+  return (
+    <Paper bg="stone.1" p="md">
+      <Stack gap="sm">
+        <Text size="sm" fw={500}>
+          Examples
+        </Text>
+        {EXAMPLES.map(([example, text]) => (
+          <div key={example}>
+            <Code>{example}</Code>
+            <Text size="xs" c="dimmed">
+              {text}
+            </Text>
+          </div>
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
+
+// The dashed border and the label show that these parties are not in the list.
 function Preview({ lines, hidden, cursor }: PreviewProps) {
   const list = useRef<HTMLDivElement>(null);
   const errors = shownErrors(lines, hidden);
@@ -94,11 +117,16 @@ function Preview({ lines, hidden, cursor }: PreviewProps) {
   }, [lines, cursor]);
 
   return (
-    <Paper bg="stone.1" p="md">
+    <Paper bg="stone.1" p="md" withBorder style={{ borderStyle: "dashed", borderWidth: 2 }}>
       <Stack gap="sm">
-        <Text size="sm" fw={500}>
-          {lines.length === 0 ? "Examples" : `Preview: ${partyCountText(lines.length)}`}
-        </Text>
+        <Group gap="xs">
+          <Badge color="yellow" variant="light">
+            Not saved
+          </Badge>
+          <Text size="sm" fw={500}>
+            Preview: {partyCountText(lines.length)}
+          </Text>
+        </Group>
         {/* The errors stay above the list, so a long list cannot hide them. */}
         <div aria-live="polite">
           {lines.length > MAX_PARTIES && (
@@ -117,49 +145,44 @@ function Preview({ lines, hidden, cursor }: PreviewProps) {
             </Text>
           )}
         </div>
-        {lines.length === 0 ? (
-          EXAMPLES.map(([example, text]) => (
-            <div key={example}>
-              <Code>{example}</Code>
-              <Text size="xs" c="dimmed">
-                {text}
-              </Text>
-            </div>
-          ))
-        ) : (
-          <ScrollArea.Autosize mah={360} viewportRef={list}>
-            <Stack gap="xs" style={{ overflowWrap: "anywhere" }}>
-              {parties.map((item, index) => (
-                <Fragment key={item.line}>
-                  {index > 0 && <Divider />}
-                  <Stack gap={4} data-line={item.line}>
-                    {(item.name !== null || item.tags.length > 0) && (
-                      <Group gap={6}>
-                        <Text size="sm" fw={500}>
-                          {item.name}
-                        </Text>
-                        <TagText tags={item.tags} />
-                      </Group>
-                    )}
-                    <Group gap="sm">
-                      {item.guests
-                        .flatMap((guest) => [guest, ...guest.plus_ones])
-                        .map((person, position) => (
-                          <Chip key={position} {...person} />
-                        ))}
+        <ScrollArea.Autosize mah={360} viewportRef={list}>
+          <Stack gap="xs" style={{ overflowWrap: "anywhere" }}>
+            {parties.map((item, index) => (
+              <Fragment key={item.line}>
+                {index > 0 && <Divider />}
+                <Stack gap={4} data-line={item.line}>
+                  {(item.name !== null || item.tags.length > 0) && (
+                    <Group gap={6}>
+                      <Text size="sm" fw={500}>
+                        {item.name}
+                      </Text>
+                      <TagText tags={item.tags} />
                     </Group>
-                  </Stack>
-                </Fragment>
-              ))}
-            </Stack>
-          </ScrollArea.Autosize>
-        )}
+                  )}
+                  <Group gap="sm">
+                    {item.guests
+                      .flatMap((guest) => [guest, ...guest.plus_ones])
+                      .map((person, position) => (
+                        <Chip key={position} {...person} />
+                      ))}
+                  </Group>
+                </Stack>
+              </Fragment>
+            ))}
+          </Stack>
+        </ScrollArea.Autosize>
       </Stack>
     </Paper>
   );
 }
 
-export function AddParties({ tenantId }: { tenantId: string }) {
+type Props = {
+  tenantId: string;
+  /** The place for the preview. `null` shows no preview. */
+  previewSlot: HTMLElement | null;
+};
+
+export function AddParties({ tenantId, previewSlot }: Props) {
   const add = useAddParties(tenantId);
   const [text, setText] = useState("");
   // The line whose error the preview does not show, because the user types on it.
@@ -241,12 +264,15 @@ export function AddParties({ tenantId }: { tenantId: string }) {
         onBlur={() => setHidden(null)}
         onKeyDown={onKeyDown}
       />
-      <Preview lines={lines} hidden={hidden} cursor={cursor} />
+      {lines.length > 0 &&
+        previewSlot &&
+        createPortal(<Preview lines={lines} hidden={hidden} cursor={cursor} />, previewSlot)}
       <Group justify="flex-end">
         <Button disabled={!canAdd(lines)} loading={add.isPending} onClick={save}>
           {lines.length === 0 ? "Add parties" : `Add ${partyCountText(lines.length)}`}
         </Button>
       </Group>
+      <Examples />
     </Stack>
   );
 }

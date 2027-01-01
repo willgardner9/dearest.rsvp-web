@@ -89,6 +89,8 @@ export function liveEdit<T extends { partyId: string; row: string }>(
 ): T | null {
   const party = parties.find(({ id }) => id === edit?.partyId);
   if (!edit || !party) return null;
-  if (["new", "flat", "party"].includes(edit.row)) return edit;
-  return peopleOf(party).some(({ id }) => id === edit.row) ? edit : null;
+  // `tags:` before a row is an edit of the tags of that row only.
+  const row = edit.row.replace(/^tags:/, "");
+  if (["new", "flat", "party"].includes(row)) return edit;
+  return peopleOf(party).some(({ id }) => id === row) ? edit : null;
 }

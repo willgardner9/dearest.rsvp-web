@@ -8,6 +8,7 @@ import {
   withNewGuest,
   withNewPlusOne,
   withParty,
+  withTags,
 } from "./partyForm";
 
 const contact = { email: null, phone: null, tags: [] };
@@ -80,5 +81,27 @@ describe("party bodies", () => {
     expect(without(body, "john").guests.map((guest) => guest.id)).toEqual(["amanda"]);
     expect(without(body, "tbc").guests[0].plus_ones).toEqual([]);
     expect(without(body, "tbc").guests).toHaveLength(2);
+  });
+});
+
+describe("withTags", () => {
+  it("changes_only_the_tags_of_the_party", () => {
+    expect(withTags(body, "party", ["#Uni"])).toEqual({ ...body, tags: ["uni"] });
+  });
+
+  it("changes_only_the_tags_of_a_guest_or_a_plus_one", () => {
+    const guest = withTags(body, "amanda", ["A"]);
+    expect(guest.guests[1]).toEqual({ ...body.guests[1], tags: ["a"] });
+    const plus = withTags(body, "tbc", ["kid"]);
+    expect(plus.guests[0].plus_ones[0]).toEqual({ ...body.guests[0].plus_ones[0], tags: ["kid"] });
+    expect(plus.guests[0].tags).toEqual([]);
+  });
+
+  // A flat row shows the party tags and the guest tags as one list.
+  it("puts_the_list_of_a_flat_row_on_its_guest", () => {
+    const changed = withTags(body, "flat", ["new"]);
+    expect(changed.tags).toEqual([]);
+    expect(changed.guests[0].tags).toEqual(["new"]);
+    expect(changed.guests[1]).toEqual(body.guests[1]);
   });
 });

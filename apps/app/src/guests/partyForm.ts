@@ -72,3 +72,22 @@ export function without(body: UpdatePartyBody, id: string): UpdatePartyBody {
     }));
   return { ...body, guests };
 }
+
+/**
+ * Change the tags of one row. `target` is `party`, `flat`, or the ID of a guest or a plus
+ * one. A flat row shows the party tags and the guest tags as one list.
+ */
+export function withTags(body: UpdatePartyBody, target: string, tags: string[]): UpdatePartyBody {
+  const clean = cleanTags(tags);
+  if (target === "party") return { ...body, tags: clean };
+  const flat = target === "flat";
+  const id = flat ? body.guests[0].id : target;
+  const changed = mapGuests(body, (guest) => {
+    if (guest.id === id) return { ...guest, tags: clean };
+    const plus_ones = guest.plus_ones.map((plusOne) =>
+      plusOne.id === id ? { ...plusOne, tags: clean } : plusOne,
+    );
+    return { ...guest, plus_ones };
+  });
+  return flat ? { ...changed, tags: [] } : changed;
+}

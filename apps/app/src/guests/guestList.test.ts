@@ -140,6 +140,10 @@ describe("table helpers", () => {
     ["2", "party", true],
     ["2", "Priya Patel", true],
     ["9", "new", false],
+    ["1", "tags:party", true],
+    ["2", "tags:flat", true],
+    ["1", "tags:p1", true],
+    ["1", "tags:gone", false],
   ])("the_edit_of_party_%s_row_%s_stays_%s", (partyId, row, stays) => {
     const edit = { partyId, row };
     expect(liveEdit(all, edit)).toEqual(stays ? edit : null);
