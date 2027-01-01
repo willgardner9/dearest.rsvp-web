@@ -9,7 +9,54 @@ export const ROW_HEIGHT = 36;
 /** The colour of the row of a party, which is the header of its guests. */
 export const PARTY_ROW_BG = "stone.1";
 
-export const INDENT = (level: number) => 8 + level * 28;
+/**
+ * The left space of a name. Level 1 is a guest with no party row, in line with the party
+ * names. Level 2 is a guest of a party. A plus one is one level after its host.
+ */
+export const INDENT = [8, 36, 56, 76] as const;
+export type Level = 0 | 1 | 2 | 3;
+
+/** One part of the tree lines in front of a name. */
+export type TreeLine = {
+  /** The position of the vertical line from the left side of the cell. */
+  x: number;
+  /** `pass` goes to a later row. `branch` also turns to this name. `end` stops at it. */
+  kind: "pass" | "branch" | "end";
+};
+
+/** The line from a party row to its guests, below the arrow of the party. */
+export const PARTY_LINE = 19;
+/** The line from a host to a plus one, below the start of the name of the host. */
+export const hostLine = (hostLevel: Level) => INDENT[hostLevel] + 8;
+
+const LINE = "1px solid var(--mantine-color-stone-4)";
+
+// A line starts 1 px above the cell, so it also crosses the border of the row.
+const Lines = ({ lines, indent }: { lines: TreeLine[]; indent: Level }) =>
+  lines.map(({ x, kind }) => (
+    <span key={x} aria-hidden>
+      <span
+        style={{
+          position: "absolute",
+          left: x,
+          top: -1,
+          bottom: kind === "end" ? "50%" : 0,
+          borderLeft: LINE,
+        }}
+      />
+      {kind !== "pass" && (
+        <span
+          style={{
+            position: "absolute",
+            left: x,
+            top: "50%",
+            width: INDENT[indent] - x - 6,
+            borderTop: LINE,
+          }}
+        />
+      )}
+    </span>
+  ));
 
 /** A tags field on one line. More tags scroll to the side. */
 export const ONE_LINE_TAGS = {
@@ -71,13 +118,23 @@ export const PlusOneMark = () => (
   </Text>
 );
 
-export const Cell = ({ children, indent }: { children?: ReactNode; indent?: number }) => (
+export const Cell = ({
+  children,
+  indent,
+  lines,
+}: {
+  children?: ReactNode;
+  indent?: Level;
+  lines?: TreeLine[];
+}) => (
   <Table.Td
     style={{
+      position: lines ? "relative" : undefined,
       overflowWrap: "anywhere",
-      paddingLeft: indent === undefined ? undefined : INDENT(indent),
+      paddingLeft: indent === undefined ? undefined : INDENT[indent],
     }}
   >
+    {lines && <Lines lines={lines} indent={indent ?? 0} />}
     {children}
   </Table.Td>
 );

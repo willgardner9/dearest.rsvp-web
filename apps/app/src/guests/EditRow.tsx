@@ -1,7 +1,15 @@
 import { Badge, Group, Table, TagsInput, Textarea, TextInput } from "@mantine/core";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Cell, IconAction, ONE_LINE_TAGS, PARTY_ROW_BG, ROW_HEIGHT } from "./cells";
+import {
+  Cell,
+  IconAction,
+  ONE_LINE_TAGS,
+  PARTY_ROW_BG,
+  ROW_HEIGHT,
+  type Level,
+  type TreeLine,
+} from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags, type GuestFields, type PartyFields } from "./partyForm";
 
@@ -19,7 +27,8 @@ type Props = {
   /** A plus one can have no name. */
   nameRequired?: boolean;
   plusOne?: boolean;
-  indent: number;
+  indent: Level;
+  lines?: TreeLine[];
   allTags: string[];
   saving: boolean;
   onSave: (guest: GuestFields, party: PartyFields) => void;
@@ -97,7 +106,7 @@ export function EditRow(props: Props) {
 
   return (
     <Table.Tr h={ROW_HEIGHT} bg={props.guest ? undefined : PARTY_ROW_BG} onKeyDown={onKeyDown}>
-      <Cell indent={props.indent}>
+      <Cell indent={props.indent} lines={props.lines}>
         <Group gap={6} wrap="nowrap">
           {props.plusOne && (
             <Badge size="sm" variant="outline" color="orange" style={{ flex: "none" }}>
