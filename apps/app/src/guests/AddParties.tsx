@@ -3,14 +3,29 @@ import { CaretLineLeftIcon } from "@phosphor-icons/react";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { errorMessage, useAddParties } from "../api";
-import { highlight, type Kind } from "./highlight";
-import { Highlighted, HighlightedTextarea, KIND_NAMES, KIND_STYLES } from "./HighlightedTextarea";
+import { highlight, type Kind, type Part } from "./highlight";
+import { Highlighted, HighlightedTextarea } from "./HighlightedTextarea";
 import { parseLines } from "./parseParties";
 import { PreviewCard } from "./PreviewCard";
 import { canAdd, lineAt, shownErrors, typedLine } from "./preview";
 
 // One line with each part that has a colour.
 const SAMPLE = "The Smiths #family: Jo #uni, Sam sam@example.com, +1";
+
+const keyPart = (text: string, kind: Kind | null = null): Part => ({ text, kind, error: false });
+
+// The name of each part, in the order of the line above.
+const KEY: Part[] = [
+  keyPart("Party name ", "party"),
+  keyPart("#tag", "tag"),
+  keyPart(":", "party"),
+  keyPart(" Guest "),
+  keyPart("#tag", "tag"),
+  keyPart(", Guest "),
+  keyPart("email/phone", "contact"),
+  keyPart(", "),
+  keyPart("+1", "plus"),
+];
 
 const MORE_EXAMPLES = [
   ["Priya Patel", "One guest"],
@@ -27,13 +42,9 @@ function Examples() {
         <Code>
           <Highlighted parts={highlight(SAMPLE, new Set())} />
         </Code>
-        <Group gap="sm">
-          {(Object.keys(KIND_NAMES) as Kind[]).map((kind) => (
-            <Text key={kind} size="xs" style={KIND_STYLES[kind]}>
-              {KIND_NAMES[kind]}
-            </Text>
-          ))}
-        </Group>
+        <Code>
+          <Highlighted parts={KEY} />
+        </Code>
         {more &&
           MORE_EXAMPLES.map(([example, text]) => (
             <div key={example}>
