@@ -29,29 +29,27 @@ export const PARTY_LINE = 19;
 /** The line from a host to a plus one, below the start of the name of the host. */
 export const hostLine = (hostLevel: Level) => INDENT[hostLevel] + 8;
 
-const LINE = "1px solid var(--mantine-color-stone-4)";
+const LINE = "1px solid var(--mantine-color-stone-3)";
 
-// A line starts 1 px above the cell, so it also crosses the border of the row.
+// A line starts 1 px above the cell, so it also crosses the border of the row. A turn to a
+// name is a box with a left side, a bottom side and one round corner.
 const Lines = ({ lines, indent }: { lines: TreeLine[]; indent: Level }) =>
   lines.map(({ x, kind }) => (
     <span key={x} aria-hidden>
-      <span
-        style={{
-          position: "absolute",
-          left: x,
-          top: -1,
-          bottom: kind === "end" ? "50%" : 0,
-          borderLeft: LINE,
-        }}
-      />
+      {kind !== "end" && (
+        <span style={{ position: "absolute", left: x, top: -1, bottom: 0, borderLeft: LINE }} />
+      )}
       {kind !== "pass" && (
         <span
           style={{
             position: "absolute",
             left: x,
-            top: "50%",
-            width: INDENT[indent] - x - 6,
-            borderTop: LINE,
+            top: -1,
+            bottom: "50%",
+            width: INDENT[indent] - x - 4,
+            borderLeft: LINE,
+            borderBottom: LINE,
+            borderBottomLeftRadius: 6,
           }}
         />
       )}
