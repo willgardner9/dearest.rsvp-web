@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Party } from "../api";
-import { partyState, peopleIds, personClick, setInvited, tagIds } from "./invites";
+import { ApiError } from "../api/client";
+import { inviteErrorText, partyState, peopleIds, personClick, setInvited, tagIds } from "./invites";
 
 const person = (id: string, tags: string[] = []) => ({
   id,
@@ -57,5 +58,14 @@ describe("invites", () => {
     expect(tagIds([party], "uni")).toEqual(["h", "p"]);
     expect(tagIds([party], "kids")).toEqual(["p"]);
     expect(tagIds([party], "none")).toEqual([]);
+  });
+
+  it("a_refused_change_says_that_the_guest_list_changed", () => {
+    expect(inviteErrorText(new ApiError(400, { error: "invalid_input" }))).toBe(
+      "The guest list changed. Try again.",
+    );
+    expect(inviteErrorText(new ApiError(500, { error: "internal" }))).toBe(
+      "Something went wrong. Try again.",
+    );
   });
 });
