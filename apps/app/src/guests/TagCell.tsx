@@ -1,4 +1,6 @@
-import { TagsInput, Text, UnstyledButton } from "@mantine/core";
+import { Group, TagsInput, Text, UnstyledButton } from "@mantine/core";
+import { useHover } from "@mantine/hooks";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { ONE_LINE_TAGS, TagBadges } from "./cells";
 import { escapeCancels } from "./escape";
@@ -22,21 +24,45 @@ type Props = {
 /** The tags of one row. A click changes them in the cell. */
 export function TagCell(props: Props) {
   if (props.editing) return <TagField {...props} />;
+  return <TagButton {...props} />;
+}
+
+// A box and a pencil show on hover and on focus, so the user sees that a click changes
+// the tags.
+function TagButton({ tags, name, locked, onEdit }: Props) {
+  const { hovered, ref } = useHover<HTMLButtonElement>();
+  const [focused, setFocused] = useState(false);
+  const active = (hovered || focused) && !locked;
   return (
     <UnstyledButton
-      aria-label={`Edit the tags of ${props.name}`}
-      disabled={props.locked}
-      onClick={props.onEdit}
+      ref={ref}
+      aria-label={`Edit the tags of ${name}`}
+      disabled={locked}
+      onClick={onEdit}
+      onFocus={(event) => setFocused(event.currentTarget.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
       w="100%"
-      mih={22}
+      h={30}
+      px={6}
+      // The box starts left of the column, so the tags stay in line with the title.
+      ml={-7}
+      style={{
+        border: `1px solid ${active ? "var(--mantine-color-gray-4)" : "transparent"}`,
+        borderRadius: "var(--mantine-radius-sm)",
+        background: active ? "var(--mantine-color-gray-0)" : undefined,
+        cursor: locked ? "default" : "text",
+      }}
     >
-      {props.tags.length === 0 ? (
-        <Text size="xs" c="dimmed">
-          + tag
-        </Text>
-      ) : (
-        <TagBadges tags={props.tags} />
-      )}
+      <Group gap={4} wrap="nowrap" justify="space-between">
+        {tags.length === 0 ? (
+          <Text size="xs" c="dimmed">
+            + tag
+          </Text>
+        ) : (
+          <TagBadges tags={tags} />
+        )}
+        <PencilSimpleIcon aria-hidden style={{ flex: "none", opacity: active ? 0.6 : 0 }} />
+      </Group>
     </UnstyledButton>
   );
 }
