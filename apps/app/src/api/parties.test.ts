@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { configureApiClient } from "./clientConfig";
+import { eventKeys } from "./events";
 import { QueryClient, MutationObserver } from "@tanstack/react-query";
 import {
   addParties,
   partyKeys,
   removeParty,
+  addPartiesOptions,
   removePartyOptions,
   saveParty,
   savePartyOptions,
@@ -72,6 +74,20 @@ describe("parties", () => {
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(request.url).toBe("http://api.test/tenants/t1/parties/p1");
     expect(request.method).toBe("DELETE");
+  });
+
+  // The API removes the invites of a removed guest and copies invites to a new plus one.
+  it.each([
+    ["add", addPartiesOptions, []],
+    ["save", savePartyOptions, { partyId: "p1", body: {} }],
+    ["delete", removePartyOptions, "p1"],
+  ])("a_party_%s_loads_the_events_again", async (_, options, variables) => {
+    mockFetch({}, 200);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const observer = new MutationObserver(queryClient, options(queryClient, "t1") as never);
+    await observer.mutate(variables as never);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: eventKeys.list("t1") });
   });
 
   // A different member can change the party. The next save then needs the new list.

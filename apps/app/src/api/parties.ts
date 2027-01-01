@@ -7,6 +7,7 @@ import {
   type NewParty,
   type UpdatePartyBody,
 } from "./generated";
+import { eventKeys } from "./events";
 
 export const partyKeys = {
   list: (tenantId: string) => ["tenants", tenantId, "parties"] as const,
@@ -27,12 +28,24 @@ export function useParties(tenantId: string) {
   });
 }
 
+// A change of a party can change the invites of each event.
+function reload(queryClient: QueryClient, tenantId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
+    queryClient.invalidateQueries({ queryKey: eventKeys.list(tenantId) }),
+  ]);
+}
+
+export function addPartiesOptions(queryClient: QueryClient, tenantId: string) {
+  return {
+    mutationFn: (parties: NewParty[]) => addParties(tenantId, parties),
+    onSuccess: () => reload(queryClient, tenantId),
+  };
+}
+
 export function useAddParties(tenantId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (parties: NewParty[]) => addParties(tenantId, parties),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
-  });
+  return useMutation(addPartiesOptions(queryClient, tenantId));
 }
 
 export async function saveParty(tenantId: string, partyId: string, body: UpdatePartyBody) {
@@ -54,14 +67,14 @@ export function savePartyOptions(queryClient: QueryClient, tenantId: string) {
   return {
     mutationFn: ({ partyId, body }: { partyId: string; body: UpdatePartyBody }) =>
       saveParty(tenantId, partyId, body),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
+    onSettled: () => reload(queryClient, tenantId),
   };
 }
 
 export function removePartyOptions(queryClient: QueryClient, tenantId: string) {
   return {
     mutationFn: (partyId: string) => removeParty(tenantId, partyId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) }),
+    onSettled: () => reload(queryClient, tenantId),
   };
 }
 
