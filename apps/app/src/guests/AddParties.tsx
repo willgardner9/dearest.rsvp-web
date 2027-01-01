@@ -47,10 +47,15 @@ const MORE_EXAMPLES = [
 // The accordion is part of the grey box, so it has no lines or space of its own.
 const ACCORDION = {
   item: { border: 0 },
-  control: { paddingLeft: 0, paddingRight: 0 },
-  label: { paddingTop: 4, paddingBottom: 4, fontSize: "var(--mantine-font-size-sm)" },
-  chevron: { marginInlineEnd: 6 },
-  content: { paddingLeft: 0, paddingRight: 0, paddingBottom: 0 },
+  // The arrow starts below the help icon and has its width.
+  control: { paddingInline: 0 },
+  chevron: { width: 14, minWidth: 14, marginInlineStart: 0, marginInlineEnd: 6 },
+  label: {
+    paddingBlock: 4,
+    fontSize: "var(--mantine-font-size-xs)",
+    fontWeight: 500,
+  },
+  content: { paddingInline: 0, paddingBottom: 0 },
 } as const;
 
 function Examples() {
@@ -58,7 +63,7 @@ function Examples() {
     <Paper bg="stone.1" p="sm">
       <Stack gap={6}>
         <Group gap={6}>
-          <QuestionIcon aria-hidden />
+          <QuestionIcon size={14} aria-hidden />
           <Text size="sm" fw={500}>
             How to add guests
           </Text>
