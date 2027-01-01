@@ -10,10 +10,12 @@ import {
   withNewGuest,
   withNewPlusOne,
   withParty,
+  withTags,
   type GuestFields,
   type PartyFields,
 } from "./partyForm";
 import { NO_GUEST, RowForm } from "./RowForms";
+import { TagCell } from "./TagCell";
 
 /** `row` is `party`, `flat`, `new`, or the ID of a guest or a plus one. */
 export type RowEdit = { partyId: string; row: string };
@@ -35,23 +37,13 @@ const partyFieldsOf = ({ name, tags, address }: Party): PartyFields => ({
   address: address ?? "",
 });
 
-const Tags = ({ tags }: { tags: string[] }) => (
-  <Group gap={4}>
-    {tags.map((tag) => (
-      <Badge key={tag} size="sm" variant="light" tt="none">
-        {tag}
-      </Badge>
-    ))}
-  </Group>
-);
-
 const contactText = ({ email, phone }: Guest | PlusOne) =>
   [email, phone].filter(Boolean).join(", ");
 
 type RowProps = {
   name: ReactNode;
   details: ReactNode;
-  tags: string[];
+  tags: ReactNode;
   actions: ReactNode;
   indent?: number;
 };
@@ -65,9 +57,7 @@ function Row({ name, details, tags, actions, indent = 0 }: RowProps) {
           {details}
         </Text>
       </Table.Td>
-      <Table.Td>
-        <Tags tags={tags} />
-      </Table.Td>
+      <Table.Td>{tags}</Table.Td>
       <Table.Td>{actions}</Table.Td>
     </Table.Tr>
   );
@@ -165,6 +155,20 @@ export function PartyRows(props: PartyRowsProps) {
     );
   }
 
+  const tagCell = (target: string, name: string, tags: string[]) => (
+    <TagCell
+      name={name}
+      tags={tags}
+      editing={editing === `tags:${target}`}
+      locked={locked}
+      saving={saving}
+      allTags={props.allTags}
+      onEdit={() => props.onEdit(`tags:${target}`)}
+      onCancel={() => props.onEdit(null)}
+      onSave={(next) => props.onSave(withTags(body(), target, next))}
+    />
+  );
+
   const edit = (row: string) => (
     <Action label="Edit" disabled={locked} onClick={() => props.onEdit(row)} />
   );
@@ -223,7 +227,7 @@ export function PartyRows(props: PartyRowsProps) {
           </Group>
         }
         details={party.address}
-        tags={party.tags}
+        tags={tagCell("party", partyTitle(party), party.tags)}
         actions={actions(
           "party",
           <>
@@ -261,7 +265,7 @@ export function PartyRows(props: PartyRowsProps) {
           indent={1}
           name={<Text size="sm">{guest.name}</Text>}
           details={[contactText(guest), party.address].filter(Boolean).join(" · ")}
-          tags={[...new Set([...party.tags, ...guest.tags])]}
+          tags={tagCell("flat", guest.name, [...new Set([...party.tags, ...guest.tags])])}
           actions={actions(
             "party",
             <>
@@ -280,7 +284,7 @@ export function PartyRows(props: PartyRowsProps) {
           indent={1}
           name={<Text size="sm">{guest.name}</Text>}
           details={contactText(guest)}
-          tags={guest.tags}
+          tags={tagCell(guest.id, guest.name, guest.tags)}
           actions={actions(
             guest.id,
             <>
@@ -319,7 +323,7 @@ export function PartyRows(props: PartyRowsProps) {
               </Group>
             }
             details={contactText(plusOne)}
-            tags={plusOne.tags}
+            tags={tagCell(plusOne.id, plusOne.name ?? "the TBC guest", plusOne.tags)}
             actions={actions(
               plusOne.id,
               <>
@@ -345,7 +349,8 @@ export function PartyRows(props: PartyRowsProps) {
     );
   }
 
-  const error = props.removeError ?? (editing === null ? props.saveError : null);
+  const error =
+    props.removeError ?? (editing === null || editing.startsWith("tags:") ? props.saveError : null);
   if (error != null) {
     rows.push(
       <FullRow key="error">

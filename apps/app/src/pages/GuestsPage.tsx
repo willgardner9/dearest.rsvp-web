@@ -27,6 +27,8 @@ function GuestList({ tenantId }: { tenantId: string }) {
   // An empty list always shows the part that adds guests.
   const hasParties = parties !== undefined && parties.length > 0;
   const hidden = wantHidden && hasParties;
+  // The preview of the new parties shows above the table.
+  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
 
   function setHidden(value: boolean) {
     setWantHidden(value);
@@ -63,7 +65,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
                 </Button>
               </Group>
             )}
-            <AddParties tenantId={tenantId} />
+            <AddParties tenantId={tenantId} previewSlot={hidden ? null : previewSlot} />
           </Stack>
         </Box>
         <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
@@ -74,6 +76,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
               </Button>
             </Group>
           )}
+          <div ref={setPreviewSlot} />
           {hasParties && (
             <>
               <TextInput

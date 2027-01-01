@@ -213,3 +213,11 @@ full parties. A query that starts with `#` looks at tags only.
 
 - Spacing, colors, and the text of the messages.
 - The control for tags in a row edit.
+
+## Changes after the first use
+
+- The examples stay below the input at all times. One example has a tag on a party and a tag on a guest.
+- The preview shows above the table. A dashed border and a `Not saved` label show that it is not in the list.
+- The table columns have fixed widths.
+- A click on the tags of a row changes them in the cell. `Enter` or a click outside the field saves. `Escape` cancels.
+- The tags cell of a flat row shows the party tags and the guest tags. A save puts the list on the guest.
