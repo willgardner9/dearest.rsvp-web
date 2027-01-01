@@ -14,23 +14,24 @@ const stone: MantineColorsTuple = [
   "#1c1917",
 ];
 
-// Accent: Tailwind rose for buttons, links and brand surfaces.
-const rose: MantineColorsTuple = [
-  "#fff1f2",
-  "#ffe4e6",
-  "#fecdd3",
-  "#fda4af",
-  "#fb7185",
-  "#f43f5e",
-  "#e11d48",
-  "#be123c",
-  "#9f1239",
+// Accent: the wine of the logo, for buttons, links and brand surfaces. Shade 6 is the logo
+// color. It is dark, so a red button for a destructive action is easy to tell apart.
+const wine: MantineColorsTuple = [
+  "#fdf2f4",
+  "#fbe4e8",
+  "#f5c6cf",
+  "#ec9aab",
+  "#c9546e",
+  "#a52a49",
   "#881337",
+  "#731030",
+  "#5e0d27",
+  "#4a0a1f",
 ];
 
 export const theme = createTheme({
-  colors: { stone, rose },
-  primaryColor: "rose",
+  colors: { stone, wine },
+  primaryColor: "wine",
   primaryShade: 6,
   black: "#1c1917",
   defaultRadius: "md",

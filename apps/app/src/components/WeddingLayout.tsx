@@ -116,9 +116,9 @@ export function WeddingLayout() {
                   <Avatar
                     size="sm"
                     name={me?.user.name}
-                    color="rose"
+                    color="wine"
                     variant="light"
-                    styles={{ placeholder: { color: "var(--mantine-color-rose-9)" } }}
+                    styles={{ placeholder: { color: "var(--mantine-color-wine-6)" } }}
                   />
                 </UnstyledButton>
               </Menu.Target>

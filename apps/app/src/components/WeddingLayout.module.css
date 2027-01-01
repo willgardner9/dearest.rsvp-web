@@ -22,7 +22,7 @@
 
   &[data-status="active"] {
     background-color: var(--mantine-color-stone-1);
-    color: var(--mantine-color-rose-9);
+    color: var(--mantine-color-wine-6);
   }
 }
 

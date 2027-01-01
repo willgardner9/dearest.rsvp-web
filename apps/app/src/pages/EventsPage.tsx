@@ -98,7 +98,12 @@ function EventList({ tenantId }: { tenantId: string }) {
                   <Table.Td>{invitedText(event.guest_ids.length)}</Table.Td>
                   <Table.Td>
                     <Group gap={4} justify="flex-end" wrap="nowrap">
-                      <Button variant="subtle" size="compact-sm" onClick={() => setEditing(event)}>
+                      <Button
+                        variant="subtle"
+                        color="stone"
+                        size="compact-sm"
+                        onClick={() => setEditing(event)}
+                      >
                         Edit
                       </Button>
                       <Button
