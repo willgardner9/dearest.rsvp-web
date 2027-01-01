@@ -25,7 +25,6 @@ import {
   hostLine,
   IconAction,
   PARTY_LINE,
-  PARTY_ROW_BG,
   PlusOneMark,
   PlusOneName,
   ROW_HEIGHT,
@@ -65,12 +64,11 @@ type RowProps = {
   actions: ReactNode;
   indent?: Level;
   lines?: TreeLine[];
-  header?: boolean;
 };
 
-function Row({ name, details, tags, actions, indent = 0, lines, header }: RowProps) {
+function Row({ name, details, tags, actions, indent = 0, lines }: RowProps) {
   return (
-    <Table.Tr h={ROW_HEIGHT} bg={header ? PARTY_ROW_BG : undefined}>
+    <Table.Tr h={ROW_HEIGHT}>
       <Cell indent={indent} lines={lines}>
         {name}
       </Cell>
@@ -231,7 +229,6 @@ export function PartyRows(props: PartyRowsProps) {
     rows.push(
       <Row
         key="party"
-        header
         name={
           <Group gap={4} wrap="nowrap">
             <ActionIcon
