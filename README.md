@@ -143,22 +143,24 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 
 ## Pages
 
-| Path                    | Who                 | Purpose                                                                                                                                                               |
-| ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/login`                | logged out          | Log in with email and password                                                                                                                                        |
-| `/signup`               | logged out          | Create an account                                                                                                                                                     |
-| `/verify-email`         | unverified          | "Check your inbox", resend the email, log out                                                                                                                         |
-| `/verify-email/confirm` | anyone              | Open the link from the verification email                                                                                                                             |
-| `/forgot-password`      | logged out          | Request a password reset email                                                                                                                                        |
-| `/reset-password`       | anyone              | Set a new password from the reset email link                                                                                                                          |
-| `/invite/$token`        | anyone              | Join a wedding from an invite                                                                                                                                         |
-| `/onboarding`           | verified, 0 wedding | Create the first wedding                                                                                                                                              |
-| `/new-wedding`          | verified            | Create another wedding. No link in the app points to it.                                                                                                              |
-| `/w/$tenantId`          | member              | Wedding home                                                                                                                                                          |
-| `/w/$tenantId/website`  | member              | The couple edits the pages and their text on the page. The panel has the page list, the page links, the theme, the website link, who can see the website, and Publish |
-| `/w/$tenantId/guests`   | member              | The guest list: add parties with names, tags and plus ones in a text box with a live preview, search them, and edit them in the table                                 |
-| `/w/$tenantId/details`  | member              | The wedding name and the wedding date                                                                                                                                 |
-| `/w/$tenantId/members`  | member              | Members, pending invites, and the invite form                                                                                                                         |
+| Path                           | Who                 | Purpose                                                                                                                                                               |
+| ------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`                       | logged out          | Log in with email and password                                                                                                                                        |
+| `/signup`                      | logged out          | Create an account                                                                                                                                                     |
+| `/verify-email`                | unverified          | "Check your inbox", resend the email, log out                                                                                                                         |
+| `/verify-email/confirm`        | anyone              | Open the link from the verification email                                                                                                                             |
+| `/forgot-password`             | logged out          | Request a password reset email                                                                                                                                        |
+| `/reset-password`              | anyone              | Set a new password from the reset email link                                                                                                                          |
+| `/invite/$token`               | anyone              | Join a wedding from an invite                                                                                                                                         |
+| `/onboarding`                  | verified, 0 wedding | Create the first wedding                                                                                                                                              |
+| `/new-wedding`                 | verified            | Create another wedding. No link in the app points to it.                                                                                                              |
+| `/w/$tenantId`                 | member              | Wedding home                                                                                                                                                          |
+| `/w/$tenantId/website`         | member              | The couple edits the pages and their text on the page. The panel has the page list, the page links, the theme, the website link, who can see the website, and Publish |
+| `/w/$tenantId/guests`          | member              | The guest list: add parties with names, tags and plus ones in a text box with a live preview, search them, and edit them in the table                                 |
+| `/w/$tenantId/events`          | member              | The events of the wedding: add, change and delete them                                                                                                                |
+| `/w/$tenantId/events/$eventId` | member              | The people that the couple invites to one event, one at a time, by party or by tag                                                                                    |
+| `/w/$tenantId/details`         | member              | The wedding name and the wedding date                                                                                                                                 |
+| `/w/$tenantId/members`         | member              | Members, pending invites, and the invite form                                                                                                                         |
 
 `/` goes to the right page for the user: log in, verify the email, onboarding, or the wedding that was open last.
 The session is an `HttpOnly` cookie from the API. The web app never reads a token.
