@@ -127,8 +127,8 @@ describe("party names, tags and plus ones", () => {
     guest(name, null, null, { plus_ones });
 
   it("a_party_part_gives_name_and_tags", () => {
-    expect(parseLines("The Smiths #Family: John #vegan")).toEqual([
-      line(1, [tagged("John", ["vegan"])], { name: "The Smiths", tags: ["family"] }),
+    expect(parseLines("The Smiths #Family: John #uni")).toEqual([
+      line(1, [tagged("John", ["uni"])], { name: "The Smiths", tags: ["family"] }),
     ]);
   });
 
@@ -187,8 +187,8 @@ describe("party names, tags and plus ones", () => {
 
   it.each([
     ["+1, John", "Put +1 after a name."],
-    ["John, Amanda, note: vegan", "Put only the party name and tags before the colon."],
-    ["John\tAmanda\tnote: vegan", "Put only the party name and tags before the colon."],
+    ["John, Amanda, note: uni", "Put only the party name and tags before the colon."],
+    ["John\tAmanda\tnote: uni", "Put only the party name and tags before the colon."],
     ["John +2", "Put a comma before +2."],
     ["John, +0", "Use +1 or more."],
     ["John, +2, a@x.com", "Add contact details after +1 only."],

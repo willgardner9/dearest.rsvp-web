@@ -58,7 +58,7 @@ For the plus one, the product owner picked a real guest that is linked to a host
 One line is one party. The app ignores empty lines.
 
 ```text
-The Smiths #family: John Smith, Amanda Smith #vegan
+The Smiths #family: John Smith, Amanda Smith #uni
 Priya Patel, +1 #work
 Sam Lee sam@example.com 07700 900123
 ```
@@ -143,7 +143,7 @@ An edit of one guest uses the `PUT` of the full party. The last save wins, as be
 | [ text box                 ] | [ Search                                  ] |
 | [                          ] | v The Smiths (2)    #family    Edit  Delete |
 |                              |     John Smith                 Edit  Remove |
-| Preview                      |     Amanda Smith    #vegan     Edit  Remove |
+| Preview                      |     Amanda Smith    #uni     Edit  Remove |
 | ...                          | v Priya Patel (2)   #work      Edit  Delete |
 |                              |     Priya Patel                Edit  Remove |
 | [ Add 3 parties ]            |       +1: TBC                  Edit  Remove |

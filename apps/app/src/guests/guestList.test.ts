@@ -44,7 +44,7 @@ const smiths = party(
   "1",
   [
     guest("John Smith", { email: "john@x.com", plus_ones: [plusOne("p1")] }),
-    guest("Amanda Smith", { phone: "07700 900123", tags: ["vegan"] }),
+    guest("Amanda Smith", { phone: "07700 900123", tags: ["uni"] }),
   ],
   { name: "The Smiths", tags: ["family"] },
 );
@@ -79,7 +79,7 @@ describe("searchParties", () => {
     expect(searchParties(all, "  ")).toEqual(all);
   });
 
-  it.each(["aman", "JOHN@X", "the smi", "vegan", "#vegan", "#FAM", "07700900123", "7700 900"])(
+  it.each(["aman", "JOHN@X", "the smi", "uni", "#uni", "#FAM", "07700900123", "7700 900"])(
     "the_query_%s_finds_the_full_party",
     (query) => {
       expect(searchParties(all, query)).toEqual([smiths]);
@@ -125,7 +125,7 @@ describe("removeQuestion", () => {
 
 describe("table helpers", () => {
   it("gives_each_tag_one_time", () => {
-    expect(tagsOf([smiths, { ...priya, tags: ["vegan"] }])).toEqual(["family", "vegan"]);
+    expect(tagsOf([smiths, { ...priya, tags: ["uni"] }])).toEqual(["family", "uni"]);
   });
 
   // A party can change between flat and not flat while a row is in edit.

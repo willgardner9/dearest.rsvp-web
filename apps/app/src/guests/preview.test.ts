@@ -52,8 +52,8 @@ describe("preview", () => {
     ]);
 
   it("one_guest_is_one_row_with_all_its_tags", () => {
-    expect(rows("#work: Priya sam@example.com #vegan")).toEqual([
-      [1, "Priya", "sam@example.com", ["work", "vegan"]],
+    expect(rows("#work: Priya sam@example.com #uni")).toEqual([
+      [1, "Priya", "sam@example.com", ["work", "uni"]],
     ]);
   });
 
