@@ -1,9 +1,10 @@
-import { Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Box, Button, Flex, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage, useParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { AddParties } from "../guests/AddParties";
+import { readHidden, saveHidden } from "../guests/addPanel";
 import { countText, searchParties } from "../guests/guestList";
 import { PartyTable } from "../guests/PartyTable";
 
@@ -19,9 +20,18 @@ function GuestList({ tenantId }: { tenantId: string }) {
   const { data: parties, isPending, isError, error } = useParties(tenantId);
   const [query, setQuery] = useState("");
   const found = searchParties(parties ?? [], query);
+  const [wantHidden, setWantHidden] = useState(readHidden);
+  // An empty list always shows the part that adds guests.
+  const hasParties = parties !== undefined && parties.length > 0;
+  const hidden = wantHidden && hasParties;
+
+  function setHidden(value: boolean) {
+    setWantHidden(value);
+    saveHidden(value);
+  }
 
   return (
-    <Stack gap="xl" maw={960} mx="auto" pt="xl" px="md">
+    <Stack gap="lg" pt="xl" px="md">
       <Group justify="space-between" align="baseline">
         <Title order={2}>Guest list</Title>
         {parties && (
@@ -30,28 +40,54 @@ function GuestList({ tenantId }: { tenantId: string }) {
           </Text>
         )}
       </Group>
-      <AddParties tenantId={tenantId} />
       {isPending && <Loader />}
       {isError && (
         <AppAlert kind="error" title="Could not load the guest list">
           {errorMessage(error)}
         </AppAlert>
       )}
-      {parties && parties.length > 0 && (
-        <>
-          <TextInput
-            aria-label="Search"
-            placeholder="Search"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-          {found.length === 0 ? (
-            <Text c="dimmed">No guest matches your search.</Text>
-          ) : (
-            <PartyTable tenantId={tenantId} parties={found} />
+      <Flex direction={{ base: "column", md: "row" }} align="stretch" gap="xl">
+        {/* The part stays in the page when hidden, so the typed text stays. */}
+        <Box
+          w={{ base: "100%", md: 400 }}
+          style={{ flex: "none", display: hidden ? "none" : undefined }}
+        >
+          <Stack gap="xs">
+            {hasParties && (
+              <Group justify="flex-end">
+                <Button size="xs" variant="subtle" onClick={() => setHidden(true)}>
+                  Hide
+                </Button>
+              </Group>
+            )}
+            <AddParties tenantId={tenantId} />
+          </Stack>
+        </Box>
+        <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
+          {hidden && (
+            <Group>
+              <Button variant="default" onClick={() => setHidden(false)}>
+                Add guests
+              </Button>
+            </Group>
           )}
-        </>
-      )}
+          {hasParties && (
+            <>
+              <TextInput
+                aria-label="Search"
+                placeholder="Search names or #tags"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+              />
+              {found.length === 0 ? (
+                <Text c="dimmed">No guest matches your search.</Text>
+              ) : (
+                <PartyTable tenantId={tenantId} parties={found} />
+              )}
+            </>
+          )}
+        </Stack>
+      </Flex>
     </Stack>
   );
 }
