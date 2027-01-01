@@ -3,8 +3,8 @@ import type { Party } from "../api";
 import { ApiError } from "../api/client";
 import {
   inviteErrorText,
-  inviteView,
-  partyState,
+  filterRows,
+  personRows,
   peopleIds,
   personClick,
   setInvited,
@@ -37,12 +37,6 @@ const set = (...ids: string[]) => new Set(ids);
 describe("invites", () => {
   it("people_are_in_the_order_of_the_rows", () => {
     expect(peopleIds(party)).toEqual(["h", "p", "g"]);
-  });
-
-  it("party_state_is_off_part_or_on", () => {
-    expect(partyState(party, set())).toBe("off");
-    expect(partyState(party, set("h"))).toBe("part");
-    expect(partyState(party, set("h", "p", "g"))).toBe("on");
   });
 
   it("set_invited_gives_only_the_ids_that_change", () => {
@@ -78,38 +72,39 @@ describe("invites", () => {
   });
 });
 
-describe("invite view", () => {
+describe("person rows", () => {
   const other: Party = {
     ...party,
     id: "other",
+    name: "The Others",
     tags: [],
-    guests: [{ ...person("z", ["university"]), plus_ones: [] }],
+    guests: [{ ...person("z", ["university"]), phone: "07700 900123", plus_ones: [] }],
   };
   const all = [party, other];
+  const ids = (tag: string | null, query: string) =>
+    filterRows(personRows(all), all, tag, query).map((row) => row.id);
 
-  it("with_no_filter_it_names_all_people", () => {
-    const view = inviteView(all, null, "");
-    expect(view.targetIds).toEqual(["h", "p", "g", "z"]);
-    expect(view.scope).toBe("all");
+  it("each_person_is_a_row_in_the_order_of_the_guest_list", () => {
+    expect(ids(null, "")).toEqual(["h", "p", "g", "z"]);
   });
 
-  // The chip shows the full party, but the buttons change only the people of the tag.
-  it("a_tag_names_only_the_people_of_the_tag", () => {
-    const view = inviteView(all, "uni", "");
-    expect(view.shown).toEqual([party]);
-    expect(view.targetIds).toEqual(["h", "p"]);
-    expect(view.scope).toBe("#uni");
+  it("a_row_says_who_it_comes_with", () => {
+    const [h, p, , z] = personRows(all);
+    expect(h.detail).toBe("h, g +1");
+    expect(p.detail).toBe("Guest of h");
+    expect(z.detail).toBe("The Others");
+    expect(h.tags).toEqual(["family", "uni"]);
   });
 
-  it("a_search_and_a_tag_work_together", () => {
-    expect(inviteView(all, "family", "z").shown).toEqual([]);
-    expect(inviteView(all, null, "z").targetIds).toEqual(["z"]);
-    expect(inviteView(all, "uni", "g").scope).toBe("shown");
+  it("a_tag_shows_only_the_people_of_the_tag", () => {
+    expect(ids("uni", "")).toEqual(["h", "p"]);
+    expect(ids("family", "")).toEqual(["h", "p", "g"]);
   });
 
-  it("a_tag_that_is_gone_is_no_filter", () => {
-    const view = inviteView(all, "gone", "");
-    expect(view.tag).toBeNull();
-    expect(view.shown).toEqual(all);
+  it("a_search_looks_at_the_name_the_party_the_tags_and_the_phone", () => {
+    expect(ids(null, "Others")).toEqual(["z"]);
+    expect(ids(null, "#kid")).toEqual(["p"]);
+    expect(ids(null, "900123")).toEqual(["z"]);
+    expect(ids("family", "z")).toEqual([]);
   });
 });

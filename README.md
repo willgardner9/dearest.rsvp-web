@@ -158,7 +158,7 @@ In production, the browser calls `https://api.dearest.rsvp` directly. The API mu
 | `/w/$tenantId/website`         | member              | The couple edits the pages and their text on the page. The panel has the page list, the page links, the theme, the website link, who can see the website, and Publish |
 | `/w/$tenantId/guests`          | member              | The guest list: add parties with names, tags and plus ones in a text box with a live preview, search them, and edit them in the table                                 |
 | `/w/$tenantId/events`          | member              | The events of the wedding: add, change and delete them                                                                                                                |
-| `/w/$tenantId/events/$eventId` | member              | A drawer on the events page: the people that the couple invites to one event, one at a time, by party or by tag                                                       |
+| `/w/$tenantId/events/$eventId` | member              | A drawer on the events page: who is invited to one event and who is not                                                                                               |
 | `/w/$tenantId/details`         | member              | The wedding name and the wedding date                                                                                                                                 |
 | `/w/$tenantId/members`         | member              | Members, pending invites, and the invite form                                                                                                                         |
 

@@ -119,28 +119,31 @@ Golf        Sun 13 Jun  10:00   Links Club    12 invited   Edit  Delete
 
 ```text
 Golf                                                   X
-Sun 13 Jun 10:00 · Links Club                 2 invited
+Sun 13 Jun 10:00 · Links Club
+[    Invited (2)    |    Not invited (38)    ]
 [ Search names or #tags ]
 ( #family ) ( #uni )
-                         Remove all (2)  [ Invite all (1) ]
-The Smiths #family                        [ Invite rest ]
-    John Smith                            [ ✓ Invited   ]
-    Amanda Smith                          [ Invite      ]
-Priya Patel                               [ ✓ Invited   ]
+[ ] Select all (3)
+[x] John Smith   #family                      The Smiths
+[x] TBC guest    #family             Guest of John Smith
+[ ] Priya Patel  #uni
+==========================================================
+                                      [ Invite 2 to Golf ]
 ```
 
 The invites open in a drawer on the right of the events page. The address stays.
 
-- The page shows the parties in the order of the guest list.
-- Each row has a button that shows "Invite" or "✓ Invited". A click changes it. The button
-  of a party invites all its people. When all are invited, it removes them.
-- A click on a host changes its plus ones also. A click on a plus one changes only that one.
-- A tag chip shows only the parties of the tag. A party tag names all people of the party.
+- Each person is one row. Two lists show who is invited and who is not.
+- A tick only selects a person. The button at the bottom invites or removes the selected
+  people of the list.
+- A tick on a host changes its plus ones also. A tick on a plus one changes only that one.
+- A tag chip shows only the people of the tag. A party tag names all people of the party.
   A guest tag names that person and the plus ones of that person.
-- The two bulk buttons act on the people of the current filter. Each gives its count.
-- The bulk remove asks first.
-- Each click saves. The button changes at once. If the save fails, it changes back and the
-  page shows the error.
+- "Select all" selects the people on the screen. A tick stays when the filter hides its
+  row, and the bar gives the number of those.
+- A remove asks first, in a dialog.
+- A save changes the lists at once. If the save fails, the people go back and the bar
+  shows the error.
 - An empty guest list shows a link to the guest list page.
 
 ## Tests
