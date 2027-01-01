@@ -1,5 +1,5 @@
 import { ActionIcon, Anchor, Code, Group, Paper, Stack, Text, Title, Tooltip } from "@mantine/core";
-import { CaretLineLeftIcon } from "@phosphor-icons/react";
+import { CaretLineLeftIcon, QuestionIcon } from "@phosphor-icons/react";
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { errorMessage, useAddParties } from "../api";
@@ -39,6 +39,12 @@ function Examples() {
   return (
     <Paper bg="stone.1" p="sm">
       <Stack gap={6}>
+        <Group gap={6}>
+          <QuestionIcon aria-hidden />
+          <Text size="sm" fw={500}>
+            How to write a line
+          </Text>
+        </Group>
         <Code>
           <Highlighted parts={highlight(SAMPLE, new Set())} />
         </Code>
@@ -148,8 +154,8 @@ export function AddParties({ tenantId, previewSlot, onHide, onAdded }: Props) {
         ref={box}
         errorLines={new Set(shownErrors(lines, hidden).map((item) => item.line))}
         aria-label="Guests, one party on each line"
-        description="Put a comma between guests. You can paste a list."
-        inputWrapperOrder={["label", "input", "description", "error"]}
+        // Grey text that goes when the user types, so it cannot be saved.
+        placeholder={"The Smiths #family: Jo, Sam, +1\nPriya Patel"}
         autosize
         minRows={6}
         maxRows={16}
