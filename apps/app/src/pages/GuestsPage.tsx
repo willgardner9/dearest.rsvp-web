@@ -27,7 +27,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
   // An empty list always shows the part that adds guests.
   const hasParties = parties !== undefined && parties.length > 0;
   const hidden = wantHidden && hasParties;
-  // A new list has no table, so the part that adds guests is in the middle of the page.
+  // A new list has no table yet. A text shows where the guests will be.
   const empty = parties !== undefined && parties.length === 0;
   // The preview of the new parties shows above the table.
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
@@ -38,7 +38,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <Stack gap="lg" pt="xl" px="md" w="100%" maw={empty ? 760 : undefined} mx="auto">
+    <Stack gap="lg" pt="xl" px="md">
       <Group justify="space-between" align="baseline">
         <Title order={2}>Guest list</Title>
         {parties && hasParties && (
@@ -53,14 +53,10 @@ function GuestList({ tenantId }: { tenantId: string }) {
           {errorMessage(error)}
         </AppAlert>
       )}
-      <Flex
-        direction={empty ? "column" : { base: "column", md: "row" }}
-        align="stretch"
-        gap={empty ? "sm" : "xl"}
-      >
+      <Flex direction={{ base: "column", md: "row" }} align="stretch" gap="xl">
         {/* The part stays in the page when hidden, so the typed text stays. */}
         <Box
-          w={empty ? "100%" : { base: "100%", md: 400 }}
+          w={{ base: "100%", md: 400 }}
           style={{ flex: "none", display: hidden ? "none" : undefined }}
         >
           <AddParties
@@ -73,6 +69,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
         </Box>
         <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
           <div ref={setPreviewSlot} />
+          {empty && <Text c="dimmed">Your guests will show here.</Text>}
           {hasParties && (
             <>
               {/* The button shares the line of the search, so the table does not move. */}

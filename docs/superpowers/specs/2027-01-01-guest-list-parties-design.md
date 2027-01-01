@@ -234,5 +234,5 @@ These changes replace the earlier rules for the examples and the preview.
 - The preview shows the new parties as faded table rows. The save button is in the preview.
 - Each plus one shows below its host in the preview.
 - A tag has one colour in the input, the preview and the table.
-- An empty list has one column in the middle of the page, without the guest count.
+- An empty list keeps the two columns, without the guest count.
 - The part that adds guests stays after a save.
