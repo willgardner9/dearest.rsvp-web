@@ -9,3 +9,9 @@ export function passwordError(text: string): string | null {
   if (length > MAX_PASSWORD_LENGTH) return `Use ${MAX_PASSWORD_LENGTH} characters or less.`;
   return null;
 }
+
+// The option that the page selects for the level of a site, or "" for no option. The API
+// can have a level that the page does not offer, so the check takes any text.
+export function levelOption(level: string): "open" | "password" | "" {
+  return level === "open" || level === "password" ? level : "";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { passwordError } from "./access";
+import { levelOption, passwordError } from "./access";
 
 describe("passwordError", () => {
   it("password_error_asks_for_an_empty_password", () => {
@@ -15,5 +15,16 @@ describe("passwordError", () => {
     expect(passwordError(" a ")).toBeNull();
     expect(passwordError("🌻".repeat(100))).toBeNull();
     expect(passwordError(` ${"a".repeat(100)} `)).toBeNull();
+  });
+});
+
+describe("levelOption", () => {
+  it("level_option_keeps_a_level_that_the_page_offers", () => {
+    expect(levelOption("open")).toBe("open");
+    expect(levelOption("password")).toBe("password");
+  });
+
+  it("level_option_selects_nothing_for_a_different_level", () => {
+    expect(levelOption("pin")).toBe("");
   });
 });
