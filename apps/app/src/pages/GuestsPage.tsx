@@ -21,7 +21,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
   const found = searchParties(parties ?? [], query);
 
   return (
-    <Stack gap="lg" maw={800}>
+    <Stack gap="xl" maw={960} mx="auto" pt="xl" px="md">
       <Group justify="space-between" align="baseline">
         <Title order={2}>Guest list</Title>
         {parties && (
@@ -37,7 +37,6 @@ function GuestList({ tenantId }: { tenantId: string }) {
           {errorMessage(error)}
         </AppAlert>
       )}
-      {parties?.length === 0 && <Text c="dimmed">No guests yet. Add your first party above.</Text>}
       {parties && parties.length > 0 && (
         <>
           <TextInput
