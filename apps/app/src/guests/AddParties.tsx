@@ -14,6 +14,7 @@ import {
 } from "@mantine/core";
 import {
   Fragment,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -24,7 +25,7 @@ import { errorMessage, useAddParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { partyCountText } from "./guestList";
 import { MAX_PARTIES, parseLines, type ParsedGuest, type ParsedLine } from "./parseParties";
-import { canAdd, lineAt, shownLines, typedLine } from "./preview";
+import { canAdd, lineAt, shownErrors, typedLine } from "./preview";
 
 const EXAMPLES = [
   ["Priya Patel", "One guest"],
@@ -32,11 +33,22 @@ const EXAMPLES = [
   ["Sam Lee sam@example.com 07700 900123", "With email and phone"],
 ] as const;
 
+// More errors than this push the parties out of view.
+const MAX_ERRORS = 5;
+
 function Guest({ name, email, phone }: ParsedGuest) {
   const contact = [email, phone].filter(Boolean).join(", ");
   return (
     <Group gap={6} wrap="wrap">
-      <Badge variant="light" tt="none" size="lg" maw="100%">
+      <Badge
+        variant="light"
+        tt="none"
+        size="lg"
+        maw="100%"
+        h="auto"
+        mih={26}
+        styles={{ label: { whiteSpace: "normal" } }}
+      >
         {name}
       </Badge>
       {contact && (
@@ -48,55 +60,74 @@ function Guest({ name, email, phone }: ParsedGuest) {
   );
 }
 
-function Preview({ lines, hidden }: { lines: ParsedLine[]; hidden: number | null }) {
+type PreviewProps = { lines: ParsedLine[]; hidden: number | null; cursor: number };
+
+function Preview({ lines, hidden, cursor }: PreviewProps) {
+  const list = useRef<HTMLDivElement>(null);
+  const errors = shownErrors(lines, hidden);
+  const parties = lines.filter((item) => item.error === null);
+
+  // Keep the party of the cursor line in view. This does not scroll the page.
+  useEffect(() => {
+    const view = list.current;
+    const row = view?.querySelector<HTMLElement>(`[data-line="${cursor}"]`);
+    if (!view || !row) return;
+    const box = view.getBoundingClientRect();
+    const { top, bottom } = row.getBoundingClientRect();
+    if (top < box.top) view.scrollTop -= box.top - top;
+    else if (bottom > box.bottom) view.scrollTop += bottom - box.bottom;
+  }, [lines, cursor]);
+
   return (
     <Paper bg="stone.1" p="md">
-      {lines.length === 0 ? (
-        <Stack gap="sm">
-          <Text size="sm" fw={500}>
-            Examples
-          </Text>
-          {EXAMPLES.map(([example, text]) => (
+      <Stack gap="sm">
+        <Text size="sm" fw={500}>
+          {lines.length === 0 ? "Examples" : `Preview: ${partyCountText(lines.length)}`}
+        </Text>
+        {/* The errors stay above the list, so a long list cannot hide them. */}
+        <div aria-live="polite">
+          {lines.length > MAX_PARTIES && (
+            <Text size="sm" c="red">
+              Add {MAX_PARTIES} parties or fewer at a time.
+            </Text>
+          )}
+          {errors.slice(0, MAX_ERRORS).map((item) => (
+            <Text key={item.line} size="sm" c="red" style={{ overflowWrap: "anywhere" }}>
+              Line {item.line}: {item.error}
+            </Text>
+          ))}
+          {errors.length > MAX_ERRORS && (
+            <Text size="sm" c="red">
+              More lines with errors: {errors.length - MAX_ERRORS}
+            </Text>
+          )}
+        </div>
+        {lines.length === 0 ? (
+          EXAMPLES.map(([example, text]) => (
             <div key={example}>
               <Code>{example}</Code>
               <Text size="xs" c="dimmed">
                 {text}
               </Text>
             </div>
-          ))}
-        </Stack>
-      ) : (
-        <Stack gap="sm">
-          <Text size="sm" fw={500}>
-            Preview: {partyCountText(lines.length)}
-          </Text>
-          {lines.length > MAX_PARTIES && (
-            <Text size="sm" c="red">
-              Add {MAX_PARTIES} parties or fewer at a time.
-            </Text>
-          )}
-          <ScrollArea.Autosize mah={360}>
+          ))
+        ) : (
+          <ScrollArea.Autosize mah={360} viewportRef={list}>
             <Stack gap="xs" style={{ overflowWrap: "anywhere" }}>
-              {shownLines(lines, hidden).map((item, index) => (
+              {parties.map((item, index) => (
                 <Fragment key={item.line}>
                   {index > 0 && <Divider />}
-                  {item.error === null ? (
-                    <Group gap="sm">
-                      {item.guests.map((guest, position) => (
-                        <Guest key={position} {...guest} />
-                      ))}
-                    </Group>
-                  ) : (
-                    <Text size="sm" c="red">
-                      Line {item.line}: {item.error}
-                    </Text>
-                  )}
+                  <Group gap="sm" data-line={item.line}>
+                    {item.guests.map((guest, position) => (
+                      <Guest key={position} {...guest} />
+                    ))}
+                  </Group>
                 </Fragment>
               ))}
             </Stack>
           </ScrollArea.Autosize>
-        </Stack>
-      )}
+        )}
+      </Stack>
     </Paper>
   );
 }
@@ -106,6 +137,7 @@ export function AddParties({ tenantId }: { tenantId: string }) {
   const [text, setText] = useState("");
   // The line whose error the preview does not show, because the user types on it.
   const [hidden, setHidden] = useState<number | null>(null);
+  const [cursor, setCursor] = useState(1);
   const box = useRef<HTMLTextAreaElement>(null);
   // `isPending` changes late, so a ref stops a second save.
   const saving = useRef(false);
@@ -135,6 +167,7 @@ export function AddParties({ tenantId }: { tenantId: string }) {
     const { inputType } = event.nativeEvent as InputEvent;
     setText(value);
     setHidden(typedLine(value, selectionStart, inputType));
+    setCursor(lineAt(value, selectionStart));
     if (add.isError) add.reset();
   }
 
@@ -143,6 +176,7 @@ export function AddParties({ tenantId }: { tenantId: string }) {
     const { value, selectionStart } = event.currentTarget;
     const line = lineAt(value, selectionStart);
     setHidden((old) => (old === line ? old : null));
+    setCursor(line);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -174,13 +208,14 @@ export function AddParties({ tenantId }: { tenantId: string }) {
           minRows={6}
           maxRows={16}
           readOnly={add.isPending}
+          error={shownErrors(lines, hidden).length > 0}
           value={text}
           onChange={onChange}
           onSelect={onSelect}
           onBlur={() => setHidden(null)}
           onKeyDown={onKeyDown}
         />
-        <Preview lines={lines} hidden={hidden} />
+        <Preview lines={lines} hidden={hidden} cursor={cursor} />
       </SimpleGrid>
       <Group justify="flex-end">
         <Button disabled={!canAdd(lines)} loading={add.isPending} onClick={save}>

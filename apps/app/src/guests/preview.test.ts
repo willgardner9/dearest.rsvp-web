@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { parseLines } from "./parseParties";
-import { canAdd, lineAt, shownLines, typedLine } from "./preview";
+import { canAdd, lineAt, shownErrors, shownLines, typedLine } from "./preview";
 
 const numbers = (text: string, hidden: number | null) =>
   shownLines(parseLines(text), hidden).map((line) => line.line);
@@ -21,6 +21,12 @@ describe("preview", () => {
     expect(numbers("Amy\nBo bo@", 2)).toEqual([1]);
     expect(numbers("Amy\nBo bo@", 1)).toEqual([1, 2]);
     expect(numbers("Amy\nBo bo@", null)).toEqual([1, 2]);
+  });
+
+  it("the_errors_are_a_separate_list", () => {
+    const lines = parseLines("Amy\nBo bo@\nCy cy@");
+    expect(shownErrors(lines, 3).map((line) => line.line)).toEqual([2]);
+    expect(shownErrors(lines, null).map((line) => line.line)).toEqual([2, 3]);
   });
 
   it("empty_lines_keep_the_numbers_of_the_box", () => {

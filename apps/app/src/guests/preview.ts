@@ -18,6 +18,11 @@ export function shownLines(lines: ParsedLine[], hidden: number | null): ParsedLi
   return lines.filter((item) => item.error === null || item.line !== hidden);
 }
 
+/** The errors that the preview shows. */
+export function shownErrors(lines: ParsedLine[], hidden: number | null): ParsedLine[] {
+  return shownLines(lines, hidden).filter((item) => item.error !== null);
+}
+
 /** A hidden error also stops the save, so give all lines here. */
 export function canAdd(lines: ParsedLine[]): boolean {
   return (
