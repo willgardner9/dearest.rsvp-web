@@ -9,12 +9,17 @@ function mockFetch(body: unknown, status = 200) {
   return fetchMock;
 }
 
+const guest = (name: string, email: string | null = null) => ({
+  name,
+  email,
+  phone: null,
+  tags: [],
+  plus_ones: [],
+});
+
 const parties = [
-  {
-    address: null,
-    guests: [{ name: "John", email: "john@x.com", phone: null }],
-  },
-  { address: null, guests: [{ name: "Priya", email: null, phone: null }] },
+  { name: null, tags: [], address: null, guests: [guest("John", "john@x.com")] },
+  { name: "The Patels", tags: ["family"], address: null, guests: [guest("Priya")] },
 ];
 
 describe("parties", () => {
@@ -40,8 +45,10 @@ describe("parties", () => {
 
   it("save_sends_the_address_and_the_guests", async () => {
     const body = {
+      name: null,
+      tags: [],
       address: "1 High Street",
-      guests: [{ id: "g1", name: "John", email: null, phone: null }],
+      guests: [{ id: "g1", ...guest("John") }],
     };
     const fetchMock = mockFetch({ id: "p1", ...body });
     await saveParty("t1", "p1", body);
