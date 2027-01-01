@@ -38,7 +38,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
   }
 
   return (
-    <Stack gap="lg" pt="xl" px="md">
+    <Stack>
       <Group justify="space-between" align="baseline">
         <Title order={2}>Guest list</Title>
         {parties && hasParties && (
