@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { meKeys, meQueryOptions } from "./api/auth";
 import type { Me } from "./api";
+import { EventsPage } from "./pages/EventsPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { GuestsPage } from "./pages/GuestsPage";
 import { InvitePage } from "./pages/InvitePage";
@@ -206,6 +207,12 @@ const guestsRoute = createRoute({
   component: GuestsPage,
 });
 
+const eventsRoute = createRoute({
+  getParentRoute: () => weddingRoute,
+  path: "/events",
+  component: EventsPage,
+});
+
 const membersRoute = createRoute({
   getParentRoute: () => weddingRoute,
   path: "/members",
@@ -227,6 +234,7 @@ const routeTree = rootRoute.addChildren([
     weddingHomeRoute,
     websiteRoute,
     guestsRoute,
+    eventsRoute,
     detailsRoute,
     membersRoute,
   ]),
