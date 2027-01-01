@@ -22,7 +22,7 @@ const MAX_TAG_LEN = 40;
 const MAX_TAGS = 10;
 // No phone number has more digits.
 const MAX_PHONE_DIGITS = 15;
-const MIN_PHONE_DIGITS = 7;
+export const MIN_PHONE_DIGITS = 7;
 
 // The same shape that the API accepts. A dot cannot start or end a part, or follow a dot.
 // A part of the domain cannot start or end with `-`.
@@ -30,7 +30,7 @@ const ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~-]+";
 const LABEL = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
 const EMAIL = new RegExp(`^${ATOM}(\\.${ATOM})*@${LABEL}(\\.${LABEL})+$`);
 const MAX_LOCAL_LEN = 64;
-const PHONE_RUN = /\+?\(?\d[\d\s().-]*/g;
+export const PHONE_RUN = /\+?\(?\d[\d\s().-]*/g;
 // A longer number after `+` is a phone number.
 const PLUS = new RegExp(`^\\+(\\d{1,${MIN_PHONE_DIGITS - 1}})$`);
 
@@ -39,7 +39,7 @@ const TOO_MANY_GUESTS = `Use ${MAX_GUESTS} guests or fewer in a party.`;
 
 // The API counts Unicode code points, so count them too.
 const length = (text: string) => [...text].length;
-const digits = (text: string) => text.replace(/\D/g, "").length;
+export const digits = (text: string) => text.replace(/\D/g, "").length;
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
 /** Take the `#` words out of a text. Give the text of an error for a bad tag. */

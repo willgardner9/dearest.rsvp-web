@@ -221,3 +221,7 @@ full parties. A query that starts with `#` looks at tags only.
 - The table columns have fixed widths.
 - A click on the tags of a row changes them in the cell. `Enter` or a click outside the field saves. `Escape` cancels.
 - The tags cell of a flat row shows the party tags and the guest tags. A save puts the list on the guest.
+- The input shows colours for the party name, tags, plus ones and contact details. A line with an error has a red line below it.
+- A row in edit keeps its height. Each field is in the column of its value.
+- The row actions are icon buttons. The question before a delete or a remove shows above the row.
+- The `Hide` button is an icon beside the `Add guests` title. The `Add guests` button shares the line of the search.

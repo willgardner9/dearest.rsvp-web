@@ -1,5 +1,11 @@
-import { ActionIcon, Badge, Button, Group, Table, Text } from "@mantine/core";
-import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { ActionIcon, Badge, Button, Group, Popover, Stack, Table, Text } from "@mantine/core";
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  UserPlusIcon,
+} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { errorMessage, type Guest, type Party, type PlusOne, type UpdatePartyBody } from "../api";
 import { guestsIn, isFlat, partyTitle, removeQuestion } from "./guestList";
@@ -14,7 +20,8 @@ import {
   type GuestFields,
   type PartyFields,
 } from "./partyForm";
-import { NO_GUEST, RowForm } from "./RowForms";
+import { Cell, IconAction, PlusOneMark, ROW_HEIGHT } from "./cells";
+import { EditRow, NO_GUEST } from "./EditRow";
 import { TagCell } from "./TagCell";
 
 /** `row` is `party`, `flat`, `new`, or the ID of a guest or a plus one. */
@@ -50,40 +57,16 @@ type RowProps = {
 
 function Row({ name, details, tags, actions, indent = 0 }: RowProps) {
   return (
-    <Table.Tr>
-      <Table.Td style={{ overflowWrap: "anywhere", paddingLeft: 8 + indent * 28 }}>{name}</Table.Td>
-      <Table.Td style={{ overflowWrap: "anywhere" }}>
+    <Table.Tr h={ROW_HEIGHT}>
+      <Cell indent={indent}>{name}</Cell>
+      <Cell>
         <Text size="xs" c="dimmed">
           {details}
         </Text>
-      </Table.Td>
-      <Table.Td>{tags}</Table.Td>
-      <Table.Td>{actions}</Table.Td>
+      </Cell>
+      <Cell>{tags}</Cell>
+      <Cell>{actions}</Cell>
     </Table.Tr>
-  );
-}
-
-const FullRow = ({ children }: { children: ReactNode }) => (
-  <Table.Tr>
-    <Table.Td colSpan={COLUMNS}>{children}</Table.Td>
-  </Table.Tr>
-);
-
-function Action({
-  label,
-  disabled,
-  color,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  color?: string;
-  onClick: () => void;
-}) {
-  return (
-    <Button size="compact-xs" variant="subtle" color={color} disabled={disabled} onClick={onClick}>
-      {label}
-    </Button>
   );
 }
 
@@ -115,43 +98,49 @@ export function PartyRows(props: PartyRowsProps) {
   const form = {
     allTags: props.allTags,
     saving,
-    error: props.saveError,
     onCancel: () => props.onEdit(null),
   };
 
-  /** The actions of a row, or the question before a delete or a remove. */
+  // The question shows above the row, so the row does not change its size.
   function actions(target: string, buttons: ReactNode) {
-    if (props.confirming !== target) {
-      return (
-        <Group gap={2} justify="flex-end" wrap="nowrap">
-          {buttons}
-        </Group>
-      );
-    }
+    const asked = props.confirming === target;
     return (
-      <Group gap="xs" justify="flex-end">
-        <Text size="sm">
-          {target === "party" ? "Delete this party?" : removeQuestion(party, target)}
-        </Text>
-        <Button
-          size="compact-xs"
-          color="red"
-          loading={saving}
-          onClick={() =>
-            target === "party" ? props.onDelete() : props.onSave(without(body(), target))
-          }
-        >
-          {target === "party" ? "Yes, delete" : "Yes, remove"}
-        </Button>
-        <Button
-          size="compact-xs"
-          variant="default"
-          disabled={saving}
-          onClick={() => props.onConfirm(null)}
-        >
-          No
-        </Button>
-      </Group>
+      <Popover opened={asked} position="bottom-end" shadow="md" withArrow trapFocus>
+        <Popover.Target>
+          <Group gap={2} justify="flex-end" wrap="nowrap">
+            {buttons}
+          </Group>
+        </Popover.Target>
+        <Popover.Dropdown>
+          {asked && (
+            <Stack gap="xs">
+              <Text size="sm">
+                {target === "party" ? "Delete this party?" : removeQuestion(party, target)}
+              </Text>
+              <Group gap="xs" justify="flex-end">
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  disabled={saving}
+                  onClick={() => props.onConfirm(null)}
+                >
+                  No
+                </Button>
+                <Button
+                  size="compact-xs"
+                  color="red"
+                  loading={saving}
+                  onClick={() =>
+                    target === "party" ? props.onDelete() : props.onSave(without(body(), target))
+                  }
+                >
+                  {target === "party" ? "Yes, delete" : "Yes, remove"}
+                </Button>
+              </Group>
+            </Stack>
+          )}
+        </Popover.Dropdown>
+      </Popover>
     );
   }
 
@@ -170,23 +159,38 @@ export function PartyRows(props: PartyRowsProps) {
   );
 
   const edit = (row: string) => (
-    <Action label="Edit" disabled={locked} onClick={() => props.onEdit(row)} />
+    <IconAction label="Edit" disabled={locked} onClick={() => props.onEdit(row)}>
+      <PencilSimpleIcon />
+    </IconAction>
   );
   const addGuest = (
-    <Action label="Add guest" disabled={locked} onClick={() => props.onEdit("new")} />
+    <IconAction label="Add guest" disabled={locked} onClick={() => props.onEdit("new")}>
+      <UserPlusIcon />
+    </IconAction>
   );
   const addPlusOne = (hostId: string) => (
-    <Action
+    <IconAction
       label="Add plus one"
       disabled={locked}
       onClick={() => props.onSave(withNewPlusOne(body(), hostId))}
-    />
+    >
+      <PlusOneMark />
+    </IconAction>
   );
   const deleteParty = (
-    <Action label="Delete" color="red" disabled={locked} onClick={() => props.onConfirm("party")} />
+    <IconAction
+      label="Delete"
+      color="red"
+      disabled={locked}
+      onClick={() => props.onConfirm("party")}
+    >
+      <TrashIcon />
+    </IconAction>
   );
   const remove = (id: string) => (
-    <Action label="Remove" color="red" disabled={locked} onClick={() => props.onConfirm(id)} />
+    <IconAction label="Remove" color="red" disabled={locked} onClick={() => props.onConfirm(id)}>
+      <TrashIcon />
+    </IconAction>
   );
 
   // The rows are one list with a key for each row. A party can change between flat and
@@ -196,13 +200,13 @@ export function PartyRows(props: PartyRowsProps) {
 
   if (editing === "party") {
     rows.push(
-      <FullRow key="party">
-        <RowForm
-          {...form}
-          party={partyFieldsOf(party)}
-          onSave={(_, fields) => props.onSave(withParty(body(), fields))}
-        />
-      </FullRow>,
+      <EditRow
+        {...form}
+        key="party"
+        indent={0}
+        party={partyFieldsOf(party)}
+        onSave={(_, fields) => props.onSave(withParty(body(), fields))}
+      />,
     );
   } else if (!flat) {
     rows.push(
@@ -245,18 +249,23 @@ export function PartyRows(props: PartyRowsProps) {
     // The edit of a flat row also has the fields of the party.
     const withPartyFields = editing === "flat" && index === 0;
     if (withPartyFields || editing === guest.id) {
+      const fields = fieldsOf(guest);
+      // A flat row shows the party tags and the guest tags as one list.
+      const tags = withPartyFields ? [...new Set([...party.tags, ...fields.tags])] : fields.tags;
       rows.push(
-        <FullRow key={guest.id}>
-          <RowForm
-            {...form}
-            guest={fieldsOf(guest)}
-            party={withPartyFields ? partyFieldsOf(party) : undefined}
-            onSave={(guestFields, partyFields) => {
-              const changed = withGuest(body(), guest.id, guestFields);
-              props.onSave(withPartyFields ? withParty(changed, partyFields) : changed);
-            }}
-          />
-        </FullRow>,
+        <EditRow
+          {...form}
+          key={guest.id}
+          indent={1}
+          guest={{ ...fields, tags }}
+          party={withPartyFields ? partyFieldsOf(party) : undefined}
+          onSave={(guestFields, partyFields) => {
+            const changed = withGuest(body(), guest.id, guestFields);
+            props.onSave(
+              withPartyFields ? withParty(changed, { ...partyFields, tags: [] }) : changed,
+            );
+          }}
+        />,
       );
     } else if (flat) {
       rows.push(
@@ -300,14 +309,15 @@ export function PartyRows(props: PartyRowsProps) {
     for (const plusOne of guest.plus_ones) {
       rows.push(
         editing === plusOne.id ? (
-          <FullRow key={plusOne.id}>
-            <RowForm
-              {...form}
-              nameRequired={false}
-              guest={fieldsOf(plusOne)}
-              onSave={(fields) => props.onSave(withGuest(body(), plusOne.id, fields))}
-            />
-          </FullRow>
+          <EditRow
+            {...form}
+            key={plusOne.id}
+            indent={2}
+            plusOne
+            nameRequired={false}
+            guest={fieldsOf(plusOne)}
+            onSave={(fields) => props.onSave(withGuest(body(), plusOne.id, fields))}
+          />
         ) : (
           <Row
             key={plusOne.id}
@@ -339,25 +349,26 @@ export function PartyRows(props: PartyRowsProps) {
 
   if (editing === "new") {
     rows.push(
-      <FullRow key="new">
-        <RowForm
-          {...form}
-          guest={NO_GUEST}
-          onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
-        />
-      </FullRow>,
+      <EditRow
+        {...form}
+        key="new"
+        indent={1}
+        guest={NO_GUEST}
+        onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
+      />,
     );
   }
 
-  const error =
-    props.removeError ?? (editing === null || editing.startsWith("tags:") ? props.saveError : null);
+  const error = props.removeError ?? props.saveError;
   if (error != null) {
     rows.push(
-      <FullRow key="error">
-        <Text size="sm" c="red">
-          {errorMessage(error)}
-        </Text>
-      </FullRow>,
+      <Table.Tr key="error">
+        <Table.Td colSpan={COLUMNS}>
+          <Text size="sm" c="red" role="alert">
+            Could not save the party. {errorMessage(error)}
+          </Text>
+        </Table.Td>
+      </Table.Tr>,
     );
   }
 

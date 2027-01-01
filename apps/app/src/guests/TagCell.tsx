@@ -1,5 +1,6 @@
 import { Badge, Group, TagsInput, Text, UnstyledButton } from "@mantine/core";
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { ONE_LINE_TAGS } from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags } from "./partyForm";
 
@@ -34,9 +35,9 @@ export function TagCell(props: Props) {
           + tag
         </Text>
       ) : (
-        <Group gap={4}>
+        <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
           {props.tags.map((tag) => (
-            <Badge key={tag} size="sm" variant="light" tt="none">
+            <Badge key={tag} size="sm" variant="light" tt="none" style={{ flex: "none" }}>
               {tag}
             </Badge>
           ))}
@@ -79,6 +80,7 @@ function TagField({ tags, name, saving, allTags, onSave, onCancel }: Props) {
       aria-label={`Tags of ${name}`}
       size="xs"
       autoFocus
+      styles={ONE_LINE_TAGS}
       data={allTags}
       maxTags={MAX_TAGS}
       splitChars={[",", " "]}

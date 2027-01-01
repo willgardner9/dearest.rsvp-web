@@ -57,34 +57,31 @@ function GuestList({ tenantId }: { tenantId: string }) {
           w={{ base: "100%", md: 400 }}
           style={{ flex: "none", display: hidden ? "none" : undefined }}
         >
-          <Stack gap="xs">
-            {hasParties && (
-              <Group justify="flex-end">
-                <Button size="xs" variant="subtle" onClick={() => setHidden(true)}>
-                  Hide
-                </Button>
-              </Group>
-            )}
-            <AddParties tenantId={tenantId} previewSlot={hidden ? null : previewSlot} />
-          </Stack>
+          <AddParties
+            tenantId={tenantId}
+            previewSlot={hidden ? null : previewSlot}
+            onHide={hasParties ? () => setHidden(true) : undefined}
+          />
         </Box>
         <Stack gap="sm" style={{ flex: 1, minWidth: 0 }}>
-          {hidden && (
-            <Group>
-              <Button variant="default" onClick={() => setHidden(false)}>
-                Add guests
-              </Button>
-            </Group>
-          )}
           <div ref={setPreviewSlot} />
           {hasParties && (
             <>
-              <TextInput
-                aria-label="Search"
-                placeholder="Search names or #tags"
-                value={query}
-                onChange={(event) => setQuery(event.currentTarget.value)}
-              />
+              {/* The button shares the line of the search, so the table does not move. */}
+              <Group gap="sm" wrap="nowrap">
+                {hidden && (
+                  <Button variant="default" onClick={() => setHidden(false)}>
+                    Add guests
+                  </Button>
+                )}
+                <TextInput
+                  aria-label="Search"
+                  placeholder="Search names or #tags"
+                  style={{ flex: 1 }}
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                />
+              </Group>
               {found.length === 0 ? (
                 <Text c="dimmed">No guest matches your search.</Text>
               ) : (
