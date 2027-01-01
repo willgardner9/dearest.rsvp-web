@@ -5,7 +5,8 @@ import { errorMessage, useParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { AddParties } from "../guests/AddParties";
 import { readHidden, saveHidden } from "../guests/addPanel";
-import { countText, searchParties } from "../guests/guestList";
+import { countText, liveEdit, shownParties, tagsOf } from "../guests/guestList";
+import type { RowEdit } from "../guests/PartyRows";
 import { PartyTable } from "../guests/PartyTable";
 
 const route = getRouteApi("/w/$tenantId/guests");
@@ -19,7 +20,9 @@ export function GuestsPage() {
 function GuestList({ tenantId }: { tenantId: string }) {
   const { data: parties, isPending, isError, error } = useParties(tenantId);
   const [query, setQuery] = useState("");
-  const found = searchParties(parties ?? [], query);
+  const [wantEdit, setEdit] = useState<RowEdit | null>(null);
+  const edit = liveEdit(parties ?? [], wantEdit);
+  const found = shownParties(parties ?? [], query, edit?.partyId ?? null);
   const [wantHidden, setWantHidden] = useState(readHidden);
   // An empty list always shows the part that adds guests.
   const hasParties = parties !== undefined && parties.length > 0;
@@ -82,7 +85,13 @@ function GuestList({ tenantId }: { tenantId: string }) {
               {found.length === 0 ? (
                 <Text c="dimmed">No guest matches your search.</Text>
               ) : (
-                <PartyTable tenantId={tenantId} parties={found} />
+                <PartyTable
+                  tenantId={tenantId}
+                  parties={found}
+                  allTags={tagsOf(parties)}
+                  edit={edit}
+                  onEdit={setEdit}
+                />
               )}
             </>
           )}

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Guest, Party, PlusOne } from "../api";
-import { countText, guestsIn, isFlat, partyTitle, searchParties } from "./guestList";
+import {
+  countText,
+  guestsIn,
+  isFlat,
+  liveEdit,
+  partyTitle,
+  removeQuestion,
+  searchParties,
+  shownParties,
+  tagsOf,
+} from "./guestList";
 
 const plusOne = (id: string, name: string | null = null): PlusOne => ({
   id,
@@ -83,5 +93,52 @@ describe("searchParties", () => {
 
   it.each(["#john", "#smiths", "Table 900", "zzz"])("the_query_%s_finds_nothing", (query) => {
     expect(searchParties(all, query)).toEqual([]);
+  });
+});
+
+describe("shownParties", () => {
+  it("keeps_the_party_in_edit_in_list_order", () => {
+    expect(shownParties(all, "zzz", "2")).toEqual([priya]);
+    expect(shownParties(all, "aman", "2")).toEqual([smiths, priya]);
+    expect(shownParties(all, "aman", null)).toEqual([smiths]);
+  });
+});
+
+describe("removeQuestion", () => {
+  const john = guest("John Smith", { plus_ones: [plusOne("t", "Tom"), plusOne("u")] });
+  const family = party("4", [john, guest("Amanda Smith")]);
+
+  it.each([
+    ["John Smith", "Remove John Smith, Tom and 1 TBC guest?"],
+    ["Amanda Smith", "Remove Amanda Smith?"],
+    ["t", "Remove Tom?"],
+    ["u", "Remove the TBC guest?"],
+  ])("asks_about_%s", (id, question) => {
+    expect(removeQuestion(family, id)).toBe(question);
+  });
+
+  it("counts_more_than_one_TBC_guest", () => {
+    const two = party("5", [guest("A", { plus_ones: [plusOne("1"), plusOne("2")] })]);
+    expect(removeQuestion(two, "A")).toBe("Remove A and 2 TBC guests?");
+  });
+});
+
+describe("table helpers", () => {
+  it("gives_each_tag_one_time", () => {
+    expect(tagsOf([smiths, { ...priya, tags: ["vegan"] }])).toEqual(["family", "vegan"]);
+  });
+
+  it.each([
+    ["1", "party", true],
+    ["1", "new", true],
+    ["1", "p1", true],
+    ["1", "flat", false],
+    ["1", "gone", false],
+    ["2", "flat", true],
+    ["2", "party", false],
+    ["9", "new", false],
+  ])("the_edit_of_party_%s_row_%s_stays_%s", (partyId, row, stays) => {
+    const edit = { partyId, row };
+    expect(liveEdit(all, edit)).toEqual(stays ? edit : null);
   });
 });
