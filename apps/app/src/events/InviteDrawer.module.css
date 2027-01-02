@@ -20,6 +20,11 @@
   background: var(--mantine-color-body);
 }
 
+/* Four tabs must fit in one line on a narrow screen. */
+.tabList [role="tab"] {
+  padding-inline: var(--mantine-spacing-sm);
+}
+
 .body {
   flex: 1;
   display: flex;

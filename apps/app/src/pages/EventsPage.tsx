@@ -18,6 +18,7 @@ import { DrawerEscapeContext } from "../events/drawerEscape";
 import drawerClasses from "../events/InviteDrawer.module.css";
 import { EventDetails } from "../events/EventDetails";
 import { invitedText, whenText } from "../events/eventForm";
+import { QuestionsTab } from "../events/QuestionsTab";
 import { RepliesTab } from "../events/RepliesTab";
 import { defaultTimeZone } from "../events/timeZones";
 
@@ -169,10 +170,15 @@ function EventList({ tenantId }: { tenantId: string }) {
               <Tabs.List mb="md" className={drawerClasses.tabList}>
                 <Tabs.Tab value="details">Details</Tabs.Tab>
                 <Tabs.Tab value="guests">Guests</Tabs.Tab>
+                <Tabs.Tab value="questions">Questions</Tabs.Tab>
                 <Tabs.Tab value="replies">Replies</Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="guests" className={drawerClasses.panel}>
                 <Outlet />
+              </Tabs.Panel>
+              {/* The panel stays mounted, so it keeps the text that is not saved. */}
+              <Tabs.Panel value="questions" className={drawerClasses.panel}>
+                {open && <QuestionsTab key={open.id} tenantId={tenantId} event={open} />}
               </Tabs.Panel>
               {/* A hidden panel stops its queries. They load again when the tab opens. */}
               <Tabs.Panel value="replies" className={drawerClasses.panel}>

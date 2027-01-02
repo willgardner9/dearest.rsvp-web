@@ -3,10 +3,13 @@ import {
   createEvent,
   deleteEvent,
   listEvents,
+  listReplies,
+  saveEventQuestions,
   updateEvent,
   updateEventInvites,
   type EventBody,
   type InvitesBody,
+  type QuestionsBody,
   type WeddingEvent,
 } from "./generated";
 import { partyKeys } from "./parties";
@@ -39,6 +42,27 @@ export async function changeInvites(tenantId: string, eventId: string, body: Inv
     body,
   });
   return data;
+}
+
+export async function saveQuestions(tenantId: string, eventId: string, body: QuestionsBody) {
+  const { data } = await saveEventQuestions({
+    path: { tenant_id: tenantId, event_id: eventId },
+    body,
+  });
+  return data;
+}
+
+// A save of questions replaces the full list. So the form compares with the event and the
+// replies as they are now in the API, not as they are in the cache.
+export async function loadEventNow(tenantId: string, eventId: string) {
+  const { data: events } = await listEvents({ path: { tenant_id: tenantId } });
+  const event = events.find(({ id }) => id === eventId);
+  // The API has no replies for a deleted event.
+  if (!event) return { events, event, replies: [] };
+  const { data: replies } = await listReplies({
+    path: { tenant_id: tenantId, event_id: eventId },
+  });
+  return { events, event, replies };
 }
 
 export function useEvents(tenantId: string) {
@@ -83,6 +107,32 @@ export function removeEventOptions(queryClient: QueryClient, tenantId: string) {
 export function useDeleteEvent(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation(removeEventOptions(queryClient, tenantId));
+}
+
+// The page shows the saved questions, with their new IDs, also before the next load.
+export function saveQuestionsOptions(queryClient: QueryClient, tenantId: string, eventId: string) {
+  const queryKey = eventKeys.list(tenantId);
+  return {
+    mutationFn: (body: QuestionsBody) => saveQuestions(tenantId, eventId, body),
+    onSuccess: async (saved: WeddingEvent) => {
+      // A load that started before the save has the old questions.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<WeddingEvent[]>(queryKey, (events) =>
+        events?.map((event) => (event.id === saved.id ? saved : event)),
+      );
+    },
+    // A save can delete answers.
+    onSettled: () =>
+      Promise.all([
+        reload(queryClient, tenantId)(),
+        queryClient.invalidateQueries({ queryKey: eventKeys.replies(tenantId, eventId) }),
+      ]),
+  };
+}
+
+export function useSaveQuestions(tenantId: string, eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(saveQuestionsOptions(queryClient, tenantId, eventId));
 }
 
 /** The list of events with the change of one event applied. */

@@ -8,8 +8,10 @@ import {
   changeInvites,
   eventKeys,
   invitesOptions,
+  loadEventNow,
   removeEvent,
   saveEvent,
+  saveQuestionsOptions,
 } from "./events";
 import { partyKeys } from "./parties";
 
@@ -145,5 +147,76 @@ describe("events", () => {
     const observer = new MutationObserver(queryClient, invitesOptions(queryClient, "t1", "e1"));
     await expect(observer.mutate({ add: ["g1"], remove: [] })).rejects.toBeDefined();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: partyKeys.list("t1") });
+  });
+
+  const meal = {
+    id: "q1",
+    kind: "text" as const,
+    label: "Meal",
+    required: true,
+    options: [],
+  };
+  const body = { questions: [{ ...meal, id: null }] };
+  const json = (value: unknown) => new Response(JSON.stringify(value));
+
+  it("load_event_now_gets_the_events_and_then_the_replies", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json([event("e1", [])]))
+      .mockResolvedValueOnce(json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(loadEventNow("t1", "e1")).resolves.toEqual({
+      events: [event("e1", [])],
+      event: event("e1", []),
+      replies: [],
+    });
+    expect(fetchMock.mock.calls.map(([request]) => (request as Request).url)).toEqual([
+      "http://api.test/tenants/t1/events",
+      "http://api.test/tenants/t1/events/e1/replies",
+    ]);
+  });
+
+  // The API has no replies for a deleted event.
+  it("load_event_now_does_not_load_the_replies_of_a_deleted_event", async () => {
+    const fetchMock = mockFetch([event("e2", [])]);
+    await expect(loadEventNow("t1", "e1")).resolves.toMatchObject({ event: undefined });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a_save_of_questions_shows_the_saved_questions_and_makes_the_replies_old", async () => {
+    const answer = { ...event("e1", []), questions: [meal] };
+    const fetchMock = mockFetch(answer);
+    const queryClient = new QueryClient();
+    const replies = eventKeys.replies("t1", "e1");
+    queryClient.setQueryData(eventKeys.list("t1"), [event("e1", []), event("e2", [])]);
+    queryClient.setQueryData(replies, []);
+    const observer = new MutationObserver(
+      queryClient,
+      saveQuestionsOptions(queryClient, "t1", "e1"),
+    );
+
+    await observer.mutate(body);
+
+    expect(sent(fetchMock).url).toBe("http://api.test/tenants/t1/events/e1/questions");
+    expect(sent(fetchMock).method).toBe("PUT");
+    expect(await sent(fetchMock).json()).toEqual(body);
+    expect(queryClient.getQueryData(eventKeys.list("t1"))).toEqual([answer, event("e2", [])]);
+    expect(queryClient.getQueryState(eventKeys.list("t1"))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(replies)?.isInvalidated).toBe(true);
+  });
+
+  it("a_failed_save_of_questions_loads_the_events_and_the_replies_again", async () => {
+    mockFetch({ error: "invalid_input" }, 400);
+    const queryClient = new QueryClient();
+    const replies = eventKeys.replies("t1", "e1");
+    queryClient.setQueryData(eventKeys.list("t1"), [event("e1", [])]);
+    queryClient.setQueryData(replies, []);
+    const observer = new MutationObserver(
+      queryClient,
+      saveQuestionsOptions(queryClient, "t1", "e1"),
+    );
+    await expect(observer.mutate(body)).rejects.toBeDefined();
+    expect(queryClient.getQueryState(eventKeys.list("t1"))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(replies)?.isInvalidated).toBe(true);
   });
 });
