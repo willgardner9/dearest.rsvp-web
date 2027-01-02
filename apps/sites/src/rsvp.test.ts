@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { attendField, nameField, type PartyRsvp } from "@dearest/blocks";
+import { attendField, nameField, shownNameField, type PartyRsvp } from "@dearest/blocks";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createApp } from "./app";
 import type { Assets } from "./assets";
@@ -555,6 +555,61 @@ describe("the reply", () => {
     expect(html).toContain(FAILED);
     expect(html).not.toContain(SAVED);
     expectTyped(html);
+  });
+
+  const EMPTY = "Choose Coming or Not coming, then send your reply.";
+
+  it.each<[string, Record<string, string>]>([
+    ["no field", { party: PARTY }],
+    ["a blank name that did not change", { party: PARTY, [nameField(PLUS_ONE)]: "" }],
+  ])("a_form_without_a_choice_saves_nothing: %s", async (_what, values) => {
+    const response = await send(values);
+    const html = await response.text();
+
+    expect(response.status).toBe(400);
+    expectPrivate(response);
+    expect(html).toContain(EMPTY);
+    expect(html).not.toContain("We saved your reply");
+    expect(guests.saveRsvp).not.toHaveBeenCalled();
+  });
+
+  it("a_reply_for_some_people_is_saved", async () => {
+    const response = await send({ party: PARTY, [johnField]: "yes" });
+
+    expect(response.status).toBe(303);
+    expect(guests.saveRsvp.mock.calls[0]![2]).toEqual({
+      replies: [body.replies[0]],
+      plus_one_names: [],
+    });
+  });
+
+  // The couple named the plus one after the guest got the form.
+  const couple = { ...guest, name: "Alex Roe" };
+  const namedParty = { ...party, events: [{ ...ceremony, people: [john, couple] }] };
+  const oldForm = {
+    ...fields,
+    [shownNameField(PLUS_ONE)]: "",
+    [nameField(PLUS_ONE)]: "",
+  };
+
+  it("a_blank_field_of_an_old_form_does_not_remove_a_name", async () => {
+    guests.readRsvp.mockResolvedValue({ kind: "ok", value: namedParty });
+
+    await send(oldForm);
+
+    expect(guests.saveRsvp.mock.calls[0]![2].plus_one_names).toEqual([]);
+  });
+
+  it("the_form_after_a_409_has_the_new_name", async () => {
+    guests.readRsvp
+      .mockResolvedValueOnce({ kind: "ok", value: party })
+      .mockResolvedValueOnce({ kind: "ok", value: namedParty });
+    guests.saveRsvp.mockResolvedValue({ kind: "changed" });
+
+    const html = await (await send(oldForm)).text();
+
+    expect(html).toContain(`name="${shownNameField(PLUS_ONE)}" value="Alex Roe"`);
+    expect(html).toMatch(new RegExp(`name="${nameField(PLUS_ONE)}"[^>]*value="Alex Roe"`));
   });
 
   const blessing = { ...ceremony, id: "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e42", name: "Blessing" };

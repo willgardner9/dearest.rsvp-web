@@ -30,7 +30,7 @@ export type RsvpView =
       rsvp: PartyRsvp;
       /** What the guest typed, by field name. It wins over the saved reply. */
       typed?: Record<string, string>;
-      notice?: "saved" | "changed" | "failed";
+      notice?: "saved" | "changed" | "failed" | "empty";
     };
 
 /** The URL of each form. */
@@ -41,6 +41,9 @@ export const attendField = (eventId: string, guestId: string) => `a:${eventId}:$
 
 /** The field for the name of a plus one. */
 export const nameField = (guestId: string) => `n:${guestId}`;
+
+/** The hidden field with the name of a plus one that the form showed. */
+export const shownNameField = (guestId: string) => `s:${guestId}`;
 
 /** For example `John Smith, Priya Patel and Sam Lee`. */
 export function namesText(names: string[]): string {

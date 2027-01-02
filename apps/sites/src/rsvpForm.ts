@@ -1,10 +1,11 @@
 // Read the reply form of the RSVP page.
-import { attendField, nameField, type PartyRsvp } from "@dearest/blocks";
+import { attendField, nameField, shownNameField, type PartyRsvp } from "@dearest/blocks";
 import type { SaveBody } from "./guestApi";
 
 /**
  * Read only the fields that the RSVP of the party has, so a form cannot name a different event
  * or person. `typed` has the values of those fields, to show them in the form again.
+ * A name is in `typed` only if the guest changed it, so the form shows the name as it is now.
  * `stale` is `true` if the form has a reply field or a name field that the RSVP does not have.
  * The invitation of the party then changed after the guest got the form.
  */
@@ -37,9 +38,13 @@ export function readForm(
       fields.add(nameAt);
       const name = form[nameAt];
       if (typeof name !== "string") continue;
-      typed[nameAt] = name;
+      // The name can change after the guest got the form. So compare with the shown name.
+      const current = person.name ?? "";
+      const shown = form[shownNameField(person.guestId)];
       const trimmed = name.trim();
-      if (trimmed !== (person.name ?? "")) {
+      if (trimmed === (typeof shown === "string" ? shown.trim() : current)) continue;
+      typed[nameAt] = name;
+      if (trimmed !== current) {
         body.plus_one_names.push({ guest_id: person.guestId, name: trimmed || null });
       }
     }

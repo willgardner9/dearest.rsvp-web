@@ -5,6 +5,7 @@ import {
   eventLine,
   nameField,
   namesText,
+  shownNameField,
   type RsvpActions,
   type RsvpEvent,
   type RsvpPerson,
@@ -15,6 +16,7 @@ const NOTICES = {
   saved: "Thank you. We saved your reply.",
   changed: "The invitation changed. Check your reply and send it again.",
   failed: "We could not save your reply. Try again.",
+  empty: "Choose Coming or Not coming, then send your reply.",
 };
 
 type FormView = Extract<RsvpView, { kind: "form" }>;
@@ -190,6 +192,7 @@ function Person({
             />
           </label>
           <small id={hintId}>You can add this later</small>
+          <input type="hidden" name={shownNameField(person.guestId)} value={person.name ?? ""} />
         </div>
       )}
       <div className={styles.choices}>

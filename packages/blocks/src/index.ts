@@ -14,7 +14,14 @@ export type {
   RichTextNode,
 } from "./richText";
 export { RsvpPart } from "./RsvpPart";
-export { attendField, eventLine, EXAMPLE_RSVP, nameField, namesText } from "./rsvpText";
+export {
+  attendField,
+  eventLine,
+  EXAMPLE_RSVP,
+  nameField,
+  namesText,
+  shownNameField,
+} from "./rsvpText";
 export type { PartyRsvp, RsvpActions, RsvpEvent, RsvpPerson, RsvpView } from "./rsvpText";
 export { SitePage } from "./SitePage";
 export { textBlock, TextSection } from "./textBlock";

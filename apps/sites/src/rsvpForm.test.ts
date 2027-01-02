@@ -106,11 +106,49 @@ describe("readForm", () => {
     (name) => {
       expect(readForm(rsvp, { "n:guest": name })).toEqual({
         body: { replies: [], plus_one_names: [] },
-        typed: { "n:guest": name },
+        typed: {},
         stale: false,
       });
     },
   );
+
+  // `s:` has the name that the form showed. A different person can change the name later.
+  it.each([
+    ["the couple set a name and the guest left the field blank", "", ""],
+    ["the couple changed the name and the guest did not", "Jo B", " Jo B "],
+  ])("does_not_read_a_name_that_the_guest_did_not_change: %s", (_what, shown, name) => {
+    expect(readForm(rsvp, { "s:guest": shown, "n:guest": name })).toEqual({
+      body: { replies: [], plus_one_names: [] },
+      typed: {},
+      stale: false,
+    });
+  });
+
+  it("sends_null_if_the_guest_cleared_the_name_that_the_form_showed", () => {
+    expect(readForm(rsvp, { "s:guest": "Jo Bloggs", "n:guest": "" })).toEqual({
+      body: { replies: [], plus_one_names: [{ guest_id: "guest", name: null }] },
+      typed: { "n:guest": "" },
+      stale: false,
+    });
+  });
+
+  it("sends_the_name_that_the_guest_typed", () => {
+    expect(readForm(rsvp, { "s:guest": "", "n:guest": " Sam " })).toEqual({
+      body: { replies: [], plus_one_names: [{ guest_id: "guest", name: "Sam" }] },
+      typed: { "n:guest": " Sam " },
+      stale: false,
+    });
+  });
+
+  it("does_not_send_a_typed_name_that_is_the_name_now", () => {
+    const form = { "s:guest": "", "n:guest": "Jo Bloggs" };
+
+    expect(readForm(rsvp, form).body.plus_one_names).toEqual([]);
+  });
+
+  it("does_not_report_a_shown_name_of_an_unknown_person", () => {
+    expect(readForm(rsvp, { "s:stranger": "Sam" }).stale).toBe(false);
+  });
 
   it("does_not_send_a_blank_name_for_a_plus_one_without_a_name", () => {
     const unnamed = {
