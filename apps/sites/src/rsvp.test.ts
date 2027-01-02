@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { attendField, nameField, shownNameField, type PartyRsvp } from "@dearest/blocks";
+import {
+  answerField,
+  attendField,
+  nameField,
+  shownNameField,
+  type PartyRsvp,
+} from "@dearest/blocks";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createApp } from "./app";
 import type { Assets } from "./assets";
@@ -431,8 +437,14 @@ describe("the reply", () => {
   const JOHN = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e31";
   const PLUS_ONE = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e32";
   const EVENT = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e41";
-  const john = { guestId: JOHN, name: "John Smith", plusOneOf: null, attending: null };
-  const guest = { guestId: PLUS_ONE, name: null, plusOneOf: "John Smith", attending: null };
+  const john = { guestId: JOHN, name: "John Smith", plusOneOf: null, attending: null, answers: {} };
+  const guest = {
+    guestId: PLUS_ONE,
+    name: null,
+    plusOneOf: "John Smith",
+    attending: null,
+    answers: {},
+  };
   const ceremony = {
     id: EVENT,
     name: "Ceremony",
@@ -441,6 +453,7 @@ describe("the reply", () => {
     timeZone: "Europe/London",
     place: null,
     note: null,
+    questions: [],
     people: [john, guest],
   };
   const party: PartyRsvp = { partyId: PARTY, names: ["John Smith"], events: [ceremony] };
@@ -456,8 +469,8 @@ describe("the reply", () => {
   };
   const body = {
     replies: [
-      { event_id: EVENT, guest_id: JOHN, attending: true },
-      { event_id: EVENT, guest_id: PLUS_ONE, attending: false },
+      { event_id: EVENT, guest_id: JOHN, attending: true, answers: {} },
+      { event_id: EVENT, guest_id: PLUS_ONE, attending: false, answers: {} },
     ],
     plus_one_names: [{ guest_id: PLUS_ONE, name: "Sam Lee" }],
   };
@@ -542,10 +555,10 @@ describe("the reply", () => {
   });
 
   it.each([
-    ["unavailable", 503],
-    ["rejected", 400],
-  ] as const)("a_failed_save_keeps_the_typed_reply: %s", async (kind, status) => {
-    guests.saveRsvp.mockResolvedValue({ kind });
+    ["unavailable", 503, { kind: "unavailable" }],
+    ["rejected", 400, { kind: "rejected", problems: [] }],
+  ] as const)("a_failed_save_keeps_the_typed_reply: %s", async (_kind, status, result) => {
+    guests.saveRsvp.mockResolvedValue(result as Awaited<ReturnType<GuestApi["saveRsvp"]>>);
 
     const response = await send();
     const html = await response.text();
@@ -659,6 +672,177 @@ describe("the reply", () => {
     expect(html).toContain('value="Sam Lee"');
   });
 
+  describe("with questions", () => {
+    const FOOD = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e51";
+    const MEAL = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e52";
+    const BEEF = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e61";
+    const food = {
+      id: FOOD,
+      kind: "text" as const,
+      label: "Food you cannot eat",
+      required: true,
+      options: [],
+    };
+    const meal = {
+      id: MEAL,
+      kind: "choice" as const,
+      label: "Your meal",
+      required: true,
+      options: [{ id: BEEF, label: "Beef" }],
+    };
+    const asked: PartyRsvp = {
+      ...party,
+      events: [{ ...ceremony, questions: [food, meal] }],
+    };
+    const johnFood = answerField(EVENT, JOHN, FOOD);
+    const johnMeal = answerField(EVENT, JOHN, MEAL);
+    const guestFood = answerField(EVENT, PLUS_ONE, FOOD);
+    // The plus one does not come. The form keeps the typed answer of that person also.
+    const answers = { [johnFood]: "<b>nuts</b>", [johnMeal]: BEEF, [guestFood]: "Kiwi" };
+    const values = { ...fields, ...answers };
+
+    function expectAnswers(html: string) {
+      expectTyped(html);
+      expect(html).toContain('value="&lt;b&gt;nuts&lt;/b&gt;"');
+      expect(html).not.toContain("<b>nuts");
+      expect(html).toContain('value="Kiwi"');
+    }
+    const selectedBeef = new RegExp(`<option value="${BEEF}" selected="">`);
+
+    beforeEach(() => {
+      guests.readRsvp.mockResolvedValue({ kind: "ok", value: asked });
+      guests.saveRsvp.mockResolvedValue({ kind: "ok", value: asked });
+    });
+
+    it("saves_the_answers_of_the_guests_who_come", async () => {
+      const response = await send(values);
+
+      expect(response.status).toBe(303);
+      expect(guests.saveRsvp.mock.calls[0]![2].replies).toEqual([
+        { ...body.replies[0], answers: { [FOOD]: "<b>nuts</b>", [MEAL]: BEEF } },
+        body.replies[1],
+      ]);
+    });
+
+    const problem = (guestId: string, questionId: string, code: string) => ({
+      eventId: EVENT,
+      guestId,
+      questionId,
+      code,
+    });
+
+    it("shows_the_problems_with_the_typed_values", async () => {
+      guests.saveRsvp.mockResolvedValue({
+        kind: "rejected",
+        problems: [problem(JOHN, FOOD, "too_long"), problem(JOHN, MEAL, "required")],
+      });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expectPrivate(response);
+      expect(html).toContain("We did not save your reply. Check the answers below.");
+      expect(html).not.toContain(FAILED);
+      expect(html).toContain("Use 500 characters or less.");
+      expect(html).toContain("Pick one.");
+      expect(html.match(/aria-invalid="true"/g)).toHaveLength(2);
+      expectAnswers(html);
+      expect(html).toMatch(selectedBeef);
+    });
+
+    it("shows_the_check_notice_for_a_problem_without_a_field", async () => {
+      guests.saveRsvp.mockResolvedValue({
+        kind: "rejected",
+        problems: [problem(JOHN, OTHER, "required")],
+      });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expect(html).toContain("We did not save your reply. Check the answers below.");
+    });
+
+    it("a_deleted_question_shows_the_new_form_with_the_other_answers", async () => {
+      const next = { ...asked, events: [{ ...ceremony, questions: [food] }] };
+      guests.readRsvp.mockResolvedValue({ kind: "ok", value: next });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(409);
+      expectPrivate(response);
+      expect(html).toContain(CHANGED);
+      expect(html).not.toContain("Your meal");
+      expectAnswers(html);
+      expect(guests.saveRsvp).not.toHaveBeenCalled();
+    });
+
+    it("a_question_that_goes_at_the_save_shows_the_new_form", async () => {
+      const next = { ...asked, events: [{ ...ceremony, questions: [food] }] };
+      guests.saveRsvp.mockResolvedValue({ kind: "changed" });
+      guests.readRsvp
+        .mockResolvedValueOnce({ kind: "ok", value: asked })
+        .mockResolvedValueOnce({ kind: "ok", value: next });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(409);
+      expect(html).toContain(CHANGED);
+      expect(html).not.toContain("Your meal");
+      expectAnswers(html);
+    });
+
+    it("keeps_the_typed_answers_if_the_save_fails", async () => {
+      guests.saveRsvp.mockResolvedValue({ kind: "unavailable" });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(503);
+      expect(html).toContain(FAILED);
+      expectAnswers(html);
+      expect(html).toMatch(selectedBeef);
+    });
+
+    it("keeps_the_typed_answers_of_a_form_without_a_choice", async () => {
+      const response = await send({ party: PARTY, ...answers });
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expect(html).toContain(EMPTY);
+      expect(html).toContain('value="Kiwi"');
+      expect(html).toMatch(selectedBeef);
+      expect(guests.saveRsvp).not.toHaveBeenCalled();
+    });
+
+    it("a_large_party_can_answer_twenty_questions", async () => {
+      const people = Array.from({ length: 50 }, () => ({ ...john, guestId: randomUUID() }));
+      const questions = Array.from({ length: 20 }, () => ({ ...meal, id: randomUUID() }));
+      const events = Array.from({ length: 10 }, () => ({
+        ...ceremony,
+        id: randomUUID(),
+        questions,
+        people,
+      }));
+      guests.readRsvp.mockResolvedValue({ kind: "ok", value: { ...party, events } });
+      const large: Record<string, string> = { party: PARTY };
+      for (const event of events) {
+        for (const { guestId } of people) {
+          large[attendField(event.id, guestId)] = "yes";
+          for (const { id } of questions) large[answerField(event.id, guestId, id)] = BEEF;
+        }
+      }
+
+      const response = await send(large);
+
+      expect(response.status).toBe(303);
+      expect(Object.keys(guests.saveRsvp.mock.calls[0]![2].replies[499]!.answers)).toHaveLength(20);
+    });
+  });
+
   it("a_large_party_can_reply", async () => {
     const people = Array.from({ length: 50 }, () => ({ ...john, guestId: randomUUID() }));
     const events = Array.from({ length: 10 }, () => ({ ...ceremony, id: randomUUID(), people }));
@@ -725,7 +909,7 @@ describe.each([
   ["_find", 200, 16],
   ["_pick", 303, 16],
   ["_forget", 303, 16],
-  ["_rsvp", 303, 512],
+  ["_rsvp", 303, 2048],
 ])("the form %s", (action, status, maxKiB) => {
   const path = `/to/alex-and-sam/${action}`;
   const fields = { name: "John Smith", party: PARTY };

@@ -15,7 +15,7 @@ import {
   readParty,
   writeParty,
 } from "./partyCookie";
-import { readForm } from "./rsvpForm";
+import { readForm, readProblems } from "./rsvpForm";
 import type { PublishedSite } from "./siteSource";
 
 // The parts of `createApp` that these routes use.
@@ -62,8 +62,9 @@ export async function openInvite(
   return c.redirect(hrefOf(slug, target), 303);
 }
 
-// A reply form has one field for each person at each event, so it can be large.
-const MAX_RSVP_BYTES = 512 * 1024;
+// A reply form has one field for each person at each event, and one for each question of
+// that event. So it can be large.
+const MAX_RSVP_BYTES = 2 * 1024 * 1024;
 
 // The party ID of the cookie. A link cookie needs the API.
 async function partyIdOf(deps: RsvpDeps, slug: string, known: KnownParty): Promise<Result<string>> {
@@ -240,6 +241,10 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
       if (next.kind === "unavailable") return deps.unavailablePage(c);
       if (next.kind === "missing") return toRsvpPage(c, slug, page);
       return show({ kind: "form", rsvp: next.value, typed, notice: "changed" }, 409);
+    }
+    if (result.kind === "rejected" && result.problems.length > 0) {
+      const errors = readProblems(rsvp.value, result.problems);
+      return show({ kind: "form", rsvp: rsvp.value, typed, errors, notice: "check" }, 400);
     }
     const status = result.kind === "rejected" ? 400 : 503;
     return show({ kind: "form", rsvp: rsvp.value, typed, notice: "failed" }, status);

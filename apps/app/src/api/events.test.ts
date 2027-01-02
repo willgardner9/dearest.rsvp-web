@@ -27,6 +27,7 @@ const details = {
   place: null,
   note: null,
   time_zone: "UTC",
+  questions: [],
 };
 
 const event = (id: string, guest_ids: string[]): WeddingEvent => ({ id, ...details, guest_ids });

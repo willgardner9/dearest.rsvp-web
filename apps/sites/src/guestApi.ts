@@ -10,10 +10,21 @@ import { TIMEOUT_MS } from "./siteSource";
 export type FoundParty = { id: string; names: string[] };
 export type Result<T> = { kind: "ok"; value: T } | { kind: "missing" } | { kind: "unavailable" };
 export type SaveBody = {
-  replies: { event_id: string; guest_id: string; attending: boolean }[];
+  replies: {
+    event_id: string;
+    guest_id: string;
+    attending: boolean;
+    /** By the ID of the question. */
+    answers: Record<string, string>;
+  }[];
   plus_one_names: { guest_id: string; name: string | null }[];
 };
-export type SaveResult = Result<PartyRsvp> | { kind: "changed" } | { kind: "rejected" };
+// An answer that the API does not accept.
+export type Problem = { eventId: string; guestId: string; questionId: string; code: string };
+export type SaveResult =
+  | Result<PartyRsvp>
+  | { kind: "changed" }
+  | { kind: "rejected"; problems: Problem[] };
 export type GuestApi = {
   partyByToken(slug: string, token: string): Promise<Result<FoundParty>>;
   partiesByName(slug: string, name: string): Promise<Result<FoundParty[]>>;
@@ -32,14 +43,22 @@ const personSchema = v.pipe(
     name: v.nullable(v.string()),
     plus_one_of: v.nullable(v.string()),
     attending: v.nullable(v.boolean()),
+    answers: v.record(v.string(), v.string()),
   }),
-  v.transform(({ guest_id, name, plus_one_of, attending }) => ({
+  v.transform(({ guest_id, plus_one_of, ...person }) => ({
+    ...person,
     guestId: guest_id,
-    name,
     plusOneOf: plus_one_of,
-    attending,
   })),
 );
+
+const questionSchema = v.object({
+  id: v.string(),
+  kind: v.picklist(["text", "choice"]),
+  label: v.string(),
+  required: v.boolean(),
+  options: v.array(v.object({ id: v.string(), label: v.string() })),
+});
 
 const eventSchema = v.pipe(
   v.object({
@@ -50,6 +69,7 @@ const eventSchema = v.pipe(
     time_zone: v.string(),
     place: v.nullable(v.string()),
     note: v.nullable(v.string()),
+    questions: v.array(questionSchema),
     people: v.array(personSchema),
   }),
   v.transform(({ start_time, time_zone, ...event }) => ({
@@ -64,11 +84,34 @@ const rsvpSchema = v.pipe(
   v.transform(({ party_id, names, events }): PartyRsvp => ({ partyId: party_id, names, events })),
 );
 
+// The body of a `400` for answers that are not good.
+const problemsSchema = v.pipe(
+  v.object({
+    problems: v.array(
+      v.pipe(
+        v.object({
+          event_id: v.string(),
+          guest_id: v.string(),
+          question_id: v.string(),
+          code: v.string(),
+        }),
+        v.transform(({ event_id, guest_id, question_id, code }): Problem => ({
+          eventId: event_id,
+          guestId: guest_id,
+          questionId: question_id,
+          code,
+        })),
+      ),
+    ),
+  }),
+  v.transform(({ problems }) => problems),
+);
+
 // `status` is `null` if there is no answer, or if the body is not valid.
 type Answer<T> =
   | { kind: "ok"; value: T }
   | { kind: "missing" }
-  | { kind: "failed"; status: number | null };
+  | { kind: "failed"; status: number | null; problems: Problem[] };
 
 // The API takes a JSON body only with this header.
 const jsonBody = (method: string, body: unknown): RequestInit => ({
@@ -100,6 +143,7 @@ export function createGuestApi(options: {
   ): Promise<Answer<T>> {
     let reason: string;
     let status: number | null = null;
+    let problems: Problem[] = [];
     try {
       const response = await request(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.status === 200) {
@@ -107,10 +151,16 @@ export function createGuestApi(options: {
         if (body.success) return { kind: "ok", value: body.output };
         reason = "bad body";
       } else {
-        // Release the connection. This code does not read the body.
-        await response.body?.cancel();
-        if (response.status === 404) return { kind: "missing" };
         status = response.status;
+        if (status === 400) {
+          // A `400` without problems, or with a body that is not JSON, gives an empty list.
+          const body = v.safeParse(problemsSchema, await response.json().catch(() => null));
+          if (body.success) problems = body.output;
+        } else {
+          // Release the connection. This code does not read the body.
+          await response.body?.cancel();
+        }
+        if (status === 404) return { kind: "missing" };
         reason = `status ${status}`;
       }
     } catch (error) {
@@ -118,7 +168,7 @@ export function createGuestApi(options: {
       reason = error instanceof Error ? error.name : "unknown error";
     }
     log(`sites: a call to the API failed (${reason})`);
-    return { kind: "failed", status };
+    return { kind: "failed", status, problems };
   }
 
   async function read<T>(
@@ -150,7 +200,7 @@ export function createGuestApi(options: {
       );
       if (answer.kind !== "failed") return answer;
       if (answer.status === 409) return { kind: "changed" };
-      if (answer.status === 400) return { kind: "rejected" };
+      if (answer.status === 400) return { kind: "rejected", problems: answer.problems };
       return { kind: "unavailable" };
     },
   };

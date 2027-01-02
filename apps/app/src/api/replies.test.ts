@@ -5,7 +5,12 @@ import { eventKeys, invitesOptions, removeEventOptions } from "./events";
 import { partiesOptions } from "./parties";
 import { repliesOptions } from "./replies";
 
-const reply = { guest_id: "g1", attending: true, updated_at: "2027-01-02T10:00:00Z" };
+const reply = {
+  guest_id: "g1",
+  attending: true,
+  updated_at: "2027-01-02T10:00:00Z",
+  answers: {},
+};
 
 // A new response for each call, because a body is read one time.
 function mockFetch(body: unknown) {

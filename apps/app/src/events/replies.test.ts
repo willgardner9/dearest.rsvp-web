@@ -31,6 +31,7 @@ const event = (guest_ids: string[]): WeddingEvent => ({
   place: null,
   note: null,
   time_zone: "UTC",
+  questions: [],
   guest_ids,
 });
 
@@ -38,6 +39,7 @@ const reply = (guest_id: string, attending: boolean): EventReply => ({
   guest_id,
   attending,
   updated_at: "2027-01-02T10:00:00Z",
+  answers: {},
 });
 
 describe("replies", () => {

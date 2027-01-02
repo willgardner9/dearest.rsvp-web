@@ -9,6 +9,7 @@ const event: RsvpEvent = {
   timeZone: "Europe/London",
   place: "St Mary's",
   note: null,
+  questions: [],
   people: [],
 };
 

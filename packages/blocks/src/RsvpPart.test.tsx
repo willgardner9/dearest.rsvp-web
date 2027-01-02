@@ -1,19 +1,39 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { RsvpPart } from "./RsvpPart";
-import type { PartyRsvp, RsvpEvent, RsvpPerson, RsvpView } from "./rsvpText";
+import {
+  answerField,
+  type PartyRsvp,
+  type RsvpEvent,
+  type RsvpPerson,
+  type RsvpQuestion,
+  type RsvpView,
+} from "./rsvpText";
 
 const actions = { find: "/x/_find", pick: "/x/_pick", forget: "/x/_forget", save: "/x/_save" };
 
 const render = (view: RsvpView) => renderToStaticMarkup(<RsvpPart view={view} actions={actions} />);
 
-const john: RsvpPerson = { guestId: "g1", name: "John Smith", plusOneOf: null, attending: true };
-const priya: RsvpPerson = { guestId: "g2", name: "Priya Patel", plusOneOf: null, attending: null };
+const john: RsvpPerson = {
+  guestId: "g1",
+  name: "John Smith",
+  plusOneOf: null,
+  attending: true,
+  answers: {},
+};
+const priya: RsvpPerson = {
+  guestId: "g2",
+  name: "Priya Patel",
+  plusOneOf: null,
+  attending: null,
+  answers: {},
+};
 const plusOne: RsvpPerson = {
   guestId: "g3",
   name: null,
   plusOneOf: "John Smith",
   attending: false,
+  answers: {},
 };
 const ceremony: RsvpEvent = {
   id: "e1",
@@ -23,6 +43,7 @@ const ceremony: RsvpEvent = {
   timeZone: "Europe/London",
   place: "The Chapel",
   note: "Come early.",
+  questions: [],
   people: [john, priya],
 };
 const reception: RsvpEvent = {
@@ -222,6 +243,7 @@ describe("RsvpPart form", () => {
     ["changed", "alert", "The invitation changed. Check your reply and send it again."],
     ["failed", "alert", "We could not save your reply. Try again."],
     ["empty", "alert", "Choose Coming or Not coming, then send your reply."],
+    ["check", "alert", "We did not save your reply. Check the answers below."],
   ] as const)("shows_the_notice: %s", (notice, role, message) => {
     expect(form({ notice })).toMatch(new RegExp(`<p [^>]*role="${role}"[^>]*>${message}</p>`));
   });
@@ -231,5 +253,152 @@ describe("RsvpPart form", () => {
 
     expect(html).not.toContain('role="alert"');
     expect(html).not.toContain('role="status"');
+  });
+});
+
+describe("RsvpPart questions", () => {
+  const food: RsvpQuestion = {
+    id: "q1",
+    kind: "text",
+    label: "Food you cannot eat",
+    required: false,
+    options: [],
+  };
+  const meal: RsvpQuestion = {
+    id: "q2",
+    kind: "choice",
+    label: "Your meal",
+    required: true,
+    options: [
+      { id: "o1", label: "Beef" },
+      { id: "o2", label: "Fish" },
+    ],
+  };
+  const foodField = answerField("e1", "g1", "q1");
+  const mealField = answerField("e1", "g1", "q2");
+
+  const asked = (
+    answers: Record<string, string> = {},
+    extra: Partial<Extract<RsvpView, { kind: "form" }>> = {},
+  ) =>
+    render({
+      kind: "form",
+      rsvp: {
+        ...rsvp,
+        events: [{ ...ceremony, questions: [food, meal], people: [{ ...john, answers }] }],
+      },
+      ...extra,
+    });
+
+  const input = (html: string) => inputs(html, foodField)[0]!;
+  const select = (html: string) =>
+    html.match(new RegExp(`<select [^>]*name="${mealField}"[^>]*>.*?</select>`))![0];
+  const options = (html: string) =>
+    [...select(html).matchAll(/<option ([^>]*)>(.*?)<\/option>/g)].map(([, attributes, text]) => ({
+      value: attributes!.match(/value="([^"]*)"/)![1],
+      text,
+      selected: attributes!.includes('selected=""'),
+    }));
+  const selected = (html: string) => options(html).filter((option) => option.selected);
+  const idOf = (tag: string) => tag.match(/ id="([^"]+)"/)![1];
+  const labelOf = (html: string, tag: string) =>
+    html.match(new RegExp(`<label [^>]*for="${idOf(tag)}"[^>]*>(.*?)</label>`))![1];
+
+  it("has_a_field_name_with_the_three_ids", () => {
+    expect(foodField).toBe("q:e1:g1:q1");
+  });
+
+  it("shows_a_text_question_as_an_input_with_a_label", () => {
+    const html = asked();
+
+    expect(input(html)).toContain('type="text"');
+    expect(input(html).toLowerCase()).toContain('maxlength="500"');
+    expect(labelOf(html, input(html))).toBe("Food you cannot eat (optional)");
+  });
+
+  it("shows_a_choice_question_as_a_list_with_a_label", () => {
+    const html = asked();
+
+    expect(labelOf(html, select(html))).toBe("Your meal");
+    expect(options(html).map(({ value, text }) => [value, text])).toEqual([
+      ["", "Choose…"],
+      ["o1", "Beef"],
+      ["o2", "Fish"],
+    ]);
+  });
+
+  it("shows_the_questions_of_each_person_in_the_group_of_the_person", () => {
+    const html = render({
+      kind: "form",
+      rsvp: { ...rsvp, events: [{ ...ceremony, questions: [food] }] },
+    });
+    const groups = [...html.matchAll(/<fieldset.*?<\/fieldset>/g)].map(([group]) => group);
+
+    expect(groups).toHaveLength(2);
+    expect(inputs(groups[0]!, foodField)).toHaveLength(1);
+    expect(inputs(groups[1]!, answerField("e1", "g2", "q1"))).toHaveLength(1);
+    expect(idOf(input(html))).not.toBe(idOf(inputs(html, answerField("e1", "g2", "q1"))[0]!));
+  });
+
+  it("shows_the_saved_answers", () => {
+    const html = asked({ q1: "Nuts", q2: "o2" });
+
+    expect(input(html)).toContain('value="Nuts"');
+    expect(selected(html).map(({ value }) => value)).toEqual(["o2"]);
+  });
+
+  it("shows_the_typed_answers_and_not_the_saved_ones", () => {
+    const html = asked({ q1: "Nuts", q2: "o2" }, { typed: { [foodField]: "", [mealField]: "o1" } });
+
+    expect(input(html)).toContain('value=""');
+    expect(selected(html).map(({ value }) => value)).toEqual(["o1"]);
+  });
+
+  // A browser then shows the first option, which is `Choose…`.
+  it("selects_no_option_for_a_saved_option_that_is_not_there", () => {
+    const html = asked({ q2: "gone" });
+
+    expect(selected(html)).toEqual([]);
+    expect(options(html)[0]!.text).toBe("Choose…");
+  });
+
+  it("joins_each_error_to_its_field", () => {
+    const html = asked(
+      {},
+      { errors: { [foodField]: "Use 500 characters or less.", [mealField]: "Pick one." } },
+    );
+
+    for (const [tag, message] of [
+      [input(html), "Use 500 characters or less."],
+      [select(html).match(/<select [^>]*>/)![0], "Pick one."],
+    ] as const) {
+      expect(tag).toContain('aria-invalid="true"');
+      const id = tag.match(/aria-describedby="([^"]+)"/)![1];
+      expect(html).toMatch(new RegExp(`<p [^>]*id="${id}"[^>]*>${message}</p>`));
+    }
+  });
+
+  it("marks_no_field_without_an_error", () => {
+    const html = asked();
+
+    expect(html).not.toContain("aria-invalid");
+    expect(html).not.toContain("aria-describedby");
+  });
+
+  // The browser cannot know if the person comes.
+  it("requires_no_field", () => {
+    expect(asked()).not.toContain('required=""');
+  });
+
+  it("shows_html_as_text", () => {
+    const html = asked({ q1: "<b>nuts</b>" }, { errors: { [foodField]: "<b>error</b>" } });
+
+    expect(html).not.toContain("<b>");
+    expect(input(html)).toContain('value="&lt;b&gt;nuts&lt;/b&gt;"');
+  });
+
+  it("shows_nothing_for_an_event_without_questions", () => {
+    expect(form()).not.toContain("<select");
+    expect(form()).not.toContain('name="q:');
   });
 });

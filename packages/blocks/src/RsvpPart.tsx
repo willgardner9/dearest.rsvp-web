@@ -1,14 +1,17 @@
 import { useId, type ReactNode } from "react";
 import styles from "./RsvpPart.module.css";
 import {
+  answerField,
   attendField,
   eventLine,
   nameField,
   namesText,
   shownNameField,
   type RsvpActions,
+  type RsvpErrors,
   type RsvpEvent,
   type RsvpPerson,
+  type RsvpQuestion,
   type RsvpView,
 } from "./rsvpText";
 
@@ -17,6 +20,7 @@ const NOTICES = {
   changed: "The invitation changed. Check your reply and send it again.",
   failed: "We could not save your reply. Try again.",
   empty: "Choose Coming or Not coming, then send your reply.",
+  check: "We did not save your reply. Check the answers below.",
 };
 
 type FormView = Extract<RsvpView, { kind: "form" }>;
@@ -83,7 +87,7 @@ function Pick({ parties, action }: { parties: { id: string; names: string[] }[];
 }
 
 function Reply({ view, actions }: { view: FormView; actions: RsvpActions }) {
-  const { rsvp, typed = {}, notice } = view;
+  const { rsvp, typed = {}, errors = {}, notice } = view;
   // The name field of a plus one shows one time, at the first event of that person.
   const nameAt = new Map<string, string>();
   for (const event of rsvp.events) {
@@ -113,7 +117,7 @@ function Reply({ view, actions }: { view: FormView; actions: RsvpActions }) {
         <form method="post" action={actions.save} className={styles.column}>
           <input type="hidden" name="party" value={rsvp.partyId} />
           {rsvp.events.map((event) => (
-            <EventPart key={event.id} event={event} typed={typed} nameAt={nameAt} />
+            <EventPart key={event.id} event={event} typed={typed} errors={errors} nameAt={nameAt} />
           ))}
           <button type="submit" className={styles.button}>
             Send reply
@@ -127,10 +131,12 @@ function Reply({ view, actions }: { view: FormView; actions: RsvpActions }) {
 function EventPart({
   event,
   typed,
+  errors,
   nameAt,
 }: {
   event: RsvpEvent;
   typed: Record<string, string>;
+  errors: RsvpErrors;
   /** The event that has the name field, by the ID of the plus one. */
   nameAt: Map<string, string>;
 }) {
@@ -145,7 +151,9 @@ function EventPart({
           key={person.guestId}
           eventId={event.id}
           person={person}
+          questions={event.questions}
           typed={typed}
+          errors={errors}
           asksName={nameAt.get(person.guestId) === event.id}
         />
       ))}
@@ -161,12 +169,16 @@ const CHOICES = [
 function Person({
   eventId,
   person,
+  questions,
   typed,
+  errors,
   asksName,
 }: {
   eventId: string;
   person: RsvpPerson;
+  questions: RsvpQuestion[];
   typed: Record<string, string>;
+  errors: RsvpErrors;
   asksName: boolean;
 }) {
   const hintId = useId();
@@ -208,6 +220,69 @@ function Person({
           </label>
         ))}
       </div>
+      {questions.length > 0 && (
+        <div className={styles.questions}>
+          {questions.map((question) => {
+            const answer = answerField(eventId, person.guestId, question.id);
+            return (
+              <Question
+                key={question.id}
+                name={answer}
+                question={question}
+                value={typed[answer] ?? person.answers[question.id] ?? ""}
+                error={errors[answer]}
+              />
+            );
+          })}
+        </div>
+      )}
     </fieldset>
+  );
+}
+
+// No field has `required`, because the browser cannot know if the person comes.
+function Question({
+  name,
+  question,
+  value,
+  error,
+}: {
+  name: string;
+  question: RsvpQuestion;
+  value: string;
+  error: string | undefined;
+}) {
+  const id = useId();
+  const errorId = useId();
+  const field = {
+    id,
+    name,
+    defaultValue: value,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? errorId : undefined,
+  };
+  return (
+    <div className={styles.question}>
+      <label htmlFor={id}>
+        {question.required ? question.label : `${question.label} (optional)`}
+      </label>
+      {question.kind === "text" ? (
+        <input {...field} type="text" maxLength={500} className={styles.input} />
+      ) : (
+        <select {...field} className={`${styles.input} ${styles.select}`}>
+          <option value="">Choose…</option>
+          {question.options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      )}
+      {error && (
+        <p id={errorId} className={styles.alert}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

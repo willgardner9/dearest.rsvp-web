@@ -1,13 +1,22 @@
 // Read the reply form of the RSVP page.
-import { attendField, nameField, shownNameField, type PartyRsvp } from "@dearest/blocks";
-import type { SaveBody } from "./guestApi";
+import {
+  answerField,
+  attendField,
+  nameField,
+  shownNameField,
+  type PartyRsvp,
+  type RsvpErrors,
+} from "@dearest/blocks";
+import type { Problem, SaveBody } from "./guestApi";
 
 /**
  * Read only the fields that the RSVP of the party has, so a form cannot name a different event
  * or person. `typed` has the values of those fields, to show them in the form again.
  * A name is in `typed` only if the guest changed it, so the form shows the name as it is now.
- * `stale` is `true` if the form has a reply field or a name field that the RSVP does not have.
- * The invitation of the party then changed after the guest got the form.
+ * `typed` has each answer, also of a person who does not come. `body` has only the answers
+ * of a person who comes, without the blank ones.
+ * `stale` is `true` if the form has a reply field, a name field or an answer field that the
+ * RSVP does not have. The invitation of the party then changed after the guest got the form.
  */
 export function readForm(
   rsvp: PartyRsvp,
@@ -21,6 +30,16 @@ export function readForm(
     for (const person of event.people) {
       const field = attendField(event.id, person.guestId);
       fields.add(field);
+      const answers: Record<string, string> = {};
+      for (const question of event.questions) {
+        const answerAt = answerField(event.id, person.guestId, question.id);
+        fields.add(answerAt);
+        const answer = form[answerAt];
+        if (typeof answer !== "string") continue;
+        typed[answerAt] = answer;
+        if (answer.trim()) answers[question.id] = answer;
+      }
+
       const value = form[field];
       if (value === "yes" || value === "no") {
         typed[field] = value;
@@ -28,6 +47,7 @@ export function readForm(
           event_id: event.id,
           guest_id: person.guestId,
           attending: value === "yes",
+          answers: value === "yes" ? answers : {},
         });
       }
 
@@ -49,7 +69,29 @@ export function readForm(
       }
     }
   }
-  // `a:` and `n:` are the starts of `attendField` and `nameField`.
-  const stale = Object.keys(form).some((key) => /^[an]:/.test(key) && !fields.has(key));
+  // `a:`, `n:` and `q:` are the starts of `attendField`, `nameField` and `answerField`.
+  const stale = Object.keys(form).some((key) => /^[anq]:/.test(key) && !fields.has(key));
   return { body, typed, stale };
+}
+
+// The text for each code of the API. `required` depends on the type of the question.
+const PROBLEM_TEXTS = new Map([
+  ["too_long", "Use 500 characters or less."],
+  ["unknown_option", "Pick one."],
+]);
+
+/** The error text of each field that the API rejects. */
+export function readProblems(rsvp: PartyRsvp, problems: Problem[]): RsvpErrors {
+  const questions = rsvp.events.flatMap((event) => event.questions);
+  const textOf = ({ questionId, code }: Problem) => {
+    if (code !== "required") return PROBLEM_TEXTS.get(code) ?? "Check this answer.";
+    const question = questions.find(({ id }) => id === questionId);
+    return question?.kind === "choice" ? "Pick one." : "Enter an answer.";
+  };
+  return Object.fromEntries(
+    problems.map((problem) => [
+      answerField(problem.eventId, problem.guestId, problem.questionId),
+      textOf(problem),
+    ]),
+  );
 }
