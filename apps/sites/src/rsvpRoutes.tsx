@@ -226,11 +226,13 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
       return show({ kind: "form", rsvp: rsvp.value, notice: "changed" }, 409);
     }
 
-    const { body, typed, stale } = readForm(rsvp.value, form);
+    const { body, typed, stale, unchosen } = readForm(rsvp.value, form);
     // Save nothing. A save of a part of the reply tells the guest that all of it is saved.
     if (stale) return show({ kind: "form", rsvp: rsvp.value, typed, notice: "changed" }, 409);
-    // A save of nothing tells the guest that the API has a reply.
-    if (body.replies.length === 0 && body.plus_one_names.length === 0) {
+    // A save of nothing tells the guest that the API has a reply. A save without the typed
+    // answers of a person tells the guest that the API has them.
+    const empty = body.replies.length === 0 && body.plus_one_names.length === 0;
+    if (unchosen || empty) {
       return show({ kind: "form", rsvp: rsvp.value, typed, notice: "empty" }, 400);
     }
     const result = await guests.saveRsvp(slug, partyId, body);

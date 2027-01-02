@@ -51,6 +51,7 @@ describe("readForm", () => {
       },
       typed: form,
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -59,6 +60,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [] },
       typed: {},
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -67,6 +69,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [] },
       typed: {},
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -81,6 +84,7 @@ describe("readForm", () => {
       body: { replies: [reply("ceremony", "john", true)], plus_one_names: [] },
       typed: { "a:ceremony:john": "yes" },
       stale: true,
+      unchosen: false,
     });
   });
 
@@ -95,6 +99,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [{ guest_id: "guest", name: "Sam Lee" }] },
       typed: { "n:guest": "  Sam Lee " },
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -111,6 +116,7 @@ describe("readForm", () => {
         body: { replies: [], plus_one_names: [] },
         typed: {},
         stale: false,
+        unchosen: false,
       });
     },
   );
@@ -124,6 +130,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [] },
       typed: {},
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -132,6 +139,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [{ guest_id: "guest", name: null }] },
       typed: { "n:guest": "" },
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -140,6 +148,7 @@ describe("readForm", () => {
       body: { replies: [], plus_one_names: [{ guest_id: "guest", name: "Sam" }] },
       typed: { "n:guest": " Sam " },
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -202,6 +211,7 @@ describe("readForm with questions", () => {
       },
       typed: form,
       stale: false,
+      unchosen: false,
     });
   });
 
@@ -216,11 +226,51 @@ describe("readForm with questions", () => {
   });
 
   it("keeps_the_answers_of_a_person_without_a_choice", () => {
-    const { body, typed, stale } = readForm(asked, answers);
+    const { body, typed, stale, unchosen } = readForm(asked, answers);
 
     expect(body.replies).toEqual([]);
     expect(typed).toEqual(answers);
     expect(stale).toBe(false);
+    expect(unchosen).toBe(true);
+  });
+
+  it("reports_no_missing_choice_for_blank_answers", () => {
+    const form = { "q:dinner:john:food": "  ", "q:dinner:john:meal": "" };
+
+    expect(readForm(asked, form).unchosen).toBe(false);
+  });
+
+  // A browser always sends a text field and a select, also if they are blank or hidden.
+  it.each(["food", "meal"])(
+    "is_stale_if_a_person_who_comes_has_no_field_for_a_question: %s",
+    (id) => {
+      const form: Record<string, string> = { "a:dinner:john": "yes", ...answers };
+      delete form[`q:dinner:john:${id}`];
+
+      expect(readForm(asked, form).stale).toBe(true);
+    },
+  );
+
+  it("is_stale_without_the_field_of_an_optional_question", () => {
+    const optional: PartyRsvp = {
+      ...rsvp,
+      events: [
+        {
+          ...event("dinner", [person("john")]),
+          questions: [{ ...question("diet"), required: false }],
+        },
+      ],
+    };
+
+    expect(readForm(optional, { "a:dinner:john": "yes" }).stale).toBe(true);
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ["no", { "a:dinner:john": "no" }],
+    ["no choice", {}],
+    ["a bad value", { "a:dinner:john": "maybe" }],
+  ])("is_not_stale_without_the_answer_fields_of_a_person_with %s", (_what, form) => {
+    expect(readForm(asked, form).stale).toBe(false);
   });
 
   it("leaves_out_a_blank_answer_but_keeps_it_in_the_form", () => {
@@ -238,11 +288,14 @@ describe("readForm with questions", () => {
     ["a person who is not at the event", "q:ceremony:priya:food"],
     ["a question of a different event", "q:ceremony:john:food"],
   ])("reports_a_stale_field_and_does_not_read_it: %s", (_what, field) => {
-    const { body, typed, stale } = readForm(asked, { [field]: "x", "a:dinner:john": "yes" });
+    const blank = { "q:dinner:john:food": "", "q:dinner:john:meal": "" };
+    const form = { "a:dinner:john": "yes", ...blank };
+
+    const { body, typed, stale } = readForm(asked, { [field]: "x", ...form });
 
     expect(stale).toBe(true);
     expect(body.replies).toEqual([reply("dinner", "john", true)]);
-    expect(typed).toEqual({ "a:dinner:john": "yes" });
+    expect(typed).toEqual(form);
   });
 });
 
