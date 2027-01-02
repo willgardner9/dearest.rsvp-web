@@ -81,11 +81,10 @@ describe("person rows", () => {
     guests: [{ ...person("z", ["university"]), phone: "07700 900123", plus_ones: [] }],
   };
   const all = [party, other];
-  const ids = (tag: string | null, query: string) =>
-    filterRows(personRows(all), all, tag, query).map((row) => row.id);
+  const ids = (query: string) => filterRows(personRows(all), all, query).map((row) => row.id);
 
   it("each_person_is_a_row_in_the_order_of_the_guest_list", () => {
-    expect(ids(null, "")).toEqual(["h", "p", "g", "z"]);
+    expect(ids("")).toEqual(["h", "p", "g", "z"]);
   });
 
   it("a_row_says_who_it_comes_with", () => {
@@ -96,15 +95,19 @@ describe("person rows", () => {
     expect(h.tags).toEqual(["family", "uni"]);
   });
 
-  it("a_tag_shows_only_the_people_of_the_tag", () => {
-    expect(ids("uni", "")).toEqual(["h", "p"]);
-    expect(ids("family", "")).toEqual(["h", "p", "g"]);
+  it("a_full_tag_shows_the_people_that_the_tag_names", () => {
+    expect(ids("#uni")).toEqual(["h", "p"]);
+    expect(ids("#Family ")).toEqual(["h", "p", "g"]);
+  });
+
+  it("a_part_of_a_tag_shows_the_people_that_have_the_tag", () => {
+    expect(ids("#univ")).toEqual(["z"]);
+    expect(ids("#kid")).toEqual(["p"]);
+    expect(ids("#none")).toEqual([]);
   });
 
   it("a_search_looks_at_the_name_the_party_the_tags_and_the_phone", () => {
-    expect(ids(null, "Others")).toEqual(["z"]);
-    expect(ids(null, "#kid")).toEqual(["p"]);
-    expect(ids(null, "900123")).toEqual(["z"]);
-    expect(ids("family", "z")).toEqual([]);
+    expect(ids("Others")).toEqual(["z"]);
+    expect(ids("900123")).toEqual(["z"]);
   });
 });

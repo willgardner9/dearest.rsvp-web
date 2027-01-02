@@ -1,6 +1,6 @@
 /* The drawer is a column, so the bar is at its bottom also with a short list. */
 .content {
-  --event-header-height: 60px;
+  --event-header-height: 76px;
   display: flex;
   flex-direction: column;
 }
