@@ -210,6 +210,26 @@ describe("the access to a site with a password", () => {
     expect(response.status).toBe(503);
   });
 
+  // A different answer tells a visitor without access which address is a real page.
+  it("each_address_gets_the_same_503_if_the_api_fails", async () => {
+    guests.partyByToken.mockResolvedValue({ kind: "unavailable" });
+
+    const answers = await Promise.all(
+      ["rsvp", "travel", "unknown"].map(async (pageSlug) => {
+        const response = await locked.request(`/to/alex-and-sam/${pageSlug}`, { headers: LINK });
+        return {
+          status: response.status,
+          headers: [...response.headers],
+          body: await response.text(),
+        };
+      }),
+    );
+
+    expect(answers[0]!.status).toBe(503);
+    expect(answers[1]).toEqual(answers[0]);
+    expect(answers[2]).toEqual(answers[0]);
+  });
+
   it("a_name_cookie_does_not_open_a_site_with_a_password", async () => {
     const response = await locked.request("/to/alex-and-sam/rsvp", { headers: NAME });
 
