@@ -57,9 +57,18 @@ export function searchParties(parties: Party[], query: string): Party[] {
   );
 }
 
-/** The search result, and the party in edit, so a search cannot remove its typed text. */
-export function shownParties(all: Party[], query: string, editingPartyId: string | null): Party[] {
-  const found = new Set(searchParties(all, query).map((party) => party.id));
+/**
+ * The parties of the selected tag that match the query, and the party in edit, so a search
+ * cannot remove its typed text.
+ */
+export function shownParties(
+  all: Party[],
+  query: string,
+  editingPartyId: string | null,
+  tag: string | null = null,
+): Party[] {
+  const tagged = tag === null ? all : all.filter((party) => tagsOf([party]).includes(tag));
+  const found = new Set(searchParties(tagged, query).map((party) => party.id));
   return all.filter((party) => found.has(party.id) || party.id === editingPartyId);
 }
 
