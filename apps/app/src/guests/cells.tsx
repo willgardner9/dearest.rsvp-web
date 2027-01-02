@@ -53,9 +53,16 @@ const Lines = ({ lines, indent }: { lines: TreeLine[]; indent: Level }) =>
     </span>
   ));
 
-/** A tags field on one line. More tags scroll to the side. */
+/** The colour of a tag, the same in the input, the preview and the table. */
+export const TAG_COLOR = "teal";
+
+/**
+ * A tags field on one line. More tags scroll to the side. The left space and the pills
+ * are the same as in the tags of a row in view.
+ */
 export const ONE_LINE_TAGS = {
   input: {
+    paddingInlineStart: 6,
     display: "flex",
     alignItems: "center",
     height: 30,
@@ -70,6 +77,11 @@ export const ONE_LINE_TAGS = {
     flexWrap: "nowrap",
     overflowX: "auto",
     scrollbarWidth: "none",
+  },
+  pill: {
+    background: `var(--mantine-color-${TAG_COLOR}-light)`,
+    color: `var(--mantine-color-${TAG_COLOR}-light-color)`,
+    fontWeight: 700,
   },
 } as const;
 
@@ -133,9 +145,6 @@ export const Cell = ({
     {children}
   </Table.Td>
 );
-
-/** The colour of a tag, the same in the input, the preview and the table. */
-export const TAG_COLOR = "teal";
 
 export const TagBadges = ({ tags }: { tags: string[] }) => (
   <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
