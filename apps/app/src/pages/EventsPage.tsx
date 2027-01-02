@@ -46,12 +46,13 @@ function EventList({ tenantId }: { tenantId: string }) {
     void navigate({ to: "/w/$tenantId/events", params: { tenantId } });
   }
 
+  function show(id: string) {
+    return navigate({ to: "/w/$tenantId/events/$eventId", params: { tenantId, eventId: id } });
+  }
+
   // The drawer stays open, and shows the guests of the new event.
   function showCreated(id: string) {
-    void navigate({
-      to: "/w/$tenantId/events/$eventId",
-      params: { tenantId, eventId: id },
-    }).then(() => setAdding(false));
+    void show(id).then(() => setAdding(false));
   }
 
   return (
@@ -74,7 +75,7 @@ function EventList({ tenantId }: { tenantId: string }) {
       )}
       {events && !empty && (
         <Table.ScrollContainer minWidth={640}>
-          <Table verticalSpacing="sm">
+          <Table verticalSpacing="sm" highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Event</Table.Th>
@@ -85,7 +86,14 @@ function EventList({ tenantId }: { tenantId: string }) {
             </Table.Thead>
             <Table.Tbody>
               {events.map((event) => (
-                <Table.Tr key={event.id}>
+                // The link in the row is for the keyboard and for a new browser tab.
+                <Table.Tr
+                  key={event.id}
+                  style={{ cursor: "pointer" }}
+                  onClick={(click) => {
+                    if (!(click.target as Element).closest("a")) void show(event.id);
+                  }}
+                >
                   <Table.Td>
                     <Anchor
                       size="sm"
@@ -119,7 +127,11 @@ function EventList({ tenantId }: { tenantId: string }) {
         opened={adding || eventId !== undefined}
         onClose={close}
         position="right"
-        classNames={{ content: drawerClasses.content, body: drawerClasses.body }}
+        classNames={{
+          content: drawerClasses.content,
+          header: drawerClasses.header,
+          body: drawerClasses.body,
+        }}
         closeOnEscape={!escapeLocked}
         size="lg"
         closeButtonProps={{ "aria-label": "Close" }}
@@ -141,9 +153,9 @@ function EventList({ tenantId }: { tenantId: string }) {
           ) : (
             // The key shows the guests first for each event.
             <Tabs key={eventId} defaultValue="guests" className={drawerClasses.tabs}>
-              <Tabs.List mb="md">
-                <Tabs.Tab value="guests">Guests</Tabs.Tab>
+              <Tabs.List mb="md" className={drawerClasses.tabList}>
                 <Tabs.Tab value="details">Details</Tabs.Tab>
+                <Tabs.Tab value="guests">Guests</Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="guests" className={drawerClasses.panel}>
                 <Outlet />

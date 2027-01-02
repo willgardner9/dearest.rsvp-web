@@ -1,7 +1,22 @@
 /* The drawer is a column, so the bar is at its bottom also with a short list. */
 .content {
+  --event-header-height: 60px;
   display: flex;
   flex-direction: column;
+}
+
+/* A long list must not make the header smaller, because the tabs then move. */
+.header {
+  flex: none;
+  height: var(--event-header-height);
+}
+
+/* The tabs stay below the header, also after a scroll of the list. */
+.tabList {
+  position: sticky;
+  top: var(--event-header-height);
+  z-index: 2;
+  background: var(--mantine-color-body);
 }
 
 .body {
