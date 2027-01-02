@@ -16,6 +16,7 @@ const golf = (invited: number): WeddingEvent => ({
   start_time: null,
   place: null,
   note: null,
+  time_zone: "Europe/London",
   guest_ids: Array.from({ length: invited }, (_, i) => `g${i}`),
 });
 
@@ -38,34 +39,38 @@ describe("eventForm", () => {
   });
 
   it("a_new_event_has_the_wedding_date", () => {
-    expect(eventFormValues(null, "2027-06-12")).toEqual({
+    expect(eventFormValues(null, "2027-06-12", "Asia/Tokyo")).toEqual({
       name: "",
       date: "2027-06-12",
       start_time: "",
       place: "",
       note: "",
+      time_zone: "Asia/Tokyo",
     });
-    expect(eventFormValues(null, null).date).toBe("");
+    expect(eventFormValues(null, null, "UTC").date).toBe("");
   });
 
   it("an_edit_has_the_values_of_the_event", () => {
     const event = { ...golf(0), start_time: "14:00", place: "Links Club" };
-    expect(eventFormValues(event, "2027-06-12")).toEqual({
+    expect(eventFormValues(event, "2027-06-12", "Asia/Tokyo")).toEqual({
       name: "Golf",
       date: "",
       start_time: "14:00",
       place: "Links Club",
       note: "",
+      time_zone: "Europe/London",
     });
   });
 
   it("a_blank_field_goes_as_null", () => {
-    expect(toEventBody({ name: "Golf", date: "", start_time: "", place: " ", note: "" })).toEqual({
+    const values = { name: "Golf", date: "", start_time: "", place: " ", note: "" };
+    expect(toEventBody({ ...values, time_zone: "Asia/Tokyo" })).toEqual({
       name: "Golf",
       date: null,
       start_time: null,
       place: null,
       note: null,
+      time_zone: "Asia/Tokyo",
     });
   });
 

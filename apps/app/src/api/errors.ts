@@ -15,6 +15,7 @@ const ERROR_CODES = [
   "already_member",
   "slug_taken",
   "draft_conflict",
+  "rsvp_changed",
   "document_too_large",
   "rate_limited",
   "internal",

@@ -20,7 +20,14 @@ function mockFetch(body: unknown, status = 200) {
   return fetchMock;
 }
 
-const details = { name: "Golf", date: null, start_time: null, place: null, note: null };
+const details = {
+  name: "Golf",
+  date: null,
+  start_time: null,
+  place: null,
+  note: null,
+  time_zone: "UTC",
+};
 
 const event = (id: string, guest_ids: string[]): WeddingEvent => ({ id, ...details, guest_ids });
 

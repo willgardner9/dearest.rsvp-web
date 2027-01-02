@@ -1,7 +1,7 @@
 import { Box, Button, Drawer, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
-import { errorMessage, useParties } from "../api";
+import { errorMessage, useParties, useSite } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { TagSearch } from "../events/TagSearch";
 import { AddParties } from "../guests/AddParties";
@@ -19,6 +19,7 @@ export function GuestsPage() {
 
 function GuestList({ tenantId }: { tenantId: string }) {
   const { data: parties, isPending, isError, error } = useParties(tenantId);
+  const { data: site } = useSite(tenantId);
   const [query, setQuery] = useState("");
   const [wantEdit, setEdit] = useState<RowEdit | null>(null);
   const [tag, setTag] = useState<string | null>(null);
@@ -66,6 +67,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
               tenantId={tenantId}
               parties={found}
               allTags={tags}
+              siteSlug={site && site.slug}
               edit={edit}
               onEdit={setEdit}
             />

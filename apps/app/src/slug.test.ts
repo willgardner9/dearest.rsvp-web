@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { headerSlug, siteUrl, slugChanged, slugError, slugFromText } from "./slug";
+import { headerSlug, inviteUrl, siteUrl, slugChanged, slugError, slugFromText } from "./slug";
 
 describe("slugFromText", () => {
   it("slugFromText_spells_out_ampersand", () => {
@@ -54,6 +54,19 @@ describe("siteUrl", () => {
   it("siteUrl_joins_the_base_and_the_slug", () => {
     vi.stubEnv("VITE_SITES_BASE_URL", "https://dearest.rsvp/to");
     expect(siteUrl("alex-and-sam")).toBe("https://dearest.rsvp/to/alex-and-sam");
+  });
+});
+
+describe("inviteUrl", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("the_invite_link_has_the_slug_and_the_token", () => {
+    vi.stubEnv("VITE_SITES_BASE_URL", "https://dearest.rsvp/to");
+    expect(inviteUrl("alex-and-sam", "abc123")).toBe(
+      "https://dearest.rsvp/to/alex-and-sam?invite=abc123",
+    );
   });
 });
 

@@ -7,11 +7,13 @@ type Props = {
   tenantId: string;
   parties: Party[];
   allTags: string[];
+  /** `undefined` while the site loads, `null` with no site. */
+  siteSlug: string | null | undefined;
   edit: RowEdit | null;
   onEdit: (edit: RowEdit | null) => void;
 };
 
-export function PartyTable({ tenantId, parties, allTags, edit, onEdit }: Props) {
+export function PartyTable({ tenantId, parties, allTags, siteSlug, edit, onEdit }: Props) {
   const save = useSaveParty(tenantId);
   const remove = useDeleteParty(tenantId);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
@@ -84,6 +86,7 @@ export function PartyTable({ tenantId, parties, allTags, edit, onEdit }: Props) 
               saveError={save.variables?.partyId === party.id ? save.error : null}
               removeError={remove.variables === party.id ? remove.error : null}
               allTags={allTags}
+              siteSlug={siteSlug}
               onToggle={() => toggle(party.id)}
               onEdit={(row) => startEdit(party.id, row)}
               onConfirm={(target) => startConfirm(party.id, target)}

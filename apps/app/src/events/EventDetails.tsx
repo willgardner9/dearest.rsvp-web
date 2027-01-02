@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import { DatePickerInput, TimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -16,6 +16,7 @@ import {
   toEventBody,
   type EventValues,
 } from "./eventForm";
+import { timeZoneNames } from "./timeZones";
 import classes from "./InviteDrawer.module.css";
 
 type Props = {
@@ -23,19 +24,22 @@ type Props = {
   /** `null` for a new event. */
   event: WeddingEvent | null;
   weddingDate: string | null;
+  /** The time zone of a new event. */
+  defaultZone: string;
   /** The ID of a new event, after the save. */
   onCreated: (eventId: string) => void;
   onDeleted: () => void;
 };
 
 /** The form of an event, in the event drawer. */
-export function EventDetails({ tenantId, event, weddingDate, onCreated, onDeleted }: Props) {
+export function EventDetails(props: Props) {
+  const { tenantId, event, weddingDate, defaultZone, onCreated, onDeleted } = props;
   const add = useAddEvent(tenantId);
   const save = useSaveEvent(tenantId);
   const saving = add.isPending || save.isPending;
   const error = add.error ?? save.error;
   const form = useForm<EventValues>({
-    initialValues: eventFormValues(event, weddingDate),
+    initialValues: eventFormValues(event, weddingDate, defaultZone),
     validate: {
       name: (name) => (name.trim() === "" ? "Enter a name." : null),
       date: weddingDateError,
@@ -106,6 +110,14 @@ export function EventDetails({ tenantId, event, weddingDate, onCreated, onDelete
             error={partTime}
           />
         </Group>
+        <Select
+          label="Time zone"
+          required
+          searchable
+          allowDeselect={false}
+          data={timeZoneNames(form.values.time_zone)}
+          {...form.getInputProps("time_zone")}
+        />
         <TextInput label="Place" maxLength={PLACE_MAX} {...form.getInputProps("place")} />
         <Textarea
           label="Note"
