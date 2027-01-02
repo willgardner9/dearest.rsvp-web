@@ -15,7 +15,8 @@
 .tabList {
   position: sticky;
   top: var(--event-header-height);
-  z-index: 2;
+  /* Above the parts of the list that have their own layer, such as the list switch. */
+  z-index: 10;
   background: var(--mantine-color-body);
 }
 
@@ -35,6 +36,7 @@
 .bar {
   position: sticky;
   bottom: 0;
+  z-index: 10;
   margin: auto calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md));
   padding: var(--mantine-spacing-md);
   background: var(--mantine-color-body);
