@@ -22,7 +22,7 @@ people that they invite to each event. A later RSVP design uses this data.
 - No RSVP questions and no replies.
 - No events on the guest website or in link previews.
 - No invite controls on the guest list page.
-- No end time and no time zone.
+- No end time and no time zone. (The RSVP design adds a time zone: see `2027-01-02-rsvp-design.md`.)
 - No messages to guests.
 
 ## Anti-goals
@@ -30,7 +30,7 @@ people that they invite to each event. A later RSVP design uses this data.
 - The app must not invite a new guest without an action of a member. A new plus one is
   the one exception (see "Invites").
 - A save by one member must not remove the invites that a different member added.
-- The internal port must not give events or invites.
+- The internal port must not give events or invites. (The RSVP design replaces this rule: see `2027-01-02-rsvp-design.md`.)
 
 ## Approaches
 
