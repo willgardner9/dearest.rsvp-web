@@ -11,7 +11,7 @@ import {
   type TreeLine,
 } from "./cells";
 import { escapeCancels } from "./escape";
-import { cleanTags, type GuestFields, type PartyFields } from "./partyForm";
+import { cleanTags, type GuestFields, type PartyFields, type RowValues } from "./partyForm";
 
 const MAX_TAGS = 10;
 
@@ -31,7 +31,8 @@ type Props = {
   lines?: TreeLine[];
   allTags: string[];
   saving: boolean;
-  onSave: (guest: GuestFields, party: PartyFields) => void;
+  /** `shown` has the values that the form got when it opened. */
+  onSave: (guest: GuestFields, party: PartyFields, shown: RowValues) => void;
   onCancel: () => void;
 };
 
@@ -41,6 +42,10 @@ export function EditRow(props: Props) {
   // The fields are in different cells, so each one names the form.
   const form = useId();
   const tagPill = useTagPill();
+  const [shown] = useState<RowValues>(() => ({
+    guest: props.guest ?? NO_GUEST,
+    party: props.party,
+  }));
   const [guest, setGuest] = useState(props.guest ?? NO_GUEST);
   const [party, setParty] = useState(props.party ?? { name: "", tags: [], address: "" });
   const change = (values: Partial<GuestFields>) => setGuest((old) => ({ ...old, ...values }));
@@ -48,7 +53,7 @@ export function EditRow(props: Props) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!saving) props.onSave(guest, party);
+    if (!saving) props.onSave(guest, party, shown);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTableRowElement>) {

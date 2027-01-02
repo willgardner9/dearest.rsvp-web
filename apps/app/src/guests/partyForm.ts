@@ -5,6 +5,8 @@ import type { GuestInput, Party, UpdatePartyBody } from "../api";
 /** The values of the fields of a guest or a plus one. */
 export type GuestFields = { name: string; email: string; phone: string; tags: string[] };
 export type PartyFields = { name: string; tags: string[]; address: string };
+/** The values of one row. Only a flat row has the party fields. */
+export type RowValues = { guest: GuestFields; party?: PartyFields };
 
 const orNull = (text: string) => text.trim() || null;
 
@@ -33,20 +35,57 @@ export function withParty(body: UpdatePartyBody, fields: PartyFields): UpdatePar
   };
 }
 
+const guestValues = (fields: GuestFields) => ({
+  name: fields.name.trim(),
+  ...contactOf(fields),
+});
+
+const partyValues = ({ name, address }: PartyFields) => ({
+  name: orNull(name),
+  address: orNull(address),
+});
+
+// The values of `typed` that are different from the values of `shown`.
+function changesOf<T extends object>(shown: T, typed: T): Partial<T> {
+  const changed = (Object.keys(typed) as (keyof T)[]).filter(
+    (key) => JSON.stringify(typed[key]) !== JSON.stringify(shown[key]),
+  );
+  return Object.fromEntries(changed.map((key) => [key, typed[key]])) as Partial<T>;
+}
+
 const mapGuests = (body: UpdatePartyBody, change: (guest: GuestInput) => GuestInput) => ({
   ...body,
   guests: body.guests.map(change),
 });
 
-/** Change the guest or the plus one with this ID. */
-export function withGuest(body: UpdatePartyBody, id: string, fields: GuestFields): UpdatePartyBody {
-  return mapGuests(body, (guest) => {
-    if (guest.id === id) return { ...guest, name: fields.name.trim(), ...contactOf(fields) };
-    const plus_ones = guest.plus_ones.map((plusOne) =>
-      plusOne.id === id ? { id, name: orNull(fields.name), ...contactOf(fields) } : plusOne,
-    );
+/**
+ * Put the changes of the row of a guest or a plus one on a body. `shown` has the values that
+ * the form showed. A field that the user did not change keeps the value of the body, because
+ * that value can be newer. A guest can give the name of a plus one at each moment.
+ */
+export function withEdit(
+  body: UpdatePartyBody,
+  id: string,
+  shown: RowValues,
+  typed: { guest: GuestFields; party: PartyFields },
+): UpdatePartyBody {
+  const changes = changesOf(guestValues(shown.guest), guestValues(typed.guest));
+  const changed = mapGuests(body, (guest) => {
+    if (guest.id === id) return { ...guest, ...changes };
+    const plus_ones = guest.plus_ones.map((plusOne) => {
+      if (plusOne.id !== id) return plusOne;
+      const name = changes.name === undefined ? plusOne.name : changes.name || null;
+      return { ...plusOne, ...changes, name };
+    });
     return { ...guest, plus_ones };
   });
+  if (!shown.party) return changed;
+  return {
+    ...changed,
+    ...changesOf(partyValues(shown.party), partyValues(typed.party)),
+    // A flat row shows the party tags and the guest tags as one list, which goes to the guest.
+    ...(changes.tags && { tags: [] }),
+  };
 }
 
 export function withNewGuest(body: UpdatePartyBody, fields: GuestFields): UpdatePartyBody {

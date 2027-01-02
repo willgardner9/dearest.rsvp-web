@@ -5,12 +5,14 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { toBody } from "../guests/partyForm";
 import {
   createParties,
   deleteParty,
   listParties,
   updateParty,
   type NewParty,
+  type Party,
   type UpdatePartyBody,
 } from "./generated";
 import { eventKeys } from "./events";
@@ -29,13 +31,15 @@ type PartiesLoad = {
   fresh?: boolean;
 };
 
+async function loadParties(tenantId: string) {
+  const { data } = await listParties({ path: { tenant_id: tenantId } });
+  return data;
+}
+
 export function partiesOptions(tenantId: string, { fresh }: PartiesLoad = {}) {
   return queryOptions({
     queryKey: partyKeys.list(tenantId),
-    queryFn: async () => {
-      const { data } = await listParties({ path: { tenant_id: tenantId } });
-      return data;
-    },
+    queryFn: () => loadParties(tenantId),
     ...(fresh && { staleTime: 0 }),
   });
 }
@@ -77,12 +81,23 @@ export async function removeParty(tenantId: string, partyId: string) {
   return null;
 }
 
+export type PartyChange = (body: UpdatePartyBody) => UpdatePartyBody;
+
+// A save writes the complete party, and a guest can give a name at each moment. So put the
+// change on the party as it is now in the API, not as it is in the cache.
+async function changeParty(tenantId: string, party: Party, change: PartyChange) {
+  const parties = await loadParties(tenantId);
+  // For a party that went away, the API gives its usual error.
+  const fresh = parties.find(({ id }) => id === party.id) ?? party;
+  return saveParty(tenantId, party.id, change(toBody(fresh)));
+}
+
 // The list loads again also after an error. A different member can change the party,
 // and the next save then needs the new IDs.
 export function savePartyOptions(queryClient: QueryClient, tenantId: string) {
   return {
-    mutationFn: ({ partyId, body }: { partyId: string; body: UpdatePartyBody }) =>
-      saveParty(tenantId, partyId, body),
+    mutationFn: ({ party, change }: { party: Party; change: PartyChange }) =>
+      changeParty(tenantId, party, change),
     onSettled: () => reload(queryClient, tenantId),
   };
 }
