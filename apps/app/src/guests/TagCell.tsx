@@ -48,7 +48,7 @@ function TagButton({ tags, name, locked, onEdit }: Props) {
       ml={-7}
       style={{
         border: `1px solid ${active ? "var(--mantine-color-gray-4)" : "transparent"}`,
-        borderRadius: "var(--mantine-radius-sm)",
+        borderRadius: "var(--mantine-radius-default)",
         background: active ? "var(--mantine-color-body)" : undefined,
         cursor: locked ? "default" : "text",
       }}
@@ -100,6 +100,9 @@ function TagField({ tags, name, saving, allTags, onSave, onCancel }: Props) {
       aria-label={`Tags of ${name}`}
       size="xs"
       autoFocus
+      // The same box as the tags in view, so the tags do not move.
+      w="100%"
+      ml={-7}
       styles={ONE_LINE_TAGS}
       data={allTags}
       maxTags={MAX_TAGS}
