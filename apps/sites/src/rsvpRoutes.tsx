@@ -1,7 +1,7 @@
 // How the guest site knows the party of a guest, and the forms of the RSVP page.
 // WARNING: Do not write a name, a token or a party ID to a log or to an address.
 import { RsvpPart, rsvpPage, type RsvpView, type SitePageData } from "@dearest/blocks";
-import type { Context, Hono } from "hono";
+import type { Context, Hono, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { GuestApi } from "./guestApi";
@@ -25,7 +25,7 @@ export type RsvpDeps = {
     pageSlug: string,
   ) => Promise<Response>;
   notFoundPage: (c: Context, headers?: Record<string, string>) => Promise<Response>;
-  unavailablePage: (c: Context) => Promise<Response>;
+  unavailablePage: (c: Context, headers?: Record<string, string>) => Promise<Response>;
 };
 
 const removeParty = (c: Context, slug: string) =>
@@ -100,14 +100,14 @@ export async function rsvpResponse(
   let partyId: string;
   if (known.way === "link") {
     const party = await deps.guests.partyByToken(slug, known.token);
-    if (party.kind === "unavailable") return deps.unavailablePage(c);
+    if (party.kind === "unavailable") return deps.unavailablePage(c, PRIVATE_HEADERS);
     if (party.kind === "missing") return forget();
     partyId = party.value.id;
   } else {
     partyId = known.partyId;
   }
   const rsvp = await deps.guests.readRsvp(slug, partyId);
-  if (rsvp.kind === "unavailable") return deps.unavailablePage(c);
+  if (rsvp.kind === "unavailable") return deps.unavailablePage(c, PRIVATE_HEADERS);
   if (rsvp.kind === "missing") return forget();
   return show({ kind: "form", rsvp: rsvp.value });
 }
@@ -120,6 +120,12 @@ type Action = (
   form: Record<string, unknown>,
 ) => Promise<Response>;
 
+// Each answer to a form is private, for example a `404`, a `413` or a `503`.
+const privateAnswer: MiddlewareHandler = async (c, next) => {
+  await next();
+  for (const [name, value] of Object.entries(PRIVATE_HEADERS)) c.header(name, value);
+};
+
 export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
   const { guests } = deps;
 
@@ -130,7 +136,7 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
       const slug = c.req.param("slug") ?? "";
       return deps.isSlug(slug) ? c.redirect(`/to/${slug}`) : deps.notFoundPage(c);
     });
-    app.post(address, bodyLimit({ maxSize: MAX_FORM_BYTES }), async (c) => {
+    app.post(address, privateAnswer, bodyLimit({ maxSize: MAX_FORM_BYTES }), async (c) => {
       const slug = c.req.param("slug") ?? "";
       if (!deps.isSlug(slug)) return deps.notFoundPage(c);
       const site = await deps.findSite(c, slug);
@@ -149,7 +155,6 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
 
   // The redirect after a form that changes the cookie.
   function toRsvpPage(c: Context, slug: string, page: SitePageData) {
-    for (const [name, value] of Object.entries(PRIVATE_HEADERS)) c.header(name, value);
     return c.redirect(hrefOf(slug, page.slug), 303);
   }
 
@@ -175,6 +180,7 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
       // The read makes sure that the party is a party of this wedding.
       const rsvp = await guests.readRsvp(slug, party);
       if (rsvp.kind === "ok") return keepName(c, slug, page, party);
+      if (rsvp.kind === "unavailable") return deps.unavailablePage(c);
     }
     return render(c, deps, site, slug, page, { kind: "find" });
   });
