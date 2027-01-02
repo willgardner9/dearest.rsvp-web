@@ -1,6 +1,14 @@
 import type { SiteDocument } from "@dearest/blocks";
 import { describe, expect, it } from "vite-plus/test";
-import { addPage, movePage, pageSlugError, removePage, renamePage, setPageSlug } from "./pages";
+import {
+  addPage,
+  addRsvpPage,
+  movePage,
+  pageSlugError,
+  removePage,
+  renamePage,
+  setPageSlug,
+} from "./pages";
 
 // The fields `theme` and `note` are not in the type, but the builder must keep them.
 function makeDocument() {
@@ -70,6 +78,30 @@ describe("addPage", () => {
   it("an_empty_name_gives_the_same_document", () => {
     const input = makeDocument();
     expect(addPage(input, "new", "  ")).toBe(input);
+  });
+});
+
+describe("addRsvpPage", () => {
+  const rsvp = { id: "new", kind: "rsvp", slug: "rsvp", title: "RSVP", blocks: [] };
+
+  it("adds_the_rsvp_page_at_the_end", () => {
+    const document = makeDocument();
+
+    const next = addRsvpPage(document, "new");
+
+    expect(next.pages).toEqual([...document.pages, rsvp]);
+  });
+
+  it("does_not_use_a_link_that_is_in_use", () => {
+    const document = addPage(makeDocument(), "p", "RSVP");
+
+    expect(addRsvpPage(document, "new").pages.at(-1)).toEqual({ ...rsvp, slug: "rsvp-2" });
+  });
+
+  it("gives_the_same_document_with_an_rsvp_page", () => {
+    const document = addRsvpPage(makeDocument(), "new");
+
+    expect(addRsvpPage(document, "other")).toBe(document);
   });
 });
 

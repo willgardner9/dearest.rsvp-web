@@ -153,6 +153,21 @@ describe("SitePage", () => {
   });
 });
 
+describe("SitePage after", () => {
+  it.each([
+    ["one page", [home]],
+    ["navigation", [home, travel]],
+  ])("shows_the_part_after_the_blocks_in_main: %s", (_name, pages) => {
+    const page = { ...home, blocks: [text("b1", "Travel")] };
+    const document: SiteDocument = { schemaVersion: 1, pages };
+    const html = renderToStaticMarkup(
+      <SitePage name="A" document={document} page={page} hrefOf={hrefOf} after={<b>after</b>} />,
+    );
+
+    expect(html).toMatch(/<\/h2>.*<b>after<\/b><\/main>/);
+  });
+});
+
 describe("SitePage edit parts", () => {
   it("shows_the_edit_parts", () => {
     const document: SiteDocument = { schemaVersion: 1, pages: [home, travel] };

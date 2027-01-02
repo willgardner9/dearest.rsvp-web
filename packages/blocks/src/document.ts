@@ -65,6 +65,11 @@ export function findPage(document: SiteDocument, slug: string): SitePageData | u
   return sitePages(document).find((page) => page.slug === slug);
 }
 
+/** The page with the RSVP form. The first one wins. Home cannot be this page. */
+export function rsvpPage(document: SiteDocument): SitePageData | undefined {
+  return sitePages(document).find((page) => page.kind === "rsvp" && page.slug !== "");
+}
+
 /** The page that a visitor without the password sees. The first gate page wins. */
 export function gatePage(document: SiteDocument): SitePageData | undefined {
   return document.pages.find((page) => page.kind === "gate");

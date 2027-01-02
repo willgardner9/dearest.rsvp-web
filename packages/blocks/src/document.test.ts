@@ -4,6 +4,7 @@ import {
   gatePage,
   isPageSlug,
   parseDocument,
+  rsvpPage,
   sitePages,
   type SiteDocument,
 } from "./document";
@@ -134,5 +135,21 @@ describe("gatePage", () => {
 
   it("gate_page_gives_nothing_without_a_gate_page", () => {
     expect(gatePage({ schemaVersion: 1, pages: [home] })).toBeUndefined();
+  });
+});
+
+describe("rsvpPage", () => {
+  const rsvp = { id: "p3", kind: "rsvp", slug: "rsvp", title: "RSVP", blocks: [] };
+  const second = { ...rsvp, id: "p4", slug: "reply" };
+
+  it("rsvp_page_gives_the_first_rsvp_page", () => {
+    expect(rsvpPage({ schemaVersion: 1, pages: [gate, home, rsvp, second] })).toBe(rsvp);
+  });
+
+  it("rsvp_page_ignores_home", () => {
+    const first = { ...rsvp, slug: "" };
+
+    expect(rsvpPage({ schemaVersion: 1, pages: [first] })).toBeUndefined();
+    expect(rsvpPage({ schemaVersion: 1, pages: [first, second] })).toBe(second);
   });
 });

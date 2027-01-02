@@ -1,4 +1,4 @@
-import { GatePage, SitePage } from "@dearest/blocks";
+import { EXAMPLE_RSVP, GatePage, RsvpPart, rsvpPage, SitePage } from "@dearest/blocks";
 import type { PageEdit } from "../site/draft";
 import { EditableBlocks } from "./EditableBlocks";
 import { previewPage, type PreviewContent } from "./message";
@@ -24,6 +24,15 @@ export function EditedPage({
       onChange={(value) => onEdit({ kind: "title", pageId: page.id, title: value })}
     />
   );
+  // The couple sees an example form. It is `inert`, so nobody can use it.
+  const form = page && page.id === rsvpPage(document)?.id && (
+    <div inert>
+      <RsvpPart
+        view={{ kind: "form", rsvp: EXAMPLE_RSVP }}
+        actions={{ find: "", pick: "", forget: "", save: "" }}
+      />
+    </div>
+  );
   return (
     <SitePage
       name={name}
@@ -31,6 +40,7 @@ export function EditedPage({
       page={page}
       hrefOf={(item) => `#${item.id}`}
       editing={{ title, blocks }}
+      after={form}
     />
   );
 }

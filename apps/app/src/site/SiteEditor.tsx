@@ -1,4 +1,11 @@
-import { gatePage, parseDocument, readTheme, sitePages, type SiteDocument } from "@dearest/blocks";
+import {
+  gatePage,
+  parseDocument,
+  readTheme,
+  rsvpPage,
+  sitePages,
+  type SiteDocument,
+} from "@dearest/blocks";
 import {
   Button,
   Fieldset,
@@ -21,7 +28,7 @@ import type { Site } from "../api/generated";
 import { AppAlert } from "../components/AppAlert";
 import { previewPage } from "../preview/message";
 import { applyPageEdit, hasUnpublishedChanges } from "./draft";
-import { addPage, movePage, pageSlugError, removePage, setPageSlug } from "./pages";
+import { addPage, addRsvpPage, movePage, pageSlugError, removePage, setPageSlug } from "./pages";
 import { PageSettings } from "./PageSettings";
 import { PageList } from "./PageList";
 import { SaveStatus } from "./SaveStatus";
@@ -165,6 +172,17 @@ function PagesEditor({
     selectPage(id);
   };
 
+  const addNewRsvpPage = () => {
+    const id = crypto.randomUUID();
+    cancelDrag();
+    // "Add RSVP page" goes away. Show the new page first, then move the focus to its title.
+    flushSync(() => {
+      edit((current) => addRsvpPage(current, id));
+      setSelectedId(id);
+    });
+    titleRef.current?.focus();
+  };
+
   const removeCurrentPage = () => {
     if (blocks.length > 0 && !window.confirm(`Remove the page "${page?.title}" and its text?`)) {
       return;
@@ -216,6 +234,7 @@ function PagesEditor({
                   disabled={conflict}
                   onSelect={selectPage}
                   onAdd={addNewPage}
+                  onAddRsvp={rsvpPage(document) ? undefined : addNewRsvpPage}
                   onMove={(id, overId) => edit((current) => movePage(current, id, overId))}
                   onDragging={setDragging}
                 />

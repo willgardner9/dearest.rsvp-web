@@ -12,6 +12,7 @@ export function SitePage({
   page,
   hrefOf,
   editing,
+  after,
 }: {
   name: string;
   document: SiteDocument;
@@ -19,6 +20,8 @@ export function SitePage({
   hrefOf: (page: SitePageData) => string;
   /** The parts that the builder puts in place of the page title and the blocks. */
   editing?: { title: ReactNode; blocks: ReactNode };
+  /** A part below the blocks, for example the RSVP form. */
+  after?: ReactNode;
 }) {
   const blocks = (page?.blocks ?? []).flatMap((block) => parseBlock(block) ?? []);
   const content = editing ? editing.blocks : blocks.map(renderBlock);
@@ -32,6 +35,7 @@ export function SitePage({
         <main>
           {title}
           {content}
+          {after}
         </main>
       </div>
     );
@@ -64,6 +68,7 @@ export function SitePage({
           <h1 className={styles.pageTitle}>{editing ? editing.title : page.title}</h1>
         )}
         {content}
+        {after}
       </main>
     </div>
   );
