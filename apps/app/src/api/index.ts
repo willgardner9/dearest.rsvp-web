@@ -12,6 +12,7 @@ export * from "./tenants";
 export type {
   ErrorCode,
   EventBody,
+  EventQuestion,
   EventReply,
   Guest,
   GuestInput,
@@ -28,6 +29,7 @@ export type {
   Party,
   PlusOne,
   PlusOneInput,
+  QuestionsBody,
   Site,
   SiteState,
   SiteVersions,
