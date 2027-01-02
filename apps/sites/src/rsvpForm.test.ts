@@ -47,6 +47,7 @@ describe("readForm", () => {
         plus_one_names: [],
       },
       typed: form,
+      stale: false,
     });
   });
 
@@ -54,6 +55,7 @@ describe("readForm", () => {
     expect(readForm(rsvp, {})).toEqual({
       body: { replies: [], plus_one_names: [] },
       typed: {},
+      stale: false,
     });
   });
 
@@ -61,30 +63,35 @@ describe("readForm", () => {
     expect(readForm(rsvp, { "a:ceremony:john": value })).toEqual({
       body: { replies: [], plus_one_names: [] },
       typed: {},
+      stale: false,
     });
   });
 
-  it("ignores_a_field_that_the_party_does_not_have", () => {
-    const form = {
-      "a:dinner:john": "yes",
-      "a:ceremony:guest": "yes",
-      "a:ceremony:stranger": "yes",
-      "n:stranger": "Sam",
-      // Only a plus one has a name field.
-      "n:john": "Sam",
-      party: "party",
-    };
-
-    expect(readForm(rsvp, form)).toEqual({
-      body: { replies: [], plus_one_names: [] },
-      typed: {},
+  it.each([
+    ["a removed event", "a:dinner:john"],
+    ["a person who is not at the event", "a:ceremony:guest"],
+    ["an unknown person", "a:ceremony:stranger"],
+    ["the name of an unknown person", "n:stranger"],
+    ["the name of a person who is not a plus one", "n:john"],
+  ])("reports_a_stale_field_and_does_not_read_it: %s", (_what, field) => {
+    expect(readForm(rsvp, { [field]: "yes", "a:ceremony:john": "yes" })).toEqual({
+      body: { replies: [reply("ceremony", "john", true)], plus_one_names: [] },
+      typed: { "a:ceremony:john": "yes" },
+      stale: true,
     });
+  });
+
+  it("does_not_report_a_different_field", () => {
+    const form = { party: "party", "b:dinner:john": "yes", name: "Sam", "a:ceremony:john": "bad" };
+
+    expect(readForm(rsvp, form).stale).toBe(false);
   });
 
   it("sends_a_changed_name_without_the_outer_spaces", () => {
     expect(readForm(rsvp, { "n:guest": "  Sam Lee " })).toEqual({
       body: { replies: [], plus_one_names: [{ guest_id: "guest", name: "Sam Lee" }] },
       typed: { "n:guest": "  Sam Lee " },
+      stale: false,
     });
   });
 
@@ -100,6 +107,7 @@ describe("readForm", () => {
       expect(readForm(rsvp, { "n:guest": name })).toEqual({
         body: { replies: [], plus_one_names: [] },
         typed: { "n:guest": name },
+        stale: false,
       });
     },
   );

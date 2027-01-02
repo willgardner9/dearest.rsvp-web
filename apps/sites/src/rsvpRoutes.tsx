@@ -225,7 +225,9 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
       return show({ kind: "form", rsvp: rsvp.value, notice: "changed" }, 409);
     }
 
-    const { body, typed } = readForm(rsvp.value, form);
+    const { body, typed, stale } = readForm(rsvp.value, form);
+    // Save nothing. A save of a part of the reply tells the guest that all of it is saved.
+    if (stale) return show({ kind: "form", rsvp: rsvp.value, typed, notice: "changed" }, 409);
     const result = await guests.saveRsvp(slug, partyId, body);
     if (result.kind === "ok") return c.redirect(`${hrefOf(slug, page.slug)}?sent=1`, 303);
     if (result.kind === "missing") return toRsvpPage(c, slug, page);
