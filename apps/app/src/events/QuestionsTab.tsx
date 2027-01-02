@@ -12,6 +12,8 @@ import {
   Stack,
   Text,
   TextInput,
+  Title,
+  VisuallyHidden,
 } from "@mantine/core";
 import { DotsSixVerticalIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,6 +31,7 @@ import { SortableList } from "../site/SortableList";
 import { DrawerEscapeContext } from "./drawerEscape";
 import classes from "./InviteDrawer.module.css";
 import {
+  bodyText,
   LABEL_MAX,
   lostQuestion,
   newOption,
@@ -52,8 +55,6 @@ type Problem =
   | { kind: "changed" }
   | { kind: "load" | "save"; error: unknown };
 
-const bodyText = (values: QuestionValues[]) => JSON.stringify(toQuestionsBody(values));
-
 type Props = { tenantId: string; event: WeddingEvent };
 
 /** The questions of an event, in the event drawer. */
@@ -69,23 +70,45 @@ export function QuestionsTab({ tenantId, event }: Props) {
   // A second click can come before the page shows `busy`.
   const running = useRef(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  // The number of answers in the open dialog.
-  const [asking, setAsking] = useState<number | null>(null);
+  // The dialog stays on the screen while it closes, so `lost` stays after the close.
+  const [dialog, setDialog] = useState({ open: false, lost: 0 });
+  // The place that gets the focus after the next render.
+  const [focusNext, setFocusNext] = useState<"error" | "control" | null>(null);
   const [saved, setSaved] = useState(false);
   const [dragging, setDragging] = useState(false);
   // The option that gets the focus when it shows.
   const [newKey, setNewKey] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   // `Escape` must close the dialog or stop the drag, and not close the drawer.
   const lockEscape = useContext(DrawerEscapeContext);
-  const locked = dragging || asking !== null;
+  const locked = dragging || dialog.open;
   useEffect(() => {
     if (!locked) return;
     lockEscape(true);
     return () => lockEscape(false);
   }, [locked, lockEscape]);
+
+  // A save disables the buttons, and the focus then goes to the page body. `Save` stays
+  // disabled after a good save, and `Add question` is disabled with 20 questions.
+  function focusControl() {
+    const button = [saveButton.current, addButton.current].find(
+      (element) => element && !element.matches(":disabled"),
+    );
+    (button ?? heading.current)?.focus();
+  }
+
+  useEffect(() => {
+    if (!focusNext) return;
+    setFocusNext(null);
+    if (focusNext === "control") focusControl();
+    else form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-too-few]')?.focus();
+  }, [focusNext]);
+
+  const closeDialog = () => setDialog((dialog) => ({ ...dialog, open: false }));
 
   function change(next: (values: QuestionValues[]) => QuestionValues[]) {
     setSaved(false);
@@ -95,6 +118,7 @@ export function QuestionsTab({ tenantId, event }: Props) {
       setDraft(null);
       // An old error is not correct for the next change.
       setProblem(null);
+      setTried(false);
     } else {
       setDraft({ base, values: changed });
     }
@@ -123,16 +147,15 @@ export function QuestionsTab({ tenantId, event }: Props) {
     setBusy(true);
     setProblem(null);
     let step: "load" | "save" = "load";
+    let ask = false;
     try {
       const now = await loadEventNow(tenantId, event.id);
       const { base, values } = draft;
       const plan = savePlan(base, values, now.event?.questions, now.replies, accepted);
       if (plan.kind === "ask") {
-        setAsking(plan.lost);
-        return;
-      }
-      setAsking(null);
-      if (plan.kind === "missing") {
+        ask = true;
+        setDialog({ open: true, lost: plan.lost });
+      } else if (plan.kind === "missing") {
         setProblem(plan);
       } else if (plan.kind === "changed") {
         // The page then has the new questions, for the button that drops the changes.
@@ -147,17 +170,23 @@ export function QuestionsTab({ tenantId, event }: Props) {
         setSaved(true);
       }
     } catch (error) {
-      setAsking(null);
       setProblem({ kind: step, error });
     } finally {
       running.current = false;
       setBusy(false);
+      if (!ask) {
+        closeDialog();
+        // Only the confirm button of the dialog accepts lost answers. The dialog gives
+        // the focus back after its close.
+        if (accepted === 0) setFocusNext("control");
+      }
     }
   }
 
   function submit() {
     if (Object.keys(questionErrors(values)).length > 0) {
       setTried(true);
+      setFocusNext("error");
       return;
     }
     void save(0);
@@ -173,6 +202,7 @@ export function QuestionsTab({ tenantId, event }: Props) {
 
   return (
     <form
+      ref={form}
       className={classes.panel}
       noValidate
       onSubmit={(submitEvent) => {
@@ -181,6 +211,12 @@ export function QuestionsTab({ tenantId, event }: Props) {
       }}
     >
       <Stack flex={1}>
+        {/* The place for the focus if no button can get it. */}
+        <VisuallyHidden>
+          <Title order={3} ref={heading} tabIndex={-1}>
+            Questions
+          </Title>
+        </VisuallyHidden>
         {/* A save replaces the list, so text that the couple types now would get lost. */}
         <Fieldset variant="unstyled" disabled={busy} miw={0}>
           <Stack>
@@ -281,24 +317,31 @@ export function QuestionsTab({ tenantId, event }: Props) {
       </Stack>
       {/* The drawer has a z-index of 200, so the dialog needs a larger one. */}
       <Modal
-        opened={asking !== null}
+        opened={dialog.open}
         onClose={() => {
           // The save goes on, so the dialog stays until its end.
-          if (!busy) setAsking(null);
+          if (!busy) closeDialog();
         }}
         title="Save questions"
         zIndex={300}
         // `Save` was disabled when the dialog opened, so Mantine cannot find it again.
         returnFocus={false}
-        onExitTransitionEnd={() => saveButton.current?.focus()}
+        onExitTransitionEnd={focusControl}
       >
         <Stack>
-          <Text>{lostQuestion(asking ?? 0)}</Text>
+          <Text>{lostQuestion(dialog.lost)}</Text>
           <Group justify="flex-end">
-            <Button variant="default" disabled={busy} onClick={() => setAsking(null)}>
+            <Button variant="default" disabled={busy} onClick={closeDialog}>
               Cancel
             </Button>
-            <Button color="red" loading={busy} onClick={() => void save(asking ?? 0)}>
+            <Button
+              color="red"
+              loading={busy}
+              onClick={() => {
+                // A click while the dialog closes must not save.
+                if (dialog.open) void save(dialog.lost);
+              }}
+            >
               Save
             </Button>
           </Group>
@@ -411,7 +454,7 @@ function Question(props: QuestionProps) {
               </Group>
             ))}
             {tooFew && (
-              <Text size="xs" c="red" role="alert">
+              <Text id={`${question.key}-error`} size="xs" c="red" role="alert">
                 {error}
               </Text>
             )}
@@ -422,6 +465,9 @@ function Question(props: QuestionProps) {
               leftSection={<PlusIcon size={14} aria-hidden="true" />}
               style={{ alignSelf: "flex-start" }}
               aria-label={`Add option to ${name}`}
+              // This button corrects the error, so it gets the focus for it.
+              data-too-few={tooFew || undefined}
+              aria-describedby={tooFew ? `${question.key}-error` : undefined}
               disabled={question.options.length >= OPTIONS_MAX}
               onClick={onAddOption}
             >
