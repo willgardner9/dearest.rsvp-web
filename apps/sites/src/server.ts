@@ -6,6 +6,7 @@ import "@dearest/blocks/base.css";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { loadAssets } from "./assets";
+import { createGuestApi } from "./guestApi";
 import { createSiteSource } from "./siteSource";
 import "./styles.css";
 
@@ -18,6 +19,7 @@ const port = Number(process.env.PORT || 3000);
 
 const app = createApp({
   getSite: createSiteSource({ apiUrl }),
+  guests: createGuestApi({ apiUrl }),
   assets: loadAssets(fileURLToPath(new URL(".", import.meta.url))),
   // A new build changes this file. Thus each ETag changes too.
   version: createHash("sha256")

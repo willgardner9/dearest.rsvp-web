@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createApp } from "./app";
 import type { Assets } from "./assets";
+import type { GuestApi } from "./guestApi";
 import type { PublishedSite, SiteResult, SiteSource } from "./siteSource";
 
 const textBlock = (id: string, heading: string, text: string) => ({
@@ -53,10 +54,13 @@ const found = (changes: Partial<PublishedSite> = {}): SiteResult => ({
   site: { ...site, ...changes },
 });
 
+// No test of this file has an invite link or a party cookie.
+const guests = {} as GuestApi;
+
 // Make an app with a fake `getSite` that always gives the same result.
 function setup(result: SiteResult = found(), build = { assets, version: "build-1" }) {
   const getSite = vi.fn<SiteSource>(async () => result);
-  const app = createApp({ getSite, ...build });
+  const app = createApp({ getSite, guests, ...build });
   return { app, getSite };
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createApp } from "./app";
 import type { Assets } from "./assets";
+import type { GuestApi } from "./guestApi";
 import type { PublishedSite, SiteResult, SiteSource } from "./siteSource";
 
 const sitePage = (id: string, kind: string, slug: string, title: string, heading: string) => ({
@@ -50,9 +51,12 @@ const found = (changes: Partial<PublishedSite> = {}): SiteResult => ({
   site: { ...site, ...changes },
 });
 
+// No test of this file has an invite link or a party cookie.
+const guests = {} as GuestApi;
+
 function setup(result: SiteResult = found()) {
   const getSite = vi.fn<SiteSource>(async () => result);
-  const app = createApp({ getSite, assets, version: "build-1" });
+  const app = createApp({ getSite, guests, assets, version: "build-1" });
   return { app, getSite };
 }
 

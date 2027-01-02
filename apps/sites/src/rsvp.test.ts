@@ -1,0 +1,430 @@
+import type { PartyRsvp } from "@dearest/blocks";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createApp } from "./app";
+import type { Assets } from "./assets";
+import type { GuestApi } from "./guestApi";
+import type { PublishedSite, SiteSource } from "./siteSource";
+
+const PARTY = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e1f";
+const OTHER = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e20";
+const PASSWORD = "sunflower";
+
+const page = (id: string, kind: string, slug: string, heading: string) => ({
+  id,
+  kind,
+  slug,
+  title: id,
+  blocks: [
+    {
+      id: `${id}-block`,
+      type: "text",
+      content: {
+        body: {
+          type: "doc",
+          content: [
+            { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: heading }] },
+          ],
+        },
+      },
+    },
+  ],
+});
+
+const PAGES = [
+  page("gate", "gate", "_gate", "Welcome, friends"),
+  page("home", "home", "", "Home block"),
+  page("travel", "page", "travel", "Travel block"),
+  page("reply", "rsvp", "rsvp", "Please reply"),
+];
+
+const site: PublishedSite = {
+  name: "Alex & Sam",
+  publishedAt: "2026-11-27T10:00:00Z",
+  securityLevel: "open",
+  password: null,
+  weddingDate: null,
+  document: { schemaVersion: 1, pages: PAGES },
+};
+
+const rsvp: PartyRsvp = {
+  partyId: PARTY,
+  names: ["John Smith", "Priya Patel"],
+  events: [],
+};
+
+const assets: Assets = { cssHref: "/to/_assets/styles-abc123.css", files: new Map() };
+
+const guests = {
+  partyByToken: vi.fn<GuestApi["partyByToken"]>(),
+  partiesByName: vi.fn<GuestApi["partiesByName"]>(),
+  readRsvp: vi.fn<GuestApi["readRsvp"]>(),
+  saveRsvp: vi.fn<GuestApi["saveRsvp"]>(),
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  guests.partyByToken.mockResolvedValue({
+    kind: "ok",
+    value: { id: PARTY, names: rsvp.names },
+  });
+  guests.partiesByName.mockResolvedValue({ kind: "ok", value: [] });
+  guests.readRsvp.mockResolvedValue({ kind: "ok", value: rsvp });
+});
+
+function appWith(changes: Partial<PublishedSite> = {}) {
+  const getSite: SiteSource = async () => ({ kind: "found", site: { ...site, ...changes } });
+  return createApp({ getSite, guests, assets, version: "build-1" });
+}
+
+const app = appWith();
+const locked = appWith({ securityLevel: "password", password: PASSWORD });
+const noRsvp = { document: { schemaVersion: 1 as const, pages: PAGES.slice(0, 3) } };
+
+const LINK = { Cookie: "dearest_party=link.abc123" };
+const NAME = { Cookie: `dearest_party=name.${PARTY}` };
+const GATE = { Cookie: `dearest_gate=${PASSWORD}` };
+const FIND_TEXT = "Find my invitation";
+// React puts a comment between two texts.
+const FORM_TEXT = "Reply for <!-- -->John Smith and Priya Patel";
+
+const post = (
+  target: typeof app,
+  path: string,
+  fields: Record<string, string> = {},
+  headers: Record<string, string> = {},
+) =>
+  target.request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers },
+    body: new URLSearchParams(fields).toString(),
+  });
+
+function expectPrivate(response: Response) {
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+  expect(response.headers.get("ETag")).toBeNull();
+}
+
+function expectNoApiCall() {
+  for (const call of Object.values(guests)) expect(call).not.toHaveBeenCalled();
+}
+
+const removes = /^dearest_party=;.*Max-Age=0/;
+
+describe("an invite link", () => {
+  it("the_capital_letter_redirect_keeps_the_invite", async () => {
+    const response = await app.request("/to/Alex-And-Sam?invite=abc123");
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam?invite=abc123");
+  });
+
+  it("the_address_has_no_token_after_the_redirect", async () => {
+    const response = await app.request("/to/alex-and-sam?invite=abc123");
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      /^dearest_party=link\.abc123;.*HttpOnly; Secure; SameSite=Lax/,
+    );
+    expect(response.headers.get("Set-Cookie")).toContain("Max-Age=7776000; Path=/to/alex-and-sam;");
+    expect(guests.partyByToken.mock.calls).toEqual([["alex-and-sam", "abc123"]]);
+  });
+
+  it("opens_a_site_with_a_password_and_does_not_ask_for_it", async () => {
+    const response = await locked.request("/to/alex-and-sam?invite=abc123");
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+  });
+
+  it("stays_on_a_page_that_is_not_home", async () => {
+    const response = await app.request("/to/alex-and-sam/travel?invite=abc123");
+
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/travel");
+  });
+
+  it("goes_to_home_without_an_rsvp_page", async () => {
+    const response = await appWith(noRsvp).request("/to/alex-and-sam?invite=abc123");
+
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam");
+  });
+
+  it.each(["abc123", "..", "a%20b", ""])(
+    "that_matches_nothing_sets_no_cookie: %s",
+    async (token) => {
+      guests.partyByToken.mockResolvedValue({ kind: "missing" });
+
+      const response = await locked.request(`/to/alex-and-sam?invite=${token}`);
+
+      expect(response.status).toBe(303);
+      expect(response.headers.get("Location")).toBe("/to/alex-and-sam");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(response.headers.get("Set-Cookie")).toBeNull();
+      // A text that cannot be a token does not go to the API.
+      expect(guests.partyByToken).toHaveBeenCalledTimes(token === "abc123" ? 1 : 0);
+    },
+  );
+
+  it("a_link_shows_the_503_page_if_the_api_fails", async () => {
+    guests.partyByToken.mockResolvedValue({ kind: "unavailable" });
+
+    expect((await locked.request("/to/alex-and-sam?invite=abc123")).status).toBe(503);
+  });
+});
+
+describe("the access to a site with a password", () => {
+  it("a_link_cookie_opens_the_site", async () => {
+    const response = await locked.request("/to/alex-and-sam/travel", { headers: LINK });
+
+    expectPrivate(response);
+    expect(await response.text()).toContain("Travel block");
+  });
+
+  it.each(["/to/alex-and-sam/travel", "/to/alex-and-sam/unknown"])(
+    "a_link_cookie_that_matches_nothing_gets_the_gate_page %s",
+    async (path) => {
+      guests.partyByToken.mockResolvedValue({ kind: "missing" });
+
+      const response = await locked.request(path, { headers: LINK });
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain("Welcome, friends");
+    },
+  );
+
+  it("a_link_cookie_gets_the_503_page_if_the_api_fails", async () => {
+    guests.partyByToken.mockResolvedValue({ kind: "unavailable" });
+
+    const response = await locked.request("/to/alex-and-sam/travel", { headers: LINK });
+
+    expect(response.status).toBe(503);
+  });
+
+  it("a_name_cookie_does_not_open_a_site_with_a_password", async () => {
+    const response = await locked.request("/to/alex-and-sam/rsvp", { headers: NAME });
+
+    expect(await response.text()).toContain("Welcome, friends");
+    expectNoApiCall();
+  });
+
+  it("a_good_gate_cookie_and_an_open_site_need_no_token_check", async () => {
+    await locked.request("/to/alex-and-sam/travel", {
+      headers: { Cookie: `${GATE.Cookie}; ${LINK.Cookie}` },
+    });
+    await app.request("/to/alex-and-sam/travel", { headers: LINK });
+
+    expectNoApiCall();
+  });
+});
+
+describe("the RSVP page", () => {
+  it("has_no_etag_and_is_private", async () => {
+    const response = await app.request("/to/alex-and-sam/rsvp", {
+      headers: { "If-None-Match": "*" },
+    });
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expectPrivate(response);
+    expect(html).toContain("Please reply");
+    expect(html).toContain(FIND_TEXT);
+    expect(html).toContain('action="/to/alex-and-sam/_find"');
+    expect(html).not.toContain("<script");
+    expectNoApiCall();
+  });
+
+  it("is_the_only_page_with_the_form", async () => {
+    const response = await app.request("/to/alex-and-sam/travel");
+
+    expect(response.headers.get("ETag")).not.toBeNull();
+    expect(await response.text()).not.toContain(FIND_TEXT);
+  });
+
+  it.each([
+    ["name", NAME],
+    ["link", LINK],
+  ])("shows_the_form_of_the_party_of_a_cookie: %s", async (_way, headers) => {
+    const response = await app.request("/to/alex-and-sam/rsvp", { headers });
+    const html = await response.text();
+
+    expectPrivate(response);
+    expect(html).toContain(FORM_TEXT);
+    expect(html).toContain('action="/to/alex-and-sam/_forget"');
+    expect(guests.readRsvp.mock.calls).toEqual([["alex-and-sam", PARTY]]);
+  });
+
+  it.each([
+    ["the party", NAME, () => guests.readRsvp.mockResolvedValue({ kind: "missing" })],
+    ["the link", LINK, () => guests.partyByToken.mockResolvedValue({ kind: "missing" })],
+  ])("removes_the_cookie_if_it_cannot_find %s", async (_what, headers, arrange) => {
+    arrange();
+
+    const response = await app.request("/to/alex-and-sam/rsvp", { headers });
+
+    expect(response.headers.get("Set-Cookie")).toMatch(removes);
+    expect(await response.text()).toContain(FIND_TEXT);
+  });
+
+  it.each([
+    ["readRsvp", NAME, () => guests.readRsvp.mockResolvedValue({ kind: "unavailable" })],
+    ["partyByToken", LINK, () => guests.partyByToken.mockResolvedValue({ kind: "unavailable" })],
+  ])("shows_the_503_page_if %s fails", async (_what, headers, arrange) => {
+    arrange();
+
+    const response = await app.request("/to/alex-and-sam/rsvp", { headers });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+});
+
+describe("the name search", () => {
+  const search = (name = "John Smith") => post(app, "/to/alex-and-sam/_find", { name });
+
+  it("shows_that_no_name_matches", async () => {
+    const response = await search("Jon Smith");
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expect(html).toContain("We cannot find that name.");
+    expect(html).toContain('value="Jon Smith"');
+    expect(guests.partiesByName.mock.calls).toEqual([["alex-and-sam", "Jon Smith"]]);
+  });
+
+  it("sets_the_cookie_for_one_match", async () => {
+    guests.partiesByName.mockResolvedValue({
+      kind: "ok",
+      value: [{ id: PARTY, names: rsvp.names }],
+    });
+
+    const response = await search();
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      new RegExp(`^dearest_party=name\\.${PARTY};.*HttpOnly; Secure; SameSite=Lax`),
+    );
+  });
+
+  it("asks_which_party_for_more_matches", async () => {
+    guests.partiesByName.mockResolvedValue({
+      kind: "ok",
+      value: [
+        { id: PARTY, names: rsvp.names },
+        { id: OTHER, names: ["John Smith"] },
+      ],
+    });
+
+    const response = await search();
+    const html = await response.text();
+
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expect(html).toContain('action="/to/alex-and-sam/_pick"');
+    expect(html).toContain(`value="${PARTY}"`);
+    expect(html).toContain(`value="${OTHER}"`);
+  });
+
+  it("shows_the_503_page_if_the_api_fails", async () => {
+    guests.partiesByName.mockResolvedValue({ kind: "unavailable" });
+
+    expect((await search()).status).toBe(503);
+  });
+});
+
+describe("the choice of a party", () => {
+  const pick = (party: string) => post(app, "/to/alex-and-sam/_pick", { party });
+
+  it("sets_the_cookie_for_a_party_of_the_site", async () => {
+    const response = await pick(PARTY);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toMatch(
+      new RegExp(`^dearest_party=name\\.${PARTY};`),
+    );
+    expect(guests.readRsvp.mock.calls).toEqual([["alex-and-sam", PARTY]]);
+  });
+
+  it("shows_the_search_for_an_unknown_party", async () => {
+    guests.readRsvp.mockResolvedValue({ kind: "missing" });
+
+    const response = await pick(OTHER);
+
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expectPrivate(response);
+    expect(await response.text()).toContain(FIND_TEXT);
+  });
+
+  it.each(["", "..", "../x"])("does_not_send_a_bad_party_to_the_api: %s", async (party) => {
+    const response = await pick(party);
+
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expect(await response.text()).toContain(FIND_TEXT);
+    expectNoApiCall();
+  });
+});
+
+describe("Not you", () => {
+  it("removes_the_cookie", async () => {
+    const response = await post(app, "/to/alex-and-sam/_forget", {}, NAME);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toMatch(removes);
+    expect(response.headers.get("Set-Cookie")).toContain("Path=/to/alex-and-sam");
+  });
+});
+
+describe.each(["_find", "_pick", "_forget"])("the form %s", (action) => {
+  const path = `/to/alex-and-sam/${action}`;
+  const fields = { name: "John Smith", party: PARTY };
+
+  it("gives_the_gate_page_without_access", async () => {
+    const response = await post(locked, path, fields, NAME);
+    const html = await response.text();
+
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expect(html).toContain("Welcome, friends");
+    // The gate form must not show the address of the RSVP page.
+    expect(html).toContain('name="page" value=""');
+    expectNoApiCall();
+  });
+
+  it("gets_the_access_of_a_good_gate_cookie", async () => {
+    const response = await post(locked, path, fields, GATE);
+
+    expect(await response.text()).not.toContain("Welcome, friends");
+  });
+
+  it("gives_404_without_an_rsvp_page", async () => {
+    const response = await post(appWith(noRsvp), path, fields);
+
+    expect(response.status).toBe(404);
+    expectPrivate(response);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expectNoApiCall();
+  });
+
+  it("goes_to_the_site_for_a_get", async () => {
+    const response = await app.request(path);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam");
+  });
+
+  it("does_not_accept_a_large_form", async () => {
+    const response = await post(app, path, { name: "a".repeat(20 * 1024) });
+
+    expect(response.status).toBe(413);
+    expectNoApiCall();
+  });
+});
