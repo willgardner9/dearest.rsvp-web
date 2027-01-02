@@ -67,7 +67,7 @@ function EventList({ tenantId }: { tenantId: string }) {
                 <Table.Th>When</Table.Th>
                 <Table.Th>Place</Table.Th>
                 <Table.Th>Guests</Table.Th>
-                <Table.Th w={150} />
+                <Table.Th w={80} />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -97,7 +97,7 @@ function EventList({ tenantId }: { tenantId: string }) {
                   <Table.Td>{event.place}</Table.Td>
                   <Table.Td>{invitedText(event.guest_ids.length)}</Table.Td>
                   <Table.Td>
-                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                    <Group justify="flex-end">
                       <Button
                         variant="subtle"
                         color="stone"
@@ -105,14 +105,6 @@ function EventList({ tenantId }: { tenantId: string }) {
                         onClick={() => setEditing(event)}
                       >
                         Edit
-                      </Button>
-                      <Button
-                        variant="subtle"
-                        color="red"
-                        size="compact-sm"
-                        onClick={() => setRemoving(event)}
-                      >
-                        Delete
                       </Button>
                     </Group>
                   </Table.Td>
@@ -128,10 +120,20 @@ function EventList({ tenantId }: { tenantId: string }) {
           event={editing === "new" ? null : editing}
           weddingDate={tenant.data?.wedding_date ?? null}
           onClose={() => setEditing(null)}
+          onDelete={setRemoving}
+          covered={removing !== null}
         />
       )}
       {removing && (
-        <DeleteDialog tenantId={tenantId} event={removing} onClose={() => setRemoving(null)} />
+        <DeleteDialog
+          tenantId={tenantId}
+          event={removing}
+          onClose={() => setRemoving(null)}
+          onDeleted={() => {
+            setRemoving(null);
+            setEditing(null);
+          }}
+        />
       )}
       <Drawer
         opened={eventId !== undefined}
@@ -159,10 +161,12 @@ function DeleteDialog({
   tenantId,
   event,
   onClose,
+  onDeleted,
 }: {
   tenantId: string;
   event: WeddingEvent;
   onClose: () => void;
+  onDeleted: () => void;
 }) {
   const remove = useDeleteEvent(tenantId);
 
@@ -182,7 +186,7 @@ function DeleteDialog({
           <Button
             color="red"
             loading={remove.isPending}
-            onClick={() => remove.mutate(event.id, { onSuccess: onClose })}
+            onClick={() => remove.mutate(event.id, { onSuccess: onDeleted })}
           >
             Delete
           </Button>

@@ -29,8 +29,23 @@ const wine: MantineColorsTuple = [
   "#4a0a1f",
 ];
 
+// Danger: a pure red for destructive actions. The default red of Mantine looks dull
+// next to the wine.
+const red: MantineColorsTuple = [
+  "#fff0f0",
+  "#ffdede",
+  "#ffbaba",
+  "#ff9292",
+  "#fb6060",
+  "#f23535",
+  "#e50d0d",
+  "#db0000",
+  "#d60000",
+  "#d10000",
+];
+
 export const theme = createTheme({
-  colors: { stone, wine },
+  colors: { stone, wine, red },
   primaryColor: "wine",
   primaryShade: 6,
   black: "#1c1917",

@@ -105,14 +105,14 @@ the home page links to this page. The guide text no longer names the questions f
 
 ```text
 Events                                                [ Add event ]
-Ceremony    Sat 12 Jun  14:00   St Mary's     84 invited   Edit  Delete
-Reception   Sat 12 Jun  17:00   The Barn      96 invited   Edit  Delete
-Golf        Sun 13 Jun  10:00   Links Club    12 invited   Edit  Delete
+Ceremony    Sat 12 Jun  14:00   St Mary's     84 invited   Edit
+Reception   Sat 12 Jun  17:00   The Barn      96 invited   Edit
+Golf        Sun 13 Jun  10:00   Links Club    12 invited   Edit
 ```
 
 - An empty page shows the text "Add your first event" and the button.
 - "Add event" and "Edit" open a dialog. A new event has the wedding date.
-- "Delete" asks first. The question gives the name and the number of invites.
+- "Delete event" is in the edit dialog. It asks first. The question gives the name and the number of invites.
 - A click on an event opens its invites.
 
 ### Invites: `/w/$tenantId/events/$eventId`
