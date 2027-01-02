@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import {
   createEvent,
   deleteEvent,
@@ -65,14 +71,24 @@ export async function loadEventNow(tenantId: string, eventId: string) {
   return { events, event, replies };
 }
 
-export function useEvents(tenantId: string) {
-  return useQuery({
+type EventsLoad = {
+  /** Load the list again for each new use of the query. */
+  fresh?: boolean;
+};
+
+export function eventsOptions(tenantId: string, { fresh }: EventsLoad = {}) {
+  return queryOptions({
     queryKey: eventKeys.list(tenantId),
     queryFn: async () => {
       const { data } = await listEvents({ path: { tenant_id: tenantId } });
       return data;
     },
+    ...(fresh && { staleTime: 0 }),
   });
+}
+
+export function useEvents(tenantId: string, load?: EventsLoad) {
+  return useQuery(eventsOptions(tenantId, load));
 }
 
 // The list loads again also after an error. A different member can delete the event.

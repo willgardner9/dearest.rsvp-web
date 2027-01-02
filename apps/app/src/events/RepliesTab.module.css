@@ -9,14 +9,14 @@
   vertical-align: top;
 }
 
-/* An answer can have more than one line. */
+/* An answer can have more than one line. The name cells keep the same rule. */
+.answers tbody th,
 .answers td {
   white-space: pre-wrap;
 }
 
 /* The name stays in view while the answers scroll to the side. */
-.answers th:first-child,
-.answers td:first-child {
+.answers th:first-child {
   position: sticky;
   left: 0;
   background: var(--mantine-color-body);
