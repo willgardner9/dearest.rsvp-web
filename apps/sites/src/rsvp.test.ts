@@ -818,6 +818,57 @@ describe("the reply", () => {
       expect(guests.saveRsvp).not.toHaveBeenCalled();
     });
 
+    // The form is older than the question. A save would delete the answer of a different guest.
+    it.each([
+      ["optional", false],
+      ["required", true],
+    ])("a_form_without_a_new_question_saves_nothing: %s", async (_what, required) => {
+      const diet = { ...food, id: OTHER, label: "Dietary needs", required };
+      const next = { ...asked, events: [{ ...ceremony, questions: [food, meal, diet] }] };
+      guests.readRsvp.mockResolvedValue({ kind: "ok", value: next });
+
+      const response = await send(values);
+      const html = await response.text();
+
+      expect(response.status).toBe(409);
+      expectPrivate(response);
+      expect(html).toContain(CHANGED);
+      expect(html).toContain("Dietary needs");
+      expectAnswers(html);
+      expect(guests.saveRsvp).not.toHaveBeenCalled();
+    });
+
+    // A browser without `:has()` shows the questions before the guest makes a choice.
+    it.each<[string, Record<string, string>]>([
+      ["a different person has a choice", { [johnField]: "yes", [johnMeal]: BEEF }],
+      ["only the name of the plus one changed", { [nameField(PLUS_ONE)]: "Sam Lee" }],
+    ])("an_answer_without_a_choice_saves_nothing: %s", async (_what, others) => {
+      const typedAnswers = { [johnFood]: "", [johnMeal]: "", [guestFood]: "Vegan" };
+
+      const response = await send({ party: PARTY, ...typedAnswers, ...others });
+      const html = await response.text();
+
+      expect(response.status).toBe(400);
+      expectPrivate(response);
+      expect(html).toContain(EMPTY);
+      expect(html).toContain('value="Vegan"');
+      for (const value of Object.values(others)) {
+        if (value === "Sam Lee") expect(html).toContain('value="Sam Lee"');
+        if (value === "yes") expect(checked(html)).toEqual([`${johnField}=yes`]);
+        if (value === BEEF) expect(html).toMatch(selectedBeef);
+      }
+      expect(guests.saveRsvp).not.toHaveBeenCalled();
+    });
+
+    it("the_changed_invitation_comes_before_the_missing_choice", async () => {
+      const response = await send({ party: PARTY, [johnField]: "yes", [guestFood]: "Vegan" });
+      const html = await response.text();
+
+      expect(response.status).toBe(409);
+      expect(html).toContain(CHANGED);
+      expect(guests.saveRsvp).not.toHaveBeenCalled();
+    });
+
     it("a_large_party_can_answer_twenty_questions", async () => {
       const people = Array.from({ length: 50 }, () => ({ ...john, guestId: randomUUID() }));
       const questions = Array.from({ length: 20 }, () => ({ ...meal, id: randomUUID() }));
