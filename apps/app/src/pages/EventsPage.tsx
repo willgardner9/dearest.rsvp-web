@@ -35,6 +35,7 @@ function EventList({ tenantId }: { tenantId: string }) {
   // The address has an event ID while the drawer of that event is open.
   const { eventId } = useParams({ strict: false });
   const open = events?.find(({ id }) => id === eventId);
+  const subtitle = open && [whenText(open.date, open.start_time), open.place].filter(Boolean);
   const navigate = useNavigate();
   const [escapeLocked, setEscapeLocked] = useState(false);
   // A new event has no address. Its ID arrives with the first save.
@@ -136,9 +137,16 @@ function EventList({ tenantId }: { tenantId: string }) {
         size="lg"
         closeButtonProps={{ "aria-label": "Close" }}
         title={
-          <Text fw={600} size="lg">
-            {isNew ? "New event" : (open?.name ?? "Event")}
-          </Text>
+          <>
+            <Text fw={600} size="lg" lh={1.3}>
+              {isNew ? "New event" : (open?.name ?? "Event")}
+            </Text>
+            {!isNew && subtitle && subtitle.length > 0 && (
+              <Text size="sm" c="dimmed" lh={1.3} lineClamp={1}>
+                {subtitle.join("  ·  ")}
+              </Text>
+            )}
+          </>
         }
       >
         <DrawerEscapeContext value={setEscapeLocked}>

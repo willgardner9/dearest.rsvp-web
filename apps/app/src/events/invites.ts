@@ -1,6 +1,6 @@
 import type { InvitesBody, Party } from "../api";
 import { errorCode, errorMessage } from "../api/errors";
-import { isFlat, partyTitle } from "../guests/guestList";
+import { isFlat, partyTitle, tagsOf } from "../guests/guestList";
 
 const groupIds = (guest: Party["guests"][number]) => [
   guest.id,
@@ -68,14 +68,11 @@ export function personRows(parties: Party[]): PersonRow[] {
 
 const digits = (text: string) => text.replace(/\D/g, "");
 
-/** The rows of the selected tag that match the query. `#` looks at tags only. */
-export function filterRows(
-  rows: PersonRow[],
-  parties: Party[],
-  tag: string | null,
-  query: string,
-): PersonRow[] {
-  const tagged = tag === null ? null : new Set(tagIds(parties, tag));
+/**
+ * The rows that match the query. `#` looks at tags only. A full tag shows the people that
+ * the tag names, and a part of a tag shows the people that have such a tag.
+ */
+export function filterRows(rows: PersonRow[], parties: Party[], query: string): PersonRow[] {
   const text = query.trim().toLowerCase();
   const number = /^[\d\s+().-]+$/.test(text) ? digits(text) : "";
   const people = new Map(
@@ -83,10 +80,18 @@ export function filterRows(
       party.guests.flatMap((guest) => [guest, ...guest.plus_ones]).map((p) => [p.id, p]),
     ),
   );
+  const tag = text.startsWith("#") ? text.slice(1) : null;
+  const named = new Set(
+    tag === null
+      ? []
+      : tagsOf(parties)
+          .filter((name) => name.toLowerCase() === tag)
+          .flatMap((name) => tagIds(parties, name)),
+  );
   return rows.filter((row) => {
-    if (tagged && !tagged.has(row.id)) return false;
     if (text === "") return true;
-    if (text.startsWith("#")) return row.tags.some((t) => t.includes(text.slice(1)));
+    if (named.size > 0) return named.has(row.id);
+    if (tag !== null) return row.tags.some((t) => t.includes(tag));
     const person = people.get(row.id);
     return (
       [row.name, row.party.name, person?.email, ...row.tags].some((value) =>

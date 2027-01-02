@@ -122,9 +122,9 @@ Golf        Sun 13 Jun  10:00   Links Club    12 invited
 ```text
 Golf                                                   X
 Sun 13 Jun 10:00 · Links Club
+[ Details ]  [ Guests ]
 [    Invited (2)    |    Not invited (38)    ]
-[ Search names or #tags ]
-( #family ) ( #uni )
+[ Search names, or pick a tag                      v ]
 [ ] Select all (3)
 [x] John Smith   #family                      The Smiths
 [x] TBC guest    #family             Guest of John Smith
@@ -139,8 +139,10 @@ The invites are the "Guests" tab of the event drawer. The address of the event s
 - A tick only selects a person. The button at the bottom invites or removes the selected
   people of the list.
 - A tick on a host changes its plus ones also. A tick on a plus one changes only that one.
-- A tag chip shows only the people of the tag. A party tag names all people of the party.
-  A guest tag names that person and the plus ones of that person.
+- The search box also lists the tags. A selected tag shows only the people of the tag. A
+  party tag names all people of the party. A guest tag names that person and the plus ones
+  of that person.
+- The date and the place of the event are in the header of the drawer, below the name.
 - "Select all" selects the people on the screen. A tick stays when the filter hides its
   row, and the bar gives the number of those.
 - A remove asks first, in a dialog.

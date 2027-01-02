@@ -1,16 +1,15 @@
 import {
   Anchor,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
-  Chip,
   Group,
   Loader,
   Modal,
   SegmentedControl,
   Stack,
   Text,
-  TextInput,
 } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useContext, useEffect, useState } from "react";
@@ -25,7 +24,6 @@ import {
 } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { DrawerEscapeContext } from "../events/drawerEscape";
-import { whenText } from "../events/eventForm";
 import classes from "../events/InviteDrawer.module.css";
 import { InviteList } from "../events/InviteList";
 import {
@@ -75,7 +73,6 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const [list, setList] = useState<List>(() => (event.guest_ids.length ? "invited" : "others"));
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
   // A later click must not hide the error of an earlier save.
   const [failure, setFailure] = useState<unknown>(null);
   const [removing, setRemoving] = useState(false);
@@ -89,18 +86,13 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const inList = rows.filter((row) => invited.has(row.id) === (list === "invited"));
   const invitedCount = rows.filter((row) => invited.has(row.id)).length;
   const tags = tagsOf(parties);
-  // A new load of the guest list can remove the selected tag.
-  const activeTag = tag !== null && tags.includes(tag) ? tag : null;
-  const shown = filterRows(inList, parties, activeTag, query);
+  const shown = filterRows(inList, parties, query);
   const shownIds = shown.map((row) => row.id);
   // A tick stays when the filter hides its row, so the button counts the full list.
   const selected = inList.map((row) => row.id).filter((id) => picked.has(id));
   const hidden = selected.filter((id) => !shownIds.includes(id)).length;
   const ticked = shownIds.filter((id) => picked.has(id)).length;
   const allTicked = shownIds.length > 0 && ticked === shownIds.length;
-  const subtitle = [whenText(event.date, event.start_time), event.place]
-    .filter(Boolean)
-    .join("  ·  ");
 
   function pick({ add, remove }: InvitesBody) {
     setPicked((now) => {
@@ -143,11 +135,6 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
 
   return (
     <Stack flex={1}>
-      {subtitle && (
-        <Text size="sm" c="dimmed">
-          {subtitle}
-        </Text>
-      )}
       <SegmentedControl
         fullWidth
         value={list}
@@ -161,26 +148,23 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
           { value: "others", label: `Not invited (${rows.length - invitedCount})` },
         ]}
       />
-      <TextInput
+      {/* One box for both: type a name, or pick a tag from the list below it. */}
+      <Autocomplete
         aria-label="Search"
-        placeholder="Search names or #tags"
+        placeholder={tags.length > 0 ? "Search names, or pick a tag" : "Search names"}
         value={query}
-        onChange={(input) => setQuery(input.currentTarget.value)}
+        onChange={setQuery}
+        data={tags.map((name) => `#${name}`)}
+        // A selected tag must not hide the other tags.
+        filter={({ options, search }) =>
+          tags.some((name) => `#${name}` === search)
+            ? options
+            : options.filter((option) => "value" in option && option.value.includes(search))
+        }
+        clearable
+        clearButtonProps={{ "aria-label": "Clear search" }}
+        comboboxProps={{ zIndex: 300 }}
       />
-      {tags.length > 0 && (
-        <Group gap={6} role="group" aria-label="Filter by tag">
-          {tags.map((name) => (
-            <Chip
-              key={name}
-              size="xs"
-              checked={activeTag === name}
-              onChange={(checked) => setTag(checked ? name : null)}
-            >
-              #{name}
-            </Chip>
-          ))}
-        </Group>
-      )}
       {shown.length === 0 ? (
         <Text c="dimmed">{inList.length === 0 ? nobody : "No guest matches your filter."}</Text>
       ) : (
