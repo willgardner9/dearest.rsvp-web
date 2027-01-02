@@ -13,6 +13,9 @@ import { partyKeys } from "./parties";
 
 export const eventKeys = {
   list: (tenantId: string) => ["tenants", tenantId, "events"] as const,
+  // Below the list, so a change of the guest list also makes the replies old.
+  replies: (tenantId: string, eventId: string) =>
+    [...eventKeys.list(tenantId), eventId, "replies"] as const,
 };
 
 export async function addEvent(tenantId: string, body: EventBody) {
@@ -49,8 +52,9 @@ export function useEvents(tenantId: string) {
 }
 
 // The list loads again also after an error. A different member can delete the event.
+// `exact` keeps the replies out. A deleted event has no replies to load.
 const reload = (queryClient: QueryClient, tenantId: string) => () =>
-  queryClient.invalidateQueries({ queryKey: eventKeys.list(tenantId) });
+  queryClient.invalidateQueries({ queryKey: eventKeys.list(tenantId), exact: true });
 
 export function useAddEvent(tenantId: string) {
   const queryClient = useQueryClient();
@@ -69,12 +73,16 @@ export function useSaveEvent(tenantId: string) {
   });
 }
 
-export function useDeleteEvent(tenantId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
+export function removeEventOptions(queryClient: QueryClient, tenantId: string) {
+  return {
     mutationFn: (eventId: string) => removeEvent(tenantId, eventId),
     onSettled: reload(queryClient, tenantId),
-  });
+  };
+}
+
+export function useDeleteEvent(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(removeEventOptions(queryClient, tenantId));
 }
 
 /** The list of events with the change of one event applied. */
@@ -107,7 +115,7 @@ export function invitesOptions(queryClient: QueryClient, tenantId: string, event
     scope: { id: [...mutationKey, eventId].join("/") },
     mutationFn: (change: InvitesBody) => changeInvites(tenantId, eventId, change),
     onMutate: async (change: InvitesBody) => {
-      await queryClient.cancelQueries({ queryKey });
+      await queryClient.cancelQueries({ queryKey, exact: true });
       apply(change);
     },
     onError: (_: unknown, { add, remove }: InvitesBody) => {
@@ -115,10 +123,14 @@ export function invitesOptions(queryClient: QueryClient, tenantId: string, event
       // A different member can remove a guest. The old list would fail each time.
       void queryClient.invalidateQueries({ queryKey: partyKeys.list(tenantId) });
     },
-    // A load during a different save would remove its change from the page.
     onSettled: () => {
-      if (queryClient.isMutating({ mutationKey }) > 1) return;
-      return queryClient.invalidateQueries({ queryKey });
+      // The API deletes the reply of a removed invite.
+      const replies = queryClient.invalidateQueries({
+        queryKey: eventKeys.replies(tenantId, eventId),
+      });
+      // A load during a different save would remove its change from the page.
+      if (queryClient.isMutating({ mutationKey }) > 1) return replies;
+      return Promise.all([replies, queryClient.invalidateQueries({ queryKey, exact: true })]);
     },
   };
 }

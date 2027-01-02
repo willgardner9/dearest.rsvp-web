@@ -17,6 +17,7 @@ import {
   useChangeInvites,
   useEvents,
   useParties,
+  useReplies,
   type InvitesBody,
   type Party,
   type WeddingEvent,
@@ -34,6 +35,7 @@ import {
   setInvited,
   type PersonRow,
 } from "../events/invites";
+import { repliesLost } from "../events/replies";
 import { tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
@@ -197,27 +199,59 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
         title="Remove invites"
         zIndex={300}
       >
-        <Stack>
-          <Text>
-            Remove {selected.length} {selected.length === 1 ? "invite" : "invites"} from{" "}
-            {event.name}?
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setRemoving(false)}>
-              Cancel
-            </Button>
-            <Button
-              color="red"
-              onClick={() => {
-                send();
-                setRemoving(false);
-              }}
-            >
-              Remove
-            </Button>
-          </Group>
-        </Stack>
+        <RemoveQuestion
+          tenantId={tenantId}
+          event={event}
+          guestIds={selected}
+          onCancel={() => setRemoving(false)}
+          onRemove={() => {
+            send();
+            setRemoving(false);
+          }}
+        />
       </Modal>
+    </Stack>
+  );
+}
+
+type QuestionProps = {
+  tenantId: string;
+  event: WeddingEvent;
+  guestIds: string[];
+  onCancel: () => void;
+  onRemove: () => void;
+};
+
+// The dialog mounts this only while it is open, so the replies load at each open.
+function RemoveQuestion({ tenantId, event, guestIds, onCancel, onRemove }: QuestionProps) {
+  const replies = useReplies(tenantId, event.id);
+  // An old count can be wrong, so wait for the load.
+  const loading = replies.isFetching;
+  const lost = replies.isError ? 0 : repliesLost(replies.data ?? [], guestIds);
+
+  return (
+    <Stack>
+      {!loading && replies.isError && (
+        <AppAlert kind="error" title="Could not load the replies">
+          {errorMessage(replies.error)}
+        </AppAlert>
+      )}
+      {loading ? (
+        <Loader />
+      ) : (
+        <Text>
+          Remove {guestIds.length} {guestIds.length === 1 ? "invite" : "invites"} from {event.name}?
+          {lost > 0 && ` This also deletes ${lost} ${lost === 1 ? "reply" : "replies"}.`}
+        </Text>
+      )}
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button color="red" disabled={loading} onClick={onRemove}>
+          Remove
+        </Button>
+      </Group>
     </Stack>
   );
 }

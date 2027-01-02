@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import {
   createParties,
   deleteParty,
@@ -18,14 +24,24 @@ export async function addParties(tenantId: string, parties: NewParty[]) {
   return data;
 }
 
-export function useParties(tenantId: string) {
-  return useQuery({
+type PartiesLoad = {
+  /** Load the list again for each new use of the query. */
+  fresh?: boolean;
+};
+
+export function partiesOptions(tenantId: string, { fresh }: PartiesLoad = {}) {
+  return queryOptions({
     queryKey: partyKeys.list(tenantId),
     queryFn: async () => {
       const { data } = await listParties({ path: { tenant_id: tenantId } });
       return data;
     },
+    ...(fresh && { staleTime: 0 }),
   });
+}
+
+export function useParties(tenantId: string, load?: PartiesLoad) {
+  return useQuery(partiesOptions(tenantId, load));
 }
 
 // A change of a party can change the invites of each event.

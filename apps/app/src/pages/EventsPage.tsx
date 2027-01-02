@@ -18,6 +18,7 @@ import { DrawerEscapeContext } from "../events/drawerEscape";
 import drawerClasses from "../events/InviteDrawer.module.css";
 import { EventDetails } from "../events/EventDetails";
 import { invitedText, whenText } from "../events/eventForm";
+import { RepliesTab } from "../events/RepliesTab";
 import { defaultTimeZone } from "../events/timeZones";
 
 const route = getRouteApi("/w/$tenantId/events");
@@ -168,9 +169,14 @@ function EventList({ tenantId }: { tenantId: string }) {
               <Tabs.List mb="md" className={drawerClasses.tabList}>
                 <Tabs.Tab value="details">Details</Tabs.Tab>
                 <Tabs.Tab value="guests">Guests</Tabs.Tab>
+                <Tabs.Tab value="replies">Replies</Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="guests" className={drawerClasses.panel}>
                 <Outlet />
+              </Tabs.Panel>
+              {/* A hidden panel stops its queries. They load again when the tab opens. */}
+              <Tabs.Panel value="replies" className={drawerClasses.panel}>
+                {open && <RepliesTab tenantId={tenantId} event={open} />}
               </Tabs.Panel>
               <Tabs.Panel value="details" className={drawerClasses.panel}>
                 {open && (
