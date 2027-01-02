@@ -17,7 +17,24 @@ const RSVP = {
       time_zone: "Europe/London",
       place: null,
       note: "Come early.",
-      people: [{ guest_id: "g2", name: null, plus_one_of: "John Smith", attending: null }],
+      questions: [
+        {
+          id: "q1",
+          kind: "choice",
+          label: "Your meal",
+          required: true,
+          options: [{ id: "o1", label: "Beef" }],
+        },
+      ],
+      people: [
+        {
+          guest_id: "g2",
+          name: null,
+          plus_one_of: "John Smith",
+          attending: null,
+          answers: { q1: "o1" },
+        },
+      ],
     },
   ],
 };
@@ -33,12 +50,29 @@ const MAPPED = {
       timeZone: "Europe/London",
       place: null,
       note: "Come early.",
-      people: [{ guestId: "g2", name: null, plusOneOf: "John Smith", attending: null }],
+      questions: [
+        {
+          id: "q1",
+          kind: "choice",
+          label: "Your meal",
+          required: true,
+          options: [{ id: "o1", label: "Beef" }],
+        },
+      ],
+      people: [
+        {
+          guestId: "g2",
+          name: null,
+          plusOneOf: "John Smith",
+          attending: null,
+          answers: { q1: "o1" },
+        },
+      ],
     },
   ],
 };
 const BODY: SaveBody = {
-  replies: [{ event_id: "e1", guest_id: "g1", attending: true }],
+  replies: [{ event_id: "e1", guest_id: "g1", attending: true, answers: { q1: "o1" } }],
   plus_one_names: [
     { guest_id: "g2", name: "Mary Jones" },
     { guest_id: "g3", name: null },
@@ -133,14 +167,39 @@ describe("createGuestApi", () => {
   });
 
   it.each([
-    [409, "changed"],
-    [400, "rejected"],
-    [500, "unavailable"],
-  ])("gives_a_save_status %s as %s", async (status, kind) => {
+    [409, { kind: "changed" }],
+    [400, { kind: "rejected", problems: [] }],
+    [500, { kind: "unavailable" }],
+  ])("gives_a_save_status %s as %o", async (status, result) => {
     const { api, log } = setup(() => json("", status));
 
-    expect(await api.saveRsvp("alex-and-sam", "p1", BODY)).toEqual({ kind });
+    expect(await api.saveRsvp("alex-and-sam", "p1", BODY)).toEqual(result);
     expect(log.mock.calls).toEqual([[`sites: a call to the API failed (status ${status})`]]);
+  });
+
+  it("reads_the_problems_of_a_rejected_save", async () => {
+    const problems = [{ event_id: "e1", guest_id: "g1", question_id: "q1", code: "required" }];
+    const { api, log } = setup(() => json({ error: "invalid_reply", problems }, 400));
+
+    expect(await api.saveRsvp("alex-and-sam", "p1", BODY)).toEqual({
+      kind: "rejected",
+      problems: [{ eventId: "e1", guestId: "g1", questionId: "q1", code: "required" }],
+    });
+    expect(log.mock.calls).toEqual([["sites: a call to the API failed (status 400)"]]);
+  });
+
+  it.each([
+    ["a different error", { error: "invalid_input" }],
+    ["a bad problem", { error: "invalid_reply", problems: [{ code: "required" }] }],
+    ["text", "secret-token John Smith"],
+  ])("gives_no_problems_for_a_400_with %s", async (_what, body) => {
+    const { api, log } = setup(() => json(body, 400));
+
+    expect(await api.saveRsvp("alex-and-sam", "p1", BODY)).toEqual({
+      kind: "rejected",
+      problems: [],
+    });
+    expect(log.mock.calls).toEqual([["sites: a call to the API failed (status 400)"]]);
   });
 
   it.each(calls.slice(0, 3))("gives_unavailable_for_other_statuses: %s", async (_name, call) => {

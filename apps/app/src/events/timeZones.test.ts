@@ -11,6 +11,7 @@ const event = (id: string, time_zone: string): WeddingEvent => ({
   note: null,
   time_zone,
   guest_ids: [],
+  questions: [],
 });
 
 describe("timeZones", () => {

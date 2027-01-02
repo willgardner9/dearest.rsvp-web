@@ -1,12 +1,13 @@
 import type { PartyRsvp, RsvpPerson } from "@dearest/blocks";
 import { describe, expect, it } from "vite-plus/test";
-import { readForm } from "./rsvpForm";
+import { readForm, readProblems } from "./rsvpForm";
 
 const person = (guestId: string, changes: Partial<RsvpPerson> = {}): RsvpPerson => ({
   guestId,
   name: guestId,
   plusOneOf: null,
   attending: null,
+  answers: {},
   ...changes,
 });
 const plusOne = person("guest", { name: "Jo Bloggs", plusOneOf: "john" });
@@ -19,6 +20,7 @@ const event = (id: string, people: RsvpPerson[]) => ({
   timeZone: "Europe/London",
   place: null,
   note: null,
+  questions: [],
   people,
 });
 
@@ -35,6 +37,7 @@ const reply = (event_id: string, guest_id: string, attending: boolean) => ({
   event_id,
   guest_id,
   attending,
+  answers: {},
 });
 
 describe("readForm", () => {
@@ -165,5 +168,102 @@ describe("readForm", () => {
     expect(readForm(twice, { "n:guest": "Sam" }).body.plus_one_names).toEqual([
       { guest_id: "guest", name: "Sam" },
     ]);
+  });
+});
+
+const question = (id: string, kind: "text" | "choice" = "text") => ({
+  id,
+  kind,
+  label: id,
+  required: true,
+  options: [],
+});
+const asked: PartyRsvp = {
+  ...rsvp,
+  events: [
+    {
+      ...event("dinner", [person("john"), person("priya")]),
+      questions: [question("food"), question("meal", "choice")],
+    },
+    event("ceremony", [person("john")]),
+  ],
+};
+
+describe("readForm with questions", () => {
+  const answers = { "q:dinner:john:food": " Nuts ", "q:dinner:john:meal": "beef" };
+
+  it("gives_the_answers_of_a_person_who_comes", () => {
+    const form = { "a:dinner:john": "yes", ...answers };
+
+    expect(readForm(asked, form)).toEqual({
+      body: {
+        replies: [{ ...reply("dinner", "john", true), answers: { food: " Nuts ", meal: "beef" } }],
+        plus_one_names: [],
+      },
+      typed: form,
+      stale: false,
+    });
+  });
+
+  it("gives_no_answers_for_a_person_who_does_not_come_and_keeps_them_in_the_form", () => {
+    const form = { "a:dinner:john": "no", ...answers };
+
+    const { body, typed, stale } = readForm(asked, form);
+
+    expect(body.replies).toEqual([reply("dinner", "john", false)]);
+    expect(typed).toEqual(form);
+    expect(stale).toBe(false);
+  });
+
+  it("keeps_the_answers_of_a_person_without_a_choice", () => {
+    const { body, typed, stale } = readForm(asked, answers);
+
+    expect(body.replies).toEqual([]);
+    expect(typed).toEqual(answers);
+    expect(stale).toBe(false);
+  });
+
+  it("leaves_out_a_blank_answer_but_keeps_it_in_the_form", () => {
+    const form = { "a:dinner:john": "yes", "q:dinner:john:food": "  ", "q:dinner:john:meal": "" };
+
+    const { body, typed } = readForm(asked, form);
+
+    expect(body.replies).toEqual([reply("dinner", "john", true)]);
+    expect(typed).toEqual(form);
+  });
+
+  it.each([
+    ["a removed question", "q:dinner:john:song"],
+    ["a removed event", "q:brunch:john:food"],
+    ["a person who is not at the event", "q:ceremony:priya:food"],
+    ["a question of a different event", "q:ceremony:john:food"],
+  ])("reports_a_stale_field_and_does_not_read_it: %s", (_what, field) => {
+    const { body, typed, stale } = readForm(asked, { [field]: "x", "a:dinner:john": "yes" });
+
+    expect(stale).toBe(true);
+    expect(body.replies).toEqual([reply("dinner", "john", true)]);
+    expect(typed).toEqual({ "a:dinner:john": "yes" });
+  });
+});
+
+describe("readProblems", () => {
+  const problem = (questionId: string, code: string) => ({
+    eventId: "dinner",
+    guestId: "john",
+    questionId,
+    code,
+  });
+
+  it.each([
+    ["food", "required", "Enter an answer."],
+    ["meal", "required", "Pick one."],
+    ["food", "too_long", "Use 500 characters or less."],
+    ["meal", "unknown_option", "Pick one."],
+    ["food", "a_new_code", "Check this answer."],
+    ["food", "constructor", "Check this answer."],
+  ])("gives_the_text_of_a_problem: %s %s", (questionId, code, text) => {
+    expect(readProblems(asked, [problem(questionId, code)])).toEqual({
+      [`q:dinner:john:${questionId}`]: text,
+    });
   });
 });

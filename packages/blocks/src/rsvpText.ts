@@ -7,6 +7,18 @@ export type RsvpPerson = {
   plusOneOf: string | null;
   /** `null` is a person without a reply. */
   attending: boolean | null;
+  /** The saved answers, by the ID of the question. */
+  answers: Record<string, string>;
+};
+
+/** A question to each guest who comes. */
+export type RsvpQuestion = {
+  id: string;
+  kind: "text" | "choice";
+  label: string;
+  required: boolean;
+  /** The options of a `choice` question. A `text` question has none. */
+  options: { id: string; label: string }[];
 };
 
 export type RsvpEvent = {
@@ -17,10 +29,14 @@ export type RsvpEvent = {
   timeZone: string;
   place: string | null;
   note: string | null;
+  questions: RsvpQuestion[];
   people: RsvpPerson[];
 };
 
 export type PartyRsvp = { partyId: string; names: string[]; events: RsvpEvent[] };
+
+/** The text of an error, by field name. */
+export type RsvpErrors = Record<string, string>;
 
 export type RsvpView =
   | { kind: "find"; name?: string; notFound?: boolean }
@@ -30,7 +46,8 @@ export type RsvpView =
       rsvp: PartyRsvp;
       /** What the guest typed, by field name. It wins over the saved reply. */
       typed?: Record<string, string>;
-      notice?: "saved" | "changed" | "failed" | "empty";
+      errors?: RsvpErrors;
+      notice?: "saved" | "changed" | "failed" | "empty" | "check";
     };
 
 /** The URL of each form. */
@@ -38,6 +55,10 @@ export type RsvpActions = { find: string; pick: string; forget: string; save: st
 
 /** The field for the reply of one person to one event. Its value is "yes" or "no". */
 export const attendField = (eventId: string, guestId: string) => `a:${eventId}:${guestId}`;
+
+/** The field for the answer of one person to one question of an event. */
+export const answerField = (eventId: string, guestId: string, questionId: string) =>
+  `q:${eventId}:${guestId}:${questionId}`;
 
 /** The field for the name of a plus one. */
 export const nameField = (guestId: string) => `n:${guestId}`;
@@ -73,9 +94,21 @@ export function eventLine(event: RsvpEvent): string {
     .join(" · ");
 }
 
-const john = { guestId: "john", name: "John Smith", plusOneOf: null, attending: null };
-const priya = { guestId: "priya", name: "Priya Patel", plusOneOf: null, attending: null };
-const guest = { guestId: "guest", name: null, plusOneOf: "John Smith", attending: null };
+const john = { guestId: "john", name: "John Smith", plusOneOf: null, attending: null, answers: {} };
+const priya = {
+  guestId: "priya",
+  name: "Priya Patel",
+  plusOneOf: null,
+  attending: null,
+  answers: {},
+};
+const guest = {
+  guestId: "guest",
+  name: null,
+  plusOneOf: "John Smith",
+  attending: null,
+  answers: {},
+};
 
 /** The form that the preview in the builder shows. */
 export const EXAMPLE_RSVP: PartyRsvp = {
@@ -90,6 +123,7 @@ export const EXAMPLE_RSVP: PartyRsvp = {
       timeZone: "Europe/London",
       place: "St Mary's",
       note: null,
+      questions: [],
       people: [john, priya],
     },
     {
@@ -100,7 +134,21 @@ export const EXAMPLE_RSVP: PartyRsvp = {
       timeZone: "Europe/London",
       place: "The Barn",
       note: null,
-      people: [john, guest],
+      questions: [
+        {
+          id: "meal",
+          kind: "choice",
+          label: "Your meal",
+          required: true,
+          options: [
+            { id: "beef", label: "Beef" },
+            { id: "fish", label: "Fish" },
+          ],
+        },
+        { id: "food", kind: "text", label: "Food you cannot eat", required: false, options: [] },
+      ],
+      // The questions show only for a person who comes.
+      people: [{ ...john, attending: true }, guest],
     },
   ],
 };

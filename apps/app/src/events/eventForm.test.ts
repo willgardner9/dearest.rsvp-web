@@ -17,6 +17,7 @@ const golf = (invited: number): WeddingEvent => ({
   place: null,
   note: null,
   time_zone: "Europe/London",
+  questions: [],
   guest_ids: Array.from({ length: invited }, (_, i) => `g${i}`),
 });
 

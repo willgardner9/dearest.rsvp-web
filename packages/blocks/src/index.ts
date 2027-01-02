@@ -15,6 +15,7 @@ export type {
 } from "./richText";
 export { RsvpPart } from "./RsvpPart";
 export {
+  answerField,
   attendField,
   eventLine,
   EXAMPLE_RSVP,
@@ -22,7 +23,15 @@ export {
   namesText,
   shownNameField,
 } from "./rsvpText";
-export type { PartyRsvp, RsvpActions, RsvpEvent, RsvpPerson, RsvpView } from "./rsvpText";
+export type {
+  PartyRsvp,
+  RsvpActions,
+  RsvpErrors,
+  RsvpEvent,
+  RsvpPerson,
+  RsvpQuestion,
+  RsvpView,
+} from "./rsvpText";
 export { SitePage } from "./SitePage";
 export { textBlock, TextSection } from "./textBlock";
 export type { TextContent } from "./textBlock";
