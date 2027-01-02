@@ -97,11 +97,12 @@ export function answersLost(
   return lost;
 }
 
-/** Compares the IDs, the order, the types, the texts and `required`. */
+/** The body as one text. Two forms with the same text save the same questions. */
+export const bodyText = (values: QuestionValues[]) => JSON.stringify(toQuestionsBody(values));
+
+/** Compares the IDs, the order, the types, the texts, the options and `required`. */
 export function sameQuestions(a: EventQuestion[], b: EventQuestion[]): boolean {
-  const text = (questions: EventQuestion[]) =>
-    JSON.stringify(toQuestionsBody(questionValues(questions)));
-  return text(a) === text(b);
+  return bodyText(questionValues(a)) === bodyText(questionValues(b));
 }
 
 export type SavePlan =
