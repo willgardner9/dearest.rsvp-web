@@ -31,6 +31,7 @@ import {
   type Level,
   type TreeLine,
 } from "./cells";
+import { CopyLink } from "./CopyLink";
 import { EditRow, NO_GUEST } from "./EditRow";
 import { TagCell } from "./TagCell";
 
@@ -106,6 +107,8 @@ export type PartyRowsProps = {
   saveError: unknown;
   removeError: unknown;
   allTags: string[];
+  /** `undefined` while the site loads, `null` with no site. */
+  siteSlug: string | null | undefined;
   onToggle: () => void;
   onEdit: (row: string | null) => void;
   onConfirm: (target: string | null) => void;
@@ -213,6 +216,7 @@ export function PartyRows(props: PartyRowsProps) {
       Add plus one
     </Menu.Item>
   );
+  const copyLink = <CopyLink siteSlug={props.siteSlug} token={party.invite_token} />;
   const deleteParty = (
     <Menu.Item color="red" leftSection={<TrashIcon />} onClick={() => props.onConfirm("party")}>
       Delete party
@@ -274,6 +278,7 @@ export function PartyRows(props: PartyRowsProps) {
           <>
             {edit("party")}
             {addGuest}
+            {copyLink}
             {deleteParty}
           </>,
         )}
@@ -326,6 +331,7 @@ export function PartyRows(props: PartyRowsProps) {
               {edit("flat")}
               {addGuest}
               {addPlusOne(guest.id)}
+              {copyLink}
               {deleteParty}
             </>,
           )}

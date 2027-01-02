@@ -50,3 +50,8 @@ export function headerSlug(site: { slug: string } | null | undefined, weddingNam
 export function siteUrl(slug: string): string {
   return `${import.meta.env.VITE_SITES_BASE_URL ?? ""}/${slug}`;
 }
+
+// Gives the link that tells the guest site which party the guest is in.
+export function inviteUrl(slug: string, token: string): string {
+  return `${siteUrl(slug)}?invite=${token}`;
+}

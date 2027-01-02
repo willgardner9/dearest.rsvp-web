@@ -45,11 +45,14 @@ export type EventValues = {
   start_time: string;
   place: string;
   note: string;
+  time_zone: string;
 };
 
 export function eventFormValues(
   event: WeddingEvent | null,
   weddingDate: string | null,
+  /** The zone of a new event. */
+  timeZone: string,
 ): EventValues {
   return {
     name: event?.name ?? "",
@@ -57,6 +60,7 @@ export function eventFormValues(
     start_time: event?.start_time ?? "",
     place: event?.place ?? "",
     note: event?.note ?? "",
+    time_zone: event?.time_zone ?? timeZone,
   };
 }
 
@@ -69,5 +73,6 @@ export function toEventBody(values: EventValues): EventBody {
     start_time: orNull(values.start_time),
     place: orNull(values.place),
     note: orNull(values.note),
+    time_zone: values.time_zone,
   };
 }

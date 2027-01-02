@@ -18,6 +18,7 @@ import { DrawerEscapeContext } from "../events/drawerEscape";
 import drawerClasses from "../events/InviteDrawer.module.css";
 import { EventDetails } from "../events/EventDetails";
 import { invitedText, whenText } from "../events/eventForm";
+import { defaultTimeZone } from "../events/timeZones";
 
 const route = getRouteApi("/w/$tenantId/events");
 
@@ -41,6 +42,8 @@ function EventList({ tenantId }: { tenantId: string }) {
   // A new event has no address. Its ID arrives with the first save.
   const isNew = adding && eventId === undefined;
   const weddingDate = tenant.data?.wedding_date ?? null;
+  const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const defaultZone = defaultTimeZone(events ?? [], browserZone);
 
   function close() {
     setAdding(false);
@@ -155,6 +158,7 @@ function EventList({ tenantId }: { tenantId: string }) {
               tenantId={tenantId}
               event={null}
               weddingDate={weddingDate}
+              defaultZone={defaultZone}
               onCreated={showCreated}
               onDeleted={close}
             />
@@ -175,6 +179,7 @@ function EventList({ tenantId }: { tenantId: string }) {
                     tenantId={tenantId}
                     event={open}
                     weddingDate={weddingDate}
+                    defaultZone={defaultZone}
                     onCreated={showCreated}
                     onDeleted={close}
                   />
