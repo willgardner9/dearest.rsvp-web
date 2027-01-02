@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { EventReply, Party, WeddingEvent } from "../api";
-import { repliesLost, replyRows, replySummary } from "./replies";
+import type { EventQuestion, EventReply, Party, WeddingEvent } from "../api";
+import { choiceTotals, invitedReplies, repliesLost, replyRows, replySummary } from "./replies";
 
 const person = <Name extends string | null>(id: string, name: Name) => ({
   id,
@@ -23,7 +23,7 @@ const party: Party = {
   ],
 };
 
-const event = (guest_ids: string[]): WeddingEvent => ({
+const event = (guest_ids: string[], questions: EventQuestion[] = []): WeddingEvent => ({
   id: "e1",
   name: "Golf",
   date: null,
@@ -31,24 +31,48 @@ const event = (guest_ids: string[]): WeddingEvent => ({
   place: null,
   note: null,
   time_zone: "UTC",
-  questions: [],
+  questions,
   guest_ids,
 });
 
-const reply = (guest_id: string, attending: boolean): EventReply => ({
+const reply = (
+  guest_id: string,
+  attending: boolean,
+  answers: EventReply["answers"] = {},
+): EventReply => ({
   guest_id,
   attending,
   updated_at: "2027-01-02T10:00:00Z",
-  answers: {},
+  answers,
 });
+
+const meal: EventQuestion = {
+  id: "meal",
+  kind: "choice",
+  label: "Meal",
+  required: true,
+  options: [
+    { id: "beef", label: "Beef" },
+    { id: "fish", label: "Fish" },
+    { id: "vegan", label: "Vegan" },
+  ],
+};
+
+const allergies: EventQuestion = {
+  id: "allergies",
+  kind: "text",
+  label: "Allergies",
+  required: false,
+  options: [],
+};
 
 describe("replies", () => {
   it("rows_hold_only_invited_people_in_the_order_of_the_guest_list", () => {
     const rows = replyRows([party], event(["g", "p", "h"]), [reply("g", false), reply("h", true)]);
     expect(rows).toEqual([
-      { guestId: "h", name: "Hana", detail: "Smiths", attending: true },
-      { guestId: "p", name: "TBC guest", detail: "Guest of Hana", attending: null },
-      { guestId: "g", name: "Gil", detail: "Smiths", attending: false },
+      { guestId: "h", name: "Hana", detail: "Smiths", attending: true, answers: [] },
+      { guestId: "p", name: "TBC guest", detail: "Guest of Hana", attending: null, answers: [] },
+      { guestId: "g", name: "Gil", detail: "Smiths", attending: false, answers: [] },
     ]);
     expect(replyRows([party], event(["g"]), [reply("h", true)]).map((r) => r.guestId)).toEqual([
       "g",
@@ -69,5 +93,65 @@ describe("replies", () => {
     expect(repliesLost(replies, ["h", "p"])).toBe(1);
     expect(repliesLost(replies, ["h", "g"])).toBe(2);
     expect(repliesLost(replies, ["p"])).toBe(0);
+  });
+
+  it("rows_hold_one_answer_for_each_question_in_the_order_of_the_questions", () => {
+    const rows = replyRows([party], event(["h", "p"], [meal, allergies]), [
+      reply("h", true, { allergies: "<b>nuts</b>", meal: "fish" }),
+      reply("p", true, { meal: "beef" }),
+    ]);
+    expect(rows.map((row) => row.answers)).toEqual([
+      ["Fish", "<b>nuts</b>"],
+      ["Beef", ""],
+    ]);
+  });
+
+  it("a_person_who_does_not_come_or_has_no_reply_has_no_answers", () => {
+    const rows = replyRows([party], event(["h", "p"], [meal, allergies]), [
+      reply("h", false, { meal: "fish", allergies: "nuts" }),
+    ]);
+    expect(rows.map((row) => row.answers)).toEqual([
+      ["", ""],
+      ["", ""],
+    ]);
+  });
+
+  it("an_answer_to_an_option_or_question_that_is_gone_is_no_answer", () => {
+    const replies = [reply("h", true, { meal: "lamb", song: "Yes" })];
+    expect(replyRows([party], event(["h"], [meal]), replies)[0].answers).toEqual([""]);
+    expect(choiceTotals([meal], replies)).toEqual([
+      { label: "Meal", text: "Beef 0 · Fish 0 · Vegan 0 · No answer 1" },
+    ]);
+  });
+
+  it("totals_count_each_option_and_the_people_who_come_with_no_answer", () => {
+    const replies = [
+      reply("a", true, { meal: "beef" }),
+      reply("b", true, { meal: "beef" }),
+      reply("c", true, { meal: "fish" }),
+      reply("d", true),
+      // A person who does not come does not count.
+      reply("e", false),
+      reply("f", false, { meal: "vegan" }),
+    ];
+    expect(choiceTotals([allergies, meal], replies)).toEqual([
+      { label: "Meal", text: "Beef 2 · Fish 1 · Vegan 0 · No answer 1" },
+    ]);
+  });
+
+  it("totals_do_not_show_no_answer_at_zero", () => {
+    expect(choiceTotals([meal], [reply("h", true, { meal: "vegan" })])).toEqual([
+      { label: "Meal", text: "Beef 0 · Fish 0 · Vegan 1" },
+    ]);
+    expect(choiceTotals([meal], [])).toEqual([
+      { label: "Meal", text: "Beef 0 · Fish 0 · Vegan 0" },
+    ]);
+    expect(choiceTotals([allergies], [reply("h", true)])).toEqual([]);
+  });
+
+  it("totals_use_only_the_replies_of_the_people_in_the_table", () => {
+    const replies = [reply("h", true, { meal: "beef" }), reply("gone", true, { meal: "fish" })];
+    const rows = replyRows([party], event(["h", "gone"], [meal]), replies);
+    expect(invitedReplies(rows, replies)).toEqual([replies[0]]);
   });
 });
