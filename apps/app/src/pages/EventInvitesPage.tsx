@@ -34,6 +34,7 @@ import {
   setInvited,
   type PersonRow,
 } from "../events/invites";
+import { TagBadges } from "../guests/cells";
 import { tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
@@ -164,6 +165,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
         clearable
         clearButtonProps={{ "aria-label": "Clear search" }}
         comboboxProps={{ zIndex: 300 }}
+        renderOption={({ option }) => <TagBadges tags={[option.value.slice(1)]} />}
       />
       {shown.length === 0 ? (
         <Text c="dimmed">{inList.length === 0 ? nobody : "No guest matches your filter."}</Text>
