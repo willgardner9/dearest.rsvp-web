@@ -105,15 +105,17 @@ the home page links to this page. The guide text no longer names the questions f
 
 ```text
 Events                                                [ Add event ]
-Ceremony    Sat 12 Jun  14:00   St Mary's     84 invited   Edit
-Reception   Sat 12 Jun  17:00   The Barn      96 invited   Edit
-Golf        Sun 13 Jun  10:00   Links Club    12 invited   Edit
+Ceremony    Sat 12 Jun  14:00   St Mary's     84 invited
+Reception   Sat 12 Jun  17:00   The Barn      96 invited
+Golf        Sun 13 Jun  10:00   Links Club    12 invited
 ```
 
 - An empty page shows the text "Add your first event" and the button.
-- "Add event" and "Edit" open a dialog. A new event has the wedding date.
-- "Delete event" is in the edit dialog. It asks first. The question gives the name and the number of invites.
-- A click on an event opens its invites.
+- A click on an event opens it in a drawer, on the "Guests" tab.
+- The "Details" tab has the form of the event, "Save" and "Delete event".
+- "Delete event" asks first. The question gives the name and the number of invites.
+- "Add event" opens the drawer with the form only. A new event has the wedding date.
+- "Create and add guests" saves a new event. The drawer then shows its "Guests" tab.
 
 ### Invites: `/w/$tenantId/events/$eventId`
 
@@ -131,7 +133,7 @@ Sun 13 Jun 10:00 · Links Club
                                       [ Invite 2 to Golf ]
 ```
 
-The invites open in a drawer on the right of the events page. The address stays.
+The invites are the "Guests" tab of the event drawer. The address of the event stays.
 
 - Each person is one row. Two lists show who is invited and who is not.
 - A tick only selects a person. The button at the bottom invites or removes the selected

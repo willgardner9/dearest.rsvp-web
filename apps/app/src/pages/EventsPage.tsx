@@ -4,47 +4,61 @@ import {
   Drawer,
   Group,
   Loader,
-  Modal,
   Stack,
   Table,
+  Tabs,
   Text,
   Title,
 } from "@mantine/core";
 import { getRouteApi, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { errorMessage, useDeleteEvent, useEvents, useTenant, type WeddingEvent } from "../api";
+import { errorMessage, useEvents, useTenant } from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { DrawerEscapeContext } from "../events/drawerEscape";
 import drawerClasses from "../events/InviteDrawer.module.css";
-import { EventDialog } from "../events/EventDialog";
-import { deleteQuestion, invitedText, whenText } from "../events/eventForm";
+import { EventDetails } from "../events/EventDetails";
+import { invitedText, whenText } from "../events/eventForm";
 
 const route = getRouteApi("/w/$tenantId/events");
 
 export function EventsPage() {
   const { tenantId } = route.useParams();
-  // The key closes the dialogs of a different wedding.
+  // The key closes the form of a new event for a different wedding.
   return <EventList key={tenantId} tenantId={tenantId} />;
 }
 
 function EventList({ tenantId }: { tenantId: string }) {
   const { data: events, isPending, isError, error } = useEvents(tenantId);
   const tenant = useTenant(tenantId);
-  // `"new"` is the dialog for a new event.
-  const [editing, setEditing] = useState<WeddingEvent | "new" | null>(null);
-  const [removing, setRemoving] = useState<WeddingEvent | null>(null);
+  const [adding, setAdding] = useState(false);
   const empty = events?.length === 0;
   // The address has an event ID while the drawer of that event is open.
   const { eventId } = useParams({ strict: false });
   const open = events?.find(({ id }) => id === eventId);
   const navigate = useNavigate();
   const [escapeLocked, setEscapeLocked] = useState(false);
+  // A new event has no address. Its ID arrives with the first save.
+  const isNew = adding && eventId === undefined;
+  const weddingDate = tenant.data?.wedding_date ?? null;
+
+  function close() {
+    setAdding(false);
+    void navigate({ to: "/w/$tenantId/events", params: { tenantId } });
+  }
+
+  // The drawer stays open, and shows the guests of the new event.
+  function showCreated(id: string) {
+    void navigate({
+      to: "/w/$tenantId/events/$eventId",
+      params: { tenantId, eventId: id },
+    }).then(() => setAdding(false));
+  }
 
   return (
     <Stack maw={960}>
       <Group justify="space-between">
         <Title order={2}>Events</Title>
-        {events && !empty && <Button onClick={() => setEditing("new")}>Add event</Button>}
+        {events && !empty && <Button onClick={() => setAdding(true)}>Add event</Button>}
       </Group>
       {isPending && <Loader />}
       {isError && (
@@ -55,7 +69,7 @@ function EventList({ tenantId }: { tenantId: string }) {
       {empty && (
         <Stack align="flex-start" gap="sm">
           <Text c="dimmed">Add your first event</Text>
-          <Button onClick={() => setEditing("new")}>Add event</Button>
+          <Button onClick={() => setAdding(true)}>Add event</Button>
         </Stack>
       )}
       {events && !empty && (
@@ -67,7 +81,6 @@ function EventList({ tenantId }: { tenantId: string }) {
                 <Table.Th>When</Table.Th>
                 <Table.Th>Place</Table.Th>
                 <Table.Th>Guests</Table.Th>
-                <Table.Th w={80} />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -96,48 +109,15 @@ function EventList({ tenantId }: { tenantId: string }) {
                   <Table.Td>{whenText(event.date, event.start_time)}</Table.Td>
                   <Table.Td>{event.place}</Table.Td>
                   <Table.Td>{invitedText(event.guest_ids.length)}</Table.Td>
-                  <Table.Td>
-                    <Group justify="flex-end">
-                      <Button
-                        variant="subtle"
-                        color="stone"
-                        size="compact-sm"
-                        onClick={() => setEditing(event)}
-                      >
-                        Edit
-                      </Button>
-                    </Group>
-                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
       )}
-      {editing && (
-        <EventDialog
-          tenantId={tenantId}
-          event={editing === "new" ? null : editing}
-          weddingDate={tenant.data?.wedding_date ?? null}
-          onClose={() => setEditing(null)}
-          onDelete={setRemoving}
-          covered={removing !== null}
-        />
-      )}
-      {removing && (
-        <DeleteDialog
-          tenantId={tenantId}
-          event={removing}
-          onClose={() => setRemoving(null)}
-          onDeleted={() => {
-            setRemoving(null);
-            setEditing(null);
-          }}
-        />
-      )}
       <Drawer
-        opened={eventId !== undefined}
-        onClose={() => void navigate({ to: "/w/$tenantId/events", params: { tenantId } })}
+        opened={adding || eventId !== undefined}
+        onClose={close}
         position="right"
         classNames={{ content: drawerClasses.content, body: drawerClasses.body }}
         closeOnEscape={!escapeLocked}
@@ -145,53 +125,45 @@ function EventList({ tenantId }: { tenantId: string }) {
         closeButtonProps={{ "aria-label": "Close" }}
         title={
           <Text fw={600} size="lg">
-            {open?.name ?? "Event"}
+            {isNew ? "New event" : (open?.name ?? "Event")}
           </Text>
         }
       >
         <DrawerEscapeContext value={setEscapeLocked}>
-          <Outlet />
+          {isNew ? (
+            <EventDetails
+              tenantId={tenantId}
+              event={null}
+              weddingDate={weddingDate}
+              onCreated={showCreated}
+              onDeleted={close}
+            />
+          ) : (
+            // The key shows the guests first for each event.
+            <Tabs key={eventId} defaultValue="guests" className={drawerClasses.tabs}>
+              <Tabs.List mb="md">
+                <Tabs.Tab value="guests">Guests</Tabs.Tab>
+                <Tabs.Tab value="details">Details</Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value="guests" className={drawerClasses.panel}>
+                <Outlet />
+              </Tabs.Panel>
+              <Tabs.Panel value="details" className={drawerClasses.panel}>
+                {open && (
+                  <EventDetails
+                    key={open.id}
+                    tenantId={tenantId}
+                    event={open}
+                    weddingDate={weddingDate}
+                    onCreated={showCreated}
+                    onDeleted={close}
+                  />
+                )}
+              </Tabs.Panel>
+            </Tabs>
+          )}
         </DrawerEscapeContext>
       </Drawer>
     </Stack>
-  );
-}
-
-function DeleteDialog({
-  tenantId,
-  event,
-  onClose,
-  onDeleted,
-}: {
-  tenantId: string;
-  event: WeddingEvent;
-  onClose: () => void;
-  onDeleted: () => void;
-}) {
-  const remove = useDeleteEvent(tenantId);
-
-  return (
-    <Modal opened onClose={onClose} title="Delete event">
-      <Stack>
-        {remove.isError && (
-          <AppAlert kind="error" title="Could not delete the event">
-            {errorMessage(remove.error)}
-          </AppAlert>
-        )}
-        <Text>{deleteQuestion(event)}</Text>
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            color="red"
-            loading={remove.isPending}
-            onClick={() => remove.mutate(event.id, { onSuccess: onDeleted })}
-          >
-            Delete
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
   );
 }
