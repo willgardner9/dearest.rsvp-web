@@ -1,4 +1,5 @@
-import { Badge, Checkbox, Group, Stack, Text } from "@mantine/core";
+import { Checkbox, Group, Stack, Text } from "@mantine/core";
+import { TagBadges } from "../guests/cells";
 import classes from "./InviteDrawer.module.css";
 import type { PersonRow } from "./invites";
 
@@ -20,11 +21,7 @@ export function InviteList({ rows, selected, onToggle }: Props) {
               checked={selected.has(row.id)}
               onChange={() => onToggle(row)}
             />
-            {row.tags.map((tag) => (
-              <Badge key={tag} variant="light" color="stone" size="sm" tt="none">
-                #{tag}
-              </Badge>
-            ))}
+            <TagBadges tags={row.tags} />
           </Group>
           {row.detail && (
             <Text size="xs" c="dimmed" ta="right">
