@@ -1,15 +1,20 @@
 // The routes of the guest sites.
 // WARNING: A site can hold its password. Never put the password in a page or in a log.
 // Only the cookie of a visitor who gave the password holds it. A visitor without the password
-// gets only the names and the gate page of a site with a password, never a different page.
+// and without an invite link gets only the names and the gate page of a site with a password,
+// never a different page.
 import { createHash } from "node:crypto";
-import { findPage, isPageSlug } from "@dearest/blocks";
+import { findPage, isPageSlug, rsvpPage } from "@dearest/blocks";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
 import type { Assets } from "./assets";
+import type { GuestApi } from "./guestApi";
+import { cookieOptions, hrefOf, MAX_FORM_BYTES, PRIVATE_HEADERS } from "./http";
 import { GuestGatePage, GuestPage, MessagePage, renderPage } from "./pages";
+import { PARTY_COOKIE, readParty } from "./partyCookie";
 import { isPassword } from "./password";
+import { addRsvpRoutes, openInvite, type RsvpDeps, rsvpResponse } from "./rsvpRoutes";
 import type { PublishedSite, SiteSource } from "./siteSource";
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -24,10 +29,6 @@ const SECURITY_HEADERS = {
 };
 
 const GATE_COOKIE = "dearest_gate";
-const COOKIE_SECONDS = 90 * 24 * 60 * 60;
-const MAX_FORM_BYTES = 16 * 1024;
-// The gate page and the pages behind it. No cache keeps them, and no search engine shows them.
-const PRIVATE_HEADERS = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
 
 // Compare the ETag with each value of `If-None-Match`. This is the weak comparison.
 function matches(ifNoneMatch: string | undefined, etag: string) {
@@ -35,8 +36,13 @@ function matches(ifNoneMatch: string | undefined, etag: string) {
   return ifNoneMatch?.split(",").some((value) => opaque(value) === opaque(etag)) ?? false;
 }
 
-export function createApp(deps: { getSite: SiteSource; assets: Assets; version: string }): Hono {
-  const { getSite, assets, version } = deps;
+export function createApp(deps: {
+  getSite: SiteSource;
+  guests: GuestApi;
+  assets: Assets;
+  version: string;
+}): Hono {
+  const { getSite, guests, assets, version } = deps;
   const { cssHref } = assets;
   const app = new Hono({ strict: false });
 
@@ -103,8 +109,28 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
     return c.html(await renderPage(html), failed ? 403 : 200, PRIVATE_HEADERS);
   }
 
-  const hrefOf = (slug: string, pageSlug: string) =>
-    pageSlug ? `/to/${slug}/${pageSlug}` : `/to/${slug}`;
+  // Tell if the visitor can see a site. A link cookie opens it. A name cookie never does,
+  // because a different person can know the name.
+  async function canOpen(c: Context, site: PublishedSite, slug: string) {
+    if (site.securityLevel !== "password") return true;
+    if (isPassword(site, getCookie(c, GATE_COOKIE))) return true;
+    const known = readParty(getCookie(c, PARTY_COOKIE));
+    if (known?.way !== "link") return false;
+    const party = await guests.partyByToken(slug, known.token);
+    if (party.kind === "unavailable") return unavailablePage(c);
+    return party.kind === "ok";
+  }
+
+  const rsvpDeps: RsvpDeps = {
+    guests,
+    cssHref,
+    isSlug,
+    findSite,
+    canOpen,
+    gatePage,
+    notFoundPage,
+    unavailablePage,
+  };
 
   // The ETag changes if the page can change. A NUL separates the parts.
   function etagOf(site: PublishedSite) {
@@ -135,23 +161,32 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
       const lower = slug.toLowerCase();
       const lowerPage = pageSlug.toLowerCase();
       if (!isValid(lower, lowerPage)) return notFoundPage(c);
-      return c.redirect(hrefOf(lower, lowerPage), 301);
+      // Keep the token of an invite link.
+      const token = c.req.query("invite");
+      const query = token === undefined ? "" : `?invite=${encodeURIComponent(token)}`;
+      return c.redirect(hrefOf(lower, lowerPage) + query, 301);
     }
 
     const site = await findSite(c, slug);
     if (site instanceof Response) return site;
+    const token = c.req.query("invite");
+    if (token !== undefined) return openInvite(c, rsvpDeps, site, slug, pageSlug, token);
     const locked = site.securityLevel === "password";
-    // WARNING: Check the password before the code looks for the page or compares the ETag.
-    // A visitor without the password must not learn which pages the site has.
-    if (locked && !isPassword(site, getCookie(c, GATE_COOKIE))) {
-      return gatePage(c, site, slug, pageSlug);
-    }
+    // WARNING: Check the access before the code looks for the page or compares the ETag.
+    // A visitor without access must not learn which pages the site has.
+    const open = await canOpen(c, site, slug);
+    if (open instanceof Response) return open;
+    if (!open) return gatePage(c, site, slug, pageSlug);
 
     // Look for the page before the ETag check, so a removed page does not give 304.
     // Home with no document still shows the names.
     const { document } = site;
     const page = document ? findPage(document, pageSlug) : undefined;
     if (pageSlug && !page) return notFoundPage(c, locked ? PRIVATE_HEADERS : undefined);
+    // The RSVP page shows the data of a party, so it has no ETag.
+    if (page && page === (document && rsvpPage(document))) {
+      return rsvpResponse(c, rsvpDeps, site, slug, page);
+    }
 
     const html = <GuestPage site={site} siteSlug={slug} page={page} cssHref={cssHref} />;
     if (locked) return c.html(await renderPage(html), 200, PRIVATE_HEADERS);
@@ -176,13 +211,7 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
       if (typeof password !== "string" || !isPassword(site, password)) {
         return gatePage(c, site, slug, pageSlug, true);
       }
-      setCookie(c, GATE_COOKIE, site.password!, {
-        path: `/to/${slug}`,
-        httpOnly: true,
-        secure: true,
-        sameSite: "Lax",
-        maxAge: COOKIE_SECONDS,
-      });
+      setCookie(c, GATE_COOKIE, site.password!, cookieOptions(slug));
     }
     return c.redirect(hrefOf(slug, pageSlug), 303);
   }
@@ -193,6 +222,8 @@ export function createApp(deps: { getSite: SiteSource; assets: Assets; version: 
     return isSlug(slug) ? c.redirect(`/to/${slug}`) : notFoundPage(c);
   });
   app.post("/to/:slug/_unlock", bodyLimit({ maxSize: MAX_FORM_BYTES }), unlock);
+
+  addRsvpRoutes(app, rsvpDeps);
 
   app.get("/to/:slug", sitePage);
   app.get("/to/:slug/:page", sitePage);

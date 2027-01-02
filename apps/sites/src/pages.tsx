@@ -59,11 +59,14 @@ export function GuestPage({
   siteSlug,
   page,
   cssHref,
+  after,
 }: {
   site: PublishedSite;
   siteSlug: string;
   page: SitePageData | undefined;
   cssHref: string;
+  // A part below the blocks, for example the RSVP form.
+  after?: ReactNode;
 }) {
   const hrefOf = ({ slug }: SitePageData) => (slug ? `/to/${siteSlug}/${slug}` : `/to/${siteSlug}`);
   const document = site.document ?? NO_PAGES;
@@ -75,7 +78,7 @@ export function GuestPage({
       background={theme.background}
       description={descriptionOf(site)}
     >
-      <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} />
+      <SitePage name={site.name} document={document} page={page} hrefOf={hrefOf} after={after} />
     </Page>
   );
 }
