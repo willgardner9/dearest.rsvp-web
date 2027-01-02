@@ -1,4 +1,5 @@
-import type { PartyRsvp } from "@dearest/blocks";
+import { randomUUID } from "node:crypto";
+import { attendField, nameField, type PartyRsvp } from "@dearest/blocks";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createApp } from "./app";
 import type { Assets } from "./assets";
@@ -426,11 +427,204 @@ describe("Not you", () => {
   });
 });
 
+describe("the reply", () => {
+  const JOHN = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e31";
+  const PLUS_ONE = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e32";
+  const EVENT = "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e41";
+  const john = { guestId: JOHN, name: "John Smith", plusOneOf: null, attending: null };
+  const guest = { guestId: PLUS_ONE, name: null, plusOneOf: "John Smith", attending: null };
+  const ceremony = {
+    id: EVENT,
+    name: "Ceremony",
+    date: null,
+    startTime: null,
+    timeZone: "Europe/London",
+    place: null,
+    note: null,
+    people: [john, guest],
+  };
+  const party: PartyRsvp = { partyId: PARTY, names: ["John Smith"], events: [ceremony] };
+  const newParty: PartyRsvp = { ...party, events: [{ ...ceremony, name: "Blessing" }] };
+
+  const johnField = attendField(EVENT, JOHN);
+  const guestField = attendField(EVENT, PLUS_ONE);
+  const fields = {
+    party: PARTY,
+    [johnField]: "yes",
+    [guestField]: "no",
+    [nameField(PLUS_ONE)]: "Sam Lee",
+  };
+  const body = {
+    replies: [
+      { event_id: EVENT, guest_id: JOHN, attending: true },
+      { event_id: EVENT, guest_id: PLUS_ONE, attending: false },
+    ],
+    plus_one_names: [{ guest_id: PLUS_ONE, name: "Sam Lee" }],
+  };
+
+  const SAVED = "Thank you. We saved your reply.";
+  const CHANGED = "The invitation changed. Check your reply and send it again.";
+  const FAILED = "We could not save your reply. Try again.";
+
+  const send = (values: Record<string, string> = fields, headers = NAME, target = app) =>
+    post(target, "/to/alex-and-sam/_rsvp", values, headers);
+
+  // The checked choices of a page, as `name=value`.
+  const checked = (html: string) =>
+    (html.match(/<input[^>]*checked=""[^>]*>/g) ?? []).map(
+      (input) => `${/name="([^"]*)"/.exec(input)![1]}=${/value="([^"]*)"/.exec(input)![1]}`,
+    );
+
+  function expectTyped(html: string) {
+    expect(checked(html)).toEqual([`${johnField}=yes`, `${guestField}=no`]);
+    expect(html).toContain('value="Sam Lee"');
+  }
+
+  beforeEach(() => {
+    guests.readRsvp.mockResolvedValue({ kind: "ok", value: party });
+    guests.saveRsvp.mockResolvedValue({ kind: "ok", value: party });
+  });
+
+  it.each([
+    ["name", NAME],
+    ["link", LINK],
+  ])("a_good_reply_redirects_to_the_thank_you: %s", async (_way, headers) => {
+    const response = await send(fields, headers);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp?sent=1");
+    expectPrivate(response);
+    expect(guests.saveRsvp.mock.calls).toEqual([["alex-and-sam", PARTY, body]]);
+
+    const thanks = await app.request("/to/alex-and-sam/rsvp?sent=1", { headers });
+    expectPrivate(thanks);
+    expect(await thanks.text()).toContain(SAVED);
+  });
+
+  it("the_page_without_a_reply_has_no_thank_you", async () => {
+    const response = await app.request("/to/alex-and-sam/rsvp", { headers: NAME });
+
+    expect(await response.text()).not.toContain(SAVED);
+  });
+
+  it("a_form_of_a_different_party_saves_nothing", async () => {
+    const response = await send({ ...fields, party: OTHER });
+    const html = await response.text();
+
+    expect(response.status).toBe(409);
+    expectPrivate(response);
+    expect(html).toContain(CHANGED);
+    expect(html).toContain(`name="party" value="${PARTY}"`);
+    expect(html).not.toContain(OTHER);
+    // The typed values belong to other people.
+    expect(checked(html)).toEqual([]);
+    expect(html).not.toContain("Sam Lee");
+    expect(guests.saveRsvp).not.toHaveBeenCalled();
+    expect(guests.readRsvp.mock.calls).toEqual([["alex-and-sam", PARTY]]);
+  });
+
+  it("a_changed_invitation_shows_the_new_form", async () => {
+    guests.saveRsvp.mockResolvedValue({ kind: "changed" });
+    guests.readRsvp
+      .mockResolvedValueOnce({ kind: "ok", value: party })
+      .mockResolvedValueOnce({ kind: "ok", value: newParty });
+
+    const response = await send();
+    const html = await response.text();
+
+    expect(response.status).toBe(409);
+    expectPrivate(response);
+    expect(html).toContain(CHANGED);
+    expect(html).toContain("Blessing");
+    expect(html).not.toContain(SAVED);
+    expectTyped(html);
+    expect(guests.readRsvp).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["unavailable", 503],
+    ["rejected", 400],
+  ] as const)("a_failed_save_keeps_the_typed_reply: %s", async (kind, status) => {
+    guests.saveRsvp.mockResolvedValue({ kind });
+
+    const response = await send();
+    const html = await response.text();
+
+    expect(response.status).toBe(status);
+    expectPrivate(response);
+    expect(html).toContain(FAILED);
+    expect(html).not.toContain(SAVED);
+    expectTyped(html);
+  });
+
+  it("a_large_party_can_reply", async () => {
+    const people = Array.from({ length: 50 }, () => ({ ...john, guestId: randomUUID() }));
+    const events = Array.from({ length: 10 }, () => ({ ...ceremony, id: randomUUID(), people }));
+    guests.readRsvp.mockResolvedValue({ kind: "ok", value: { ...party, events } });
+    const large: Record<string, string> = { party: PARTY };
+    for (const event of events) {
+      for (const { guestId } of people) large[attendField(event.id, guestId)] = "yes";
+    }
+
+    const response = await send(large);
+
+    expect(response.status).toBe(303);
+    expect(guests.saveRsvp.mock.calls[0]![2].replies).toHaveLength(500);
+  });
+
+  it.each([
+    ["no cookie", { Cookie: "" }, () => {}],
+    ["the party is gone", NAME, () => guests.readRsvp.mockResolvedValue({ kind: "missing" })],
+    ["the link is gone", LINK, () => guests.partyByToken.mockResolvedValue({ kind: "missing" })],
+  ])("without_a_party_goes_to_the_rsvp_page: %s", async (_what, headers, arrange) => {
+    arrange();
+
+    const response = await send(fields, headers);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+    expectPrivate(response);
+    expect(guests.saveRsvp).not.toHaveBeenCalled();
+  });
+
+  it("a_party_that_is_gone_at_the_save_goes_to_the_rsvp_page", async () => {
+    guests.saveRsvp.mockResolvedValue({ kind: "missing" });
+
+    const response = await send();
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("/to/alex-and-sam/rsvp");
+  });
+
+  it.each([
+    ["partyByToken", LINK, () => guests.partyByToken.mockResolvedValue({ kind: "unavailable" })],
+    ["readRsvp", NAME, () => guests.readRsvp.mockResolvedValue({ kind: "unavailable" })],
+    [
+      "the second readRsvp",
+      NAME,
+      () => {
+        guests.saveRsvp.mockResolvedValue({ kind: "changed" });
+        guests.readRsvp
+          .mockResolvedValueOnce({ kind: "ok", value: party })
+          .mockResolvedValueOnce({ kind: "unavailable" });
+      },
+    ],
+  ])("shows_the_503_page_if %s fails", async (_what, headers, arrange) => {
+    arrange();
+
+    const response = await send(fields, headers);
+
+    expectUnavailable(response);
+    expect(await response.text()).toContain("We cannot show this page now");
+  });
+});
+
 describe.each([
-  ["_find", 200],
-  ["_pick", 303],
-  ["_forget", 303],
-])("the form %s", (action, status) => {
+  ["_find", 200, 16],
+  ["_pick", 303, 16],
+  ["_forget", 303, 16],
+  ["_rsvp", 303, 512],
+])("the form %s", (action, status, maxKiB) => {
   const path = `/to/alex-and-sam/${action}`;
   const fields = { name: "John Smith", party: PARTY };
 
@@ -487,7 +681,7 @@ describe.each([
   });
 
   it("does_not_accept_a_large_form", async () => {
-    const response = await post(app, path, { name: "a".repeat(20 * 1024) });
+    const response = await post(app, path, { name: "a".repeat(maxKiB * 1024) });
 
     expect(response.status).toBe(413);
     expectPrivate(response);

@@ -4,10 +4,18 @@ import { RsvpPart, rsvpPage, type RsvpView, type SitePageData } from "@dearest/b
 import type { Context, Hono, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import type { GuestApi } from "./guestApi";
+import type { GuestApi, Result } from "./guestApi";
 import { cookieOptions, hrefOf, MAX_FORM_BYTES, PRIVATE_HEADERS } from "./http";
 import { GuestPage, renderPage } from "./pages";
-import { isPartyId, isToken, PARTY_COOKIE, readParty, writeParty } from "./partyCookie";
+import {
+  isPartyId,
+  isToken,
+  type KnownParty,
+  PARTY_COOKIE,
+  readParty,
+  writeParty,
+} from "./partyCookie";
+import { readForm } from "./rsvpForm";
 import type { PublishedSite } from "./siteSource";
 
 // The parts of `createApp` that these routes use.
@@ -54,6 +62,16 @@ export async function openInvite(
   return c.redirect(hrefOf(slug, target), 303);
 }
 
+// A reply form has one field for each person at each event, so it can be large.
+const MAX_RSVP_BYTES = 512 * 1024;
+
+// The party ID of the cookie. A link cookie needs the API.
+async function partyIdOf(deps: RsvpDeps, slug: string, known: KnownParty): Promise<Result<string>> {
+  if (known.way === "name") return { kind: "ok", value: known.partyId };
+  const party = await deps.guests.partyByToken(slug, known.token);
+  return party.kind === "ok" ? { kind: "ok", value: party.value.id } : party;
+}
+
 // The RSVP page with one view of the form.
 async function render(
   c: Context,
@@ -62,6 +80,7 @@ async function render(
   slug: string,
   page: SitePageData,
   view: RsvpView,
+  status: 200 | 400 | 409 | 503 = 200,
 ) {
   const actions = {
     find: `/to/${slug}/_find`,
@@ -78,7 +97,7 @@ async function render(
       after={<RsvpPart view={view} actions={actions} />}
     />
   );
-  return c.html(await renderPage(html), 200, PRIVATE_HEADERS);
+  return c.html(await renderPage(html), status, PRIVATE_HEADERS);
 }
 
 // The RSVP page for the party of the cookie.
@@ -97,19 +116,14 @@ export async function rsvpResponse(
     removeParty(c, slug);
     return show({ kind: "find" });
   };
-  let partyId: string;
-  if (known.way === "link") {
-    const party = await deps.guests.partyByToken(slug, known.token);
-    if (party.kind === "unavailable") return deps.unavailablePage(c, PRIVATE_HEADERS);
-    if (party.kind === "missing") return forget();
-    partyId = party.value.id;
-  } else {
-    partyId = known.partyId;
-  }
-  const rsvp = await deps.guests.readRsvp(slug, partyId);
+  const party = await partyIdOf(deps, slug, known);
+  if (party.kind === "unavailable") return deps.unavailablePage(c, PRIVATE_HEADERS);
+  if (party.kind === "missing") return forget();
+  const rsvp = await deps.guests.readRsvp(slug, party.value);
   if (rsvp.kind === "unavailable") return deps.unavailablePage(c, PRIVATE_HEADERS);
   if (rsvp.kind === "missing") return forget();
-  return show({ kind: "form", rsvp: rsvp.value });
+  const notice = c.req.query("sent") === "1" ? "saved" : undefined;
+  return show({ kind: "form", rsvp: rsvp.value, notice });
 }
 
 type Action = (
@@ -129,14 +143,14 @@ const privateAnswer: MiddlewareHandler = async (c, next) => {
 export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
   const { guests } = deps;
 
-  function post(path: string, action: Action) {
+  function post(path: string, action: Action, maxSize = MAX_FORM_BYTES) {
     const address = `/to/:slug/${path}`;
     // A guest can load the address of a form again.
     app.get(address, async (c) => {
       const slug = c.req.param("slug") ?? "";
       return deps.isSlug(slug) ? c.redirect(`/to/${slug}`) : deps.notFoundPage(c);
     });
-    app.post(address, privateAnswer, bodyLimit({ maxSize: MAX_FORM_BYTES }), async (c) => {
+    app.post(address, privateAnswer, bodyLimit({ maxSize }), async (c) => {
       const slug = c.req.param("slug") ?? "";
       if (!deps.isSlug(slug)) return deps.notFoundPage(c);
       const site = await deps.findSite(c, slug);
@@ -184,6 +198,48 @@ export function addRsvpRoutes(app: Hono, deps: RsvpDeps) {
     }
     return render(c, deps, site, slug, page, { kind: "find" });
   });
+
+  async function save(
+    c: Context,
+    site: PublishedSite,
+    slug: string,
+    page: SitePageData,
+    form: Record<string, unknown>,
+  ) {
+    // WARNING: The party comes only from the cookie. A visitor can change the form.
+    const known = readParty(getCookie(c, PARTY_COOKIE));
+    if (!known) return toRsvpPage(c, slug, page);
+    const party = await partyIdOf(deps, slug, known);
+    if (party.kind === "unavailable") return deps.unavailablePage(c);
+    // The RSVP page removes a cookie that matches no party.
+    if (party.kind === "missing") return toRsvpPage(c, slug, page);
+    const partyId = party.value;
+    const rsvp = await guests.readRsvp(slug, partyId);
+    if (rsvp.kind === "unavailable") return deps.unavailablePage(c);
+    if (rsvp.kind === "missing") return toRsvpPage(c, slug, page);
+
+    const show = (view: RsvpView, status: 400 | 409 | 503) =>
+      render(c, deps, site, slug, page, view, status);
+    // A different tab can change the cookie. The typed values then belong to other people.
+    if (form.party !== rsvp.value.partyId) {
+      return show({ kind: "form", rsvp: rsvp.value, notice: "changed" }, 409);
+    }
+
+    const { body, typed } = readForm(rsvp.value, form);
+    const result = await guests.saveRsvp(slug, partyId, body);
+    if (result.kind === "ok") return c.redirect(`${hrefOf(slug, page.slug)}?sent=1`, 303);
+    if (result.kind === "missing") return toRsvpPage(c, slug, page);
+    if (result.kind === "changed") {
+      const next = await guests.readRsvp(slug, partyId);
+      if (next.kind === "unavailable") return deps.unavailablePage(c);
+      if (next.kind === "missing") return toRsvpPage(c, slug, page);
+      return show({ kind: "form", rsvp: next.value, typed, notice: "changed" }, 409);
+    }
+    const status = result.kind === "rejected" ? 400 : 503;
+    return show({ kind: "form", rsvp: rsvp.value, typed, notice: "failed" }, status);
+  }
+
+  post("_rsvp", save, MAX_RSVP_BYTES);
 
   post("_forget", async (c, _site, slug, page) => {
     removeParty(c, slug);
