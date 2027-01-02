@@ -111,18 +111,14 @@ export function createApp(deps: {
 
   // Tell if the visitor can see a site. A link cookie opens it. A name cookie never does,
   // because a different person can know the name.
-  async function canOpen(
-    c: Context,
-    site: PublishedSite,
-    slug: string,
-    unavailableHeaders?: Record<string, string>,
-  ) {
+  async function canOpen(c: Context, site: PublishedSite, slug: string) {
     if (site.securityLevel !== "password") return true;
     if (isPassword(site, getCookie(c, GATE_COOKIE))) return true;
     const known = readParty(getCookie(c, PARTY_COOKIE));
     if (known?.way !== "link") return false;
     const party = await guests.partyByToken(slug, known.token);
-    if (party.kind === "unavailable") return unavailablePage(c, unavailableHeaders);
+    // Only a site with a password comes here. Each address of it must get the same answer.
+    if (party.kind === "unavailable") return unavailablePage(c, PRIVATE_HEADERS);
     return party.kind === "ok";
   }
 
@@ -181,8 +177,7 @@ export function createApp(deps: {
     const locked = site.securityLevel === "password";
     // WARNING: Check the access before the code looks for the page or compares the ETag.
     // A visitor without access must not learn which pages the site has.
-    const rsvpSlug = site.document && rsvpPage(site.document)?.slug;
-    const open = await canOpen(c, site, slug, pageSlug === rsvpSlug ? PRIVATE_HEADERS : undefined);
+    const open = await canOpen(c, site, slug);
     if (open instanceof Response) return open;
     if (!open) return gatePage(c, site, slug, pageSlug);
 
