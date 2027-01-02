@@ -1,6 +1,6 @@
 import { Table } from "@mantine/core";
 import { useState } from "react";
-import { useDeleteParty, useSaveParty, type Party, type UpdatePartyBody } from "../api";
+import { useDeleteParty, useSaveParty, type Party, type PartyChange } from "../api";
 import { PartyRows, type Confirm, type RowEdit } from "./PartyRows";
 
 type Props = {
@@ -47,10 +47,10 @@ export function PartyTable({ tenantId, parties, allTags, siteSlug, edit, onEdit 
   }
 
   // A failed save keeps the row in edit, with its text.
-  function saveParty(partyId: string, body: UpdatePartyBody) {
+  function saveParty(party: Party, change: PartyChange) {
     if (saving) return;
     save.mutate(
-      { partyId, body },
+      { party, change },
       {
         onSuccess: () => {
           onEdit(null);
@@ -83,14 +83,14 @@ export function PartyTable({ tenantId, parties, allTags, siteSlug, edit, onEdit 
               confirming={confirm?.partyId === party.id ? confirm.target : null}
               locked={edit !== null || saving}
               saving={saving}
-              saveError={save.variables?.partyId === party.id ? save.error : null}
+              saveError={save.variables?.party.id === party.id ? save.error : null}
               removeError={remove.variables === party.id ? remove.error : null}
               allTags={allTags}
               siteSlug={siteSlug}
               onToggle={() => toggle(party.id)}
               onEdit={(row) => startEdit(party.id, row)}
               onConfirm={(target) => startConfirm(party.id, target)}
-              onSave={(body) => saveParty(party.id, body)}
+              onSave={(change) => saveParty(party, change)}
               onDelete={() => remove.mutate(party.id, { onSuccess: () => setConfirm(null) })}
             />
           ))}

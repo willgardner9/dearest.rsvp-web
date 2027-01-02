@@ -8,12 +8,11 @@ import {
   UserPlusIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { errorMessage, type Guest, type Party, type PlusOne, type UpdatePartyBody } from "../api";
+import { errorMessage, type Guest, type Party, type PartyChange, type PlusOne } from "../api";
 import { guestsIn, isFlat, partyTitle, removeQuestion } from "./guestList";
 import {
-  toBody,
   without,
-  withGuest,
+  withEdit,
   withNewGuest,
   withNewPlusOne,
   withParty,
@@ -112,7 +111,8 @@ export type PartyRowsProps = {
   onToggle: () => void;
   onEdit: (row: string | null) => void;
   onConfirm: (target: string | null) => void;
-  onSave: (body: UpdatePartyBody) => void;
+  /** The change goes on the party as it is in the API at the time of the save. */
+  onSave: (change: PartyChange) => void;
   onDelete: () => void;
 };
 
@@ -120,7 +120,6 @@ export function PartyRows(props: PartyRowsProps) {
   const { party, editing, locked, saving } = props;
   const flat = isFlat(party);
   const lastHost = party.guests.length === 1;
-  const body = () => toBody(party);
 
   const form = {
     allTags: props.allTags,
@@ -170,7 +169,9 @@ export function PartyRows(props: PartyRowsProps) {
                   color="red"
                   loading={saving}
                   onClick={() =>
-                    target === "party" ? props.onDelete() : props.onSave(without(body(), target))
+                    target === "party"
+                      ? props.onDelete()
+                      : props.onSave((body) => without(body, target))
                   }
                 >
                   {target === "party" ? "Yes, delete" : "Yes, remove"}
@@ -193,7 +194,7 @@ export function PartyRows(props: PartyRowsProps) {
       allTags={props.allTags}
       onEdit={() => props.onEdit(`tags:${target}`)}
       onCancel={() => props.onEdit(null)}
-      onSave={(next) => props.onSave(withTags(body(), target, next))}
+      onSave={(next) => props.onSave((body) => withTags(body, target, next))}
     />
   );
 
@@ -211,7 +212,7 @@ export function PartyRows(props: PartyRowsProps) {
   const addPlusOne = (hostId: string) => (
     <Menu.Item
       leftSection={<PlusOneMark />}
-      onClick={() => props.onSave(withNewPlusOne(body(), hostId))}
+      onClick={() => props.onSave((body) => withNewPlusOne(body, hostId))}
     >
       Add plus one
     </Menu.Item>
@@ -244,7 +245,7 @@ export function PartyRows(props: PartyRowsProps) {
         key="party"
         indent={0}
         party={partyFieldsOf(party)}
-        onSave={(_, fields) => props.onSave(withParty(body(), fields))}
+        onSave={(_, fields) => props.onSave((body) => withParty(body, fields))}
       />,
     );
   } else if (!flat) {
@@ -306,11 +307,9 @@ export function PartyRows(props: PartyRowsProps) {
           lines={guestLines}
           guest={{ ...fields, tags }}
           party={withPartyFields ? partyFieldsOf(party) : undefined}
-          onSave={(guestFields, partyFields) => {
-            const changed = withGuest(body(), guest.id, guestFields);
-            props.onSave(
-              withPartyFields ? withParty(changed, { ...partyFields, tags: [] }) : changed,
-            );
+          onSave={(guestFields, partyFields, shown) => {
+            const typed = { guest: guestFields, party: partyFields };
+            props.onSave((body) => withEdit(body, guest.id, shown, typed));
           }}
         />,
       );
@@ -375,7 +374,10 @@ export function PartyRows(props: PartyRowsProps) {
             plusOne
             nameRequired={false}
             guest={fieldsOf(plusOne)}
-            onSave={(fields) => props.onSave(withGuest(body(), plusOne.id, fields))}
+            onSave={(fields, partyFields, shown) => {
+              const typed = { guest: fields, party: partyFields };
+              props.onSave((body) => withEdit(body, plusOne.id, shown, typed));
+            }}
           />
         ) : (
           <Row
@@ -408,7 +410,7 @@ export function PartyRows(props: PartyRowsProps) {
         indent={2}
         lines={[{ x: flat ? hostLine(1) : PARTY_LINE, kind: "end" }]}
         guest={NO_GUEST}
-        onSave={(guest) => props.onSave(withNewGuest(body(), guest))}
+        onSave={(guest) => props.onSave((body) => withNewGuest(body, guest))}
       />,
     );
   }
