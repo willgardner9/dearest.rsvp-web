@@ -6,11 +6,13 @@ export * from "./events";
 export * from "./health";
 export * from "./invites";
 export * from "./parties";
+export * from "./replies";
 export * from "./sites";
 export * from "./tenants";
 export type {
   ErrorCode,
   EventBody,
+  EventReply,
   Guest,
   GuestInput,
   Health,

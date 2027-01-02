@@ -33,9 +33,14 @@ describe("eventForm", () => {
   });
 
   it("delete_question_names_the_invites", () => {
-    expect(deleteQuestion(golf(0))).toBe("Delete Golf?");
-    expect(deleteQuestion(golf(1))).toBe("Delete Golf and its 1 invite?");
-    expect(deleteQuestion(golf(12))).toBe("Delete Golf and its 12 invites?");
+    expect(deleteQuestion(golf(0), 0)).toBe("Delete Golf?");
+    expect(deleteQuestion(golf(1), 0)).toBe("Delete Golf and its 1 invite?");
+    expect(deleteQuestion(golf(12), 0)).toBe("Delete Golf and its 12 invites?");
+  });
+
+  it("delete_question_names_the_replies", () => {
+    expect(deleteQuestion(golf(12), 5)).toBe("Delete Golf, its 12 invites and its 5 replies?");
+    expect(deleteQuestion(golf(1), 1)).toBe("Delete Golf, its 1 invite and its 1 reply?");
   });
 
   it("a_new_event_has_the_wedding_date", () => {

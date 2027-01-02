@@ -65,7 +65,7 @@ describe("guideContent", () => {
 
   it("guide_events_name_the_invites", () => {
     expect(guideStep("events").description).toBe(
-      "The ceremony, the reception, the golf the day after. Choose who you invite to each one.",
+      "The ceremony, the reception, the golf the day after. Choose who you invite to each one, and see who comes.",
     );
   });
 

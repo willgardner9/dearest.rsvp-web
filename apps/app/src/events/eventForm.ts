@@ -27,10 +27,13 @@ export function whenText(date: string | null, time: string | null): string {
 
 export const invitedText = (count: number) => `${count} invited`;
 
-export function deleteQuestion(event: WeddingEvent): string {
+export function deleteQuestion(event: WeddingEvent, replyCount: number): string {
   const count = event.guest_ids.length;
   if (count === 0) return `Delete ${event.name}?`;
-  return `Delete ${event.name} and its ${count} ${count === 1 ? "invite" : "invites"}?`;
+  const invites = `its ${count} ${count === 1 ? "invite" : "invites"}`;
+  if (replyCount === 0) return `Delete ${event.name} and ${invites}?`;
+  const replies = `its ${replyCount} ${replyCount === 1 ? "reply" : "replies"}`;
+  return `Delete ${event.name}, ${invites} and ${replies}?`;
 }
 
 /** The picker gives "" for a part of a time. This check stops a save that would drop it. */

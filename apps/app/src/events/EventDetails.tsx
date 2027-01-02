@@ -1,8 +1,25 @@
-import { Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import {
+  Button,
+  Group,
+  Loader,
+  Modal,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from "@mantine/core";
 import { DatePickerInput, TimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useContext, useEffect, useRef, useState } from "react";
-import { errorMessage, useAddEvent, useDeleteEvent, useSaveEvent, type WeddingEvent } from "../api";
+import {
+  errorMessage,
+  useAddEvent,
+  useDeleteEvent,
+  useReplies,
+  useSaveEvent,
+  type WeddingEvent,
+} from "../api";
 import { AppAlert } from "../components/AppAlert";
 import { weddingDateError } from "../weddingDetails";
 import { DrawerEscapeContext } from "./drawerEscape";
@@ -183,17 +200,51 @@ function DeleteEvent({ tenantId, event, onDeleted }: DeleteProps) {
               {errorMessage(remove.error)}
             </AppAlert>
           )}
-          <Text>{deleteQuestion(event)}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-            <Button color="red" loading={remove.isPending} onClick={confirm}>
-              Delete
-            </Button>
-          </Group>
+          <DeleteQuestion
+            tenantId={tenantId}
+            event={event}
+            deleting={remove.isPending}
+            onCancel={() => setAsking(false)}
+            onDelete={confirm}
+          />
         </Stack>
       </Modal>
+    </>
+  );
+}
+
+type QuestionProps = {
+  tenantId: string;
+  event: WeddingEvent;
+  deleting: boolean;
+  onCancel: () => void;
+  onDelete: () => void;
+};
+
+// The dialog mounts this only while it is open, so the replies load at each open.
+function DeleteQuestion({ tenantId, event, deleting, onCancel, onDelete }: QuestionProps) {
+  const replies = useReplies(tenantId, event.id);
+  // An old count can be wrong, so wait for the load.
+  const loading = replies.isFetching;
+  // With no replies to count, the question does not name them.
+  const count = replies.isError ? 0 : (replies.data?.length ?? 0);
+
+  return (
+    <>
+      {!loading && replies.isError && (
+        <AppAlert kind="error" title="Could not load the replies">
+          {errorMessage(replies.error)}
+        </AppAlert>
+      )}
+      {loading ? <Loader /> : <Text>{deleteQuestion(event, count)}</Text>}
+      <Group justify="flex-end">
+        <Button variant="default" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button color="red" disabled={loading} loading={deleting} onClick={onDelete}>
+          Delete
+        </Button>
+      </Group>
     </>
   );
 }

@@ -36,7 +36,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
         shortName: "events",
         navLabel: "Events",
         description:
-          "The ceremony, the reception, the golf the day after. Choose who you invite to each one.",
+          "The ceremony, the reception, the golf the day after. Choose who you invite to each one, and see who comes.",
         needs: [],
       },
       {
