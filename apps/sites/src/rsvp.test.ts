@@ -557,6 +557,53 @@ describe("the reply", () => {
     expectTyped(html);
   });
 
+  const blessing = { ...ceremony, id: "0192f0c1-2b3a-7c4d-8e5f-6a7b8c9d0e42", name: "Blessing" };
+  const blessingField = attendField(blessing.id, JOHN);
+
+  it.each<[string, PartyRsvp, Record<string, string>]>([
+    ["a removed event", party, { ...fields, [blessingField]: "yes" }],
+    [
+      "a removed plus one name",
+      { ...party, events: [{ ...ceremony, people: [john] }] },
+      { party: PARTY, [johnField]: "yes", [nameField(PLUS_ONE)]: "Sam Lee" },
+    ],
+    ["no event left", { ...party, events: [] }, fields],
+  ])("a_removed_invite_saves_nothing: %s", async (_what, current, values) => {
+    guests.readRsvp.mockResolvedValue({ kind: "ok", value: current });
+
+    const response = await send(values);
+    const html = await response.text();
+
+    expect(response.status).toBe(409);
+    expectPrivate(response);
+    expect(html).toContain(CHANGED);
+    expect(html).not.toContain("We saved your reply");
+    expect(guests.saveRsvp).not.toHaveBeenCalled();
+    expect(guests.readRsvp).toHaveBeenCalledTimes(1);
+  });
+
+  it("a_removed_invite_keeps_the_choices_of_the_other_events", async () => {
+    const response = await send({ ...fields, [blessingField]: "no" });
+
+    expectTyped(await response.text());
+  });
+
+  it("the_typed_name_moves_to_the_new_first_event", async () => {
+    const plusOneAt = (...events: (typeof ceremony)[]) => ({ ...party, events });
+    guests.readRsvp
+      .mockResolvedValueOnce({ kind: "ok", value: plusOneAt(ceremony, blessing) })
+      .mockResolvedValueOnce({ kind: "ok", value: plusOneAt(blessing) });
+    guests.saveRsvp.mockResolvedValue({ kind: "changed" });
+
+    const response = await send();
+    const html = await response.text();
+
+    expect(response.status).toBe(409);
+    expect(html).not.toContain("Ceremony");
+    expect(html).toContain(`name="${nameField(PLUS_ONE)}"`);
+    expect(html).toContain('value="Sam Lee"');
+  });
+
   it("a_large_party_can_reply", async () => {
     const people = Array.from({ length: 50 }, () => ({ ...john, guestId: randomUUID() }));
     const events = Array.from({ length: 10 }, () => ({ ...ceremony, id: randomUUID(), people }));
