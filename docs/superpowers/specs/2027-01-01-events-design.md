@@ -111,8 +111,8 @@ Golf        Sun 13 Jun  10:00   Links Club    12 invited
 ```
 
 - An empty page shows the text "Add your first event" and the button.
-- A click on an event opens it in a drawer, on the "Guests" tab.
-- The "Details" tab has the form of the event, "Save" and "Delete event".
+- A click on the row of an event opens it in a drawer, on the "Guests" tab.
+- The "Details" tab is the first tab. It has the form of the event, "Save" and "Delete event".
 - "Delete event" asks first. The question gives the name and the number of invites.
 - "Add event" opens the drawer with the form only. A new event has the wedding date.
 - "Create and add guests" saves a new event. The drawer then shows its "Guests" tab.
