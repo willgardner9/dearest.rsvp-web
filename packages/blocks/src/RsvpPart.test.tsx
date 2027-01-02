@@ -192,6 +192,19 @@ describe("RsvpPart form", () => {
     expect(inputs(html, "n:g3")[0]).toContain('value=""');
   });
 
+  // The guest site compares the typed name with this value.
+  it("keeps_the_saved_name_in_a_hidden_field", () => {
+    const named = { ...plusOne, name: "Mary Jones" };
+    const html = render({
+      kind: "form",
+      rsvp: { ...rsvp, events: [{ ...reception, people: [named] }] },
+      typed: { "n:g3": "Mary" },
+    });
+
+    expect(inputs(html, "s:g3")).toEqual(['<input type="hidden" name="s:g3" value="Mary Jones"/>']);
+    expect(inputs(form(), "s:g3")).toEqual(['<input type="hidden" name="s:g3" value=""/>']);
+  });
+
   it("limits_the_length_of_the_name", () => {
     expect(inputs(form(), "n:g3")[0].toLowerCase()).toContain('maxlength="100"');
   });
@@ -208,6 +221,7 @@ describe("RsvpPart form", () => {
     ["saved", "status", "Thank you. We saved your reply."],
     ["changed", "alert", "The invitation changed. Check your reply and send it again."],
     ["failed", "alert", "We could not save your reply. Try again."],
+    ["empty", "alert", "Choose Coming or Not coming, then send your reply."],
   ] as const)("shows_the_notice: %s", (notice, role, message) => {
     expect(form({ notice })).toMatch(new RegExp(`<p [^>]*role="${role}"[^>]*>${message}</p>`));
   });
