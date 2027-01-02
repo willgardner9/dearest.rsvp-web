@@ -6,6 +6,7 @@ import "@dearest/blocks/base.css";
 import ReactDOM from "react-dom/client";
 import { applyPageEdit, type PageEdit } from "../site/draft";
 import { EditedPage } from "./EditedPage";
+import { exampleForm } from "./exampleForm";
 import {
   editMessage,
   hasAllEdits,
@@ -54,6 +55,7 @@ function render(content: PreviewContent) {
         document={draft}
         page={page}
         hrefOf={(item) => `#${item.id}`}
+        after={exampleForm(draft, page)}
       />
     ),
   );

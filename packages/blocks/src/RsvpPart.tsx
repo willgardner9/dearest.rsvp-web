@@ -184,6 +184,7 @@ function Person({
               name={name}
               defaultValue={typed[name] ?? person.name ?? ""}
               autoComplete="off"
+              maxLength={100}
               aria-describedby={hintId}
               className={styles.input}
             />
