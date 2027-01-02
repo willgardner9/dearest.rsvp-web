@@ -1,7 +1,15 @@
 import { Badge, Group, Table, TagsInput, Textarea, TextInput } from "@mantine/core";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Cell, IconAction, ONE_LINE_TAGS, ROW_HEIGHT, type Level, type TreeLine } from "./cells";
+import {
+  Cell,
+  IconAction,
+  ONE_LINE_TAGS,
+  ROW_HEIGHT,
+  useTagPill,
+  type Level,
+  type TreeLine,
+} from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags, type GuestFields, type PartyFields } from "./partyForm";
 
@@ -32,6 +40,7 @@ export function EditRow(props: Props) {
   const { saving, nameRequired = true } = props;
   // The fields are in different cells, so each one names the form.
   const form = useId();
+  const tagPill = useTagPill();
   const [guest, setGuest] = useState(props.guest ?? NO_GUEST);
   const [party, setParty] = useState(props.party ?? { name: "", tags: [], address: "" });
   const change = (values: Partial<GuestFields>) => setGuest((old) => ({ ...old, ...values }));
@@ -154,6 +163,7 @@ export function EditRow(props: Props) {
           maxTags={MAX_TAGS}
           splitChars={[",", " "]}
           styles={ONE_LINE_TAGS}
+          renderPill={tagPill}
           value={tags}
           onChange={(next) => {
             const clean = cleanTags(next);
