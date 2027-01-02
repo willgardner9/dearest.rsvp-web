@@ -105,6 +105,12 @@ function expectPrivate(response: Response) {
   expect(response.headers.get("ETag")).toBeNull();
 }
 
+function expectUnavailable(response: Response) {
+  expect(response.status).toBe(503);
+  expectPrivate(response);
+  expect(response.headers.get("Retry-After")).toBe("30");
+}
+
 function expectNoApiCall() {
   for (const call of Object.values(guests)) expect(call).not.toHaveBeenCalled();
 }
@@ -117,6 +123,8 @@ describe("an invite link", () => {
 
     expect(response.status).toBe(301);
     expect(response.headers.get("Location")).toBe("/to/alex-and-sam?invite=abc123");
+    // A browser must not keep an address with a token.
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("the_address_has_no_token_after_the_redirect", async () => {
@@ -275,8 +283,14 @@ describe("the RSVP page", () => {
 
     const response = await app.request("/to/alex-and-sam/rsvp", { headers });
 
-    expect(response.status).toBe(503);
+    expectUnavailable(response);
     expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("is_private_if_the_access_check_fails", async () => {
+    guests.partyByToken.mockResolvedValue({ kind: "unavailable" });
+
+    expectUnavailable(await locked.request("/to/alex-and-sam/rsvp", { headers: LINK }));
   });
 });
 
@@ -333,7 +347,7 @@ describe("the name search", () => {
   it("shows_the_503_page_if_the_api_fails", async () => {
     guests.partiesByName.mockResolvedValue({ kind: "unavailable" });
 
-    expect((await search()).status).toBe(503);
+    expectUnavailable(await search());
   });
 });
 
@@ -362,6 +376,15 @@ describe("the choice of a party", () => {
     expect(await response.text()).toContain(FIND_TEXT);
   });
 
+  it("shows_the_503_page_if_the_api_fails", async () => {
+    guests.readRsvp.mockResolvedValue({ kind: "unavailable" });
+
+    const response = await pick(PARTY);
+
+    expectUnavailable(response);
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+  });
+
   it.each(["", "..", "../x"])("does_not_send_a_bad_party_to_the_api: %s", async (party) => {
     const response = await pick(party);
 
@@ -383,7 +406,11 @@ describe("Not you", () => {
   });
 });
 
-describe.each(["_find", "_pick", "_forget"])("the form %s", (action) => {
+describe.each([
+  ["_find", 200],
+  ["_pick", 303],
+  ["_forget", 303],
+])("the form %s", (action, status) => {
   const path = `/to/alex-and-sam/${action}`;
   const fields = { name: "John Smith", party: PARTY };
 
@@ -402,7 +429,15 @@ describe.each(["_find", "_pick", "_forget"])("the form %s", (action) => {
   it("gets_the_access_of_a_good_gate_cookie", async () => {
     const response = await post(locked, path, fields, GATE);
 
+    expect(response.status).toBe(status);
+    expectPrivate(response);
     expect(await response.text()).not.toContain("Welcome, friends");
+  });
+
+  it("is_private_if_the_access_check_fails", async () => {
+    guests.partyByToken.mockResolvedValue({ kind: "unavailable" });
+
+    expectUnavailable(await post(locked, path, fields, LINK));
   });
 
   it("gives_404_without_an_rsvp_page", async () => {
@@ -412,6 +447,16 @@ describe.each(["_find", "_pick", "_forget"])("the form %s", (action) => {
     expectPrivate(response);
     expect(response.headers.get("Set-Cookie")).toBeNull();
     expectNoApiCall();
+  });
+
+  it("gives_a_private_404_for_a_site_that_is_not_there", async () => {
+    const getSite: SiteSource = async () => ({ kind: "missing" });
+    const missing = createApp({ getSite, guests, assets, version: "build-1" });
+
+    const response = await post(missing, path, fields);
+
+    expect(response.status).toBe(404);
+    expectPrivate(response);
   });
 
   it("goes_to_the_site_for_a_get", async () => {
@@ -425,6 +470,7 @@ describe.each(["_find", "_pick", "_forget"])("the form %s", (action) => {
     const response = await post(app, path, { name: "a".repeat(20 * 1024) });
 
     expect(response.status).toBe(413);
+    expectPrivate(response);
     expectNoApiCall();
   });
 });

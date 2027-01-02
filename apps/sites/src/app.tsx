@@ -65,7 +65,10 @@ export function createApp(deps: {
     return c.html(await renderPage(page), 404, headers);
   }
 
-  async function unavailablePage(c: Context) {
+  async function unavailablePage(
+    c: Context,
+    headers: Record<string, string> = { "Cache-Control": "no-store" },
+  ) {
     const page = (
       <MessagePage
         title="We cannot show this page now"
@@ -73,10 +76,7 @@ export function createApp(deps: {
         cssHref={cssHref}
       />
     );
-    return c.html(await renderPage(page), 503, {
-      "Cache-Control": "no-store",
-      "Retry-After": "30",
-    });
+    return c.html(await renderPage(page), 503, { ...headers, "Retry-After": "30" });
   }
 
   // Give the site, or the response for a site that no visitor can see.
@@ -111,13 +111,18 @@ export function createApp(deps: {
 
   // Tell if the visitor can see a site. A link cookie opens it. A name cookie never does,
   // because a different person can know the name.
-  async function canOpen(c: Context, site: PublishedSite, slug: string) {
+  async function canOpen(
+    c: Context,
+    site: PublishedSite,
+    slug: string,
+    unavailableHeaders?: Record<string, string>,
+  ) {
     if (site.securityLevel !== "password") return true;
     if (isPassword(site, getCookie(c, GATE_COOKIE))) return true;
     const known = readParty(getCookie(c, PARTY_COOKIE));
     if (known?.way !== "link") return false;
     const party = await guests.partyByToken(slug, known.token);
-    if (party.kind === "unavailable") return unavailablePage(c);
+    if (party.kind === "unavailable") return unavailablePage(c, unavailableHeaders);
     return party.kind === "ok";
   }
 
@@ -164,6 +169,8 @@ export function createApp(deps: {
       // Keep the token of an invite link.
       const token = c.req.query("invite");
       const query = token === undefined ? "" : `?invite=${encodeURIComponent(token)}`;
+      // A browser can keep a `301`, so it must not keep one with a token.
+      if (query) c.header("Cache-Control", "no-store");
       return c.redirect(hrefOf(lower, lowerPage) + query, 301);
     }
 
@@ -174,7 +181,8 @@ export function createApp(deps: {
     const locked = site.securityLevel === "password";
     // WARNING: Check the access before the code looks for the page or compares the ETag.
     // A visitor without access must not learn which pages the site has.
-    const open = await canOpen(c, site, slug);
+    const rsvpSlug = site.document && rsvpPage(site.document)?.slug;
+    const open = await canOpen(c, site, slug, pageSlug === rsvpSlug ? PRIVATE_HEADERS : undefined);
     if (open instanceof Response) return open;
     if (!open) return gatePage(c, site, slug, pageSlug);
 
