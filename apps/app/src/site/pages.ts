@@ -1,4 +1,10 @@
-import { isPageSlug, sitePages, type SiteDocument, type SitePageData } from "@dearest/blocks";
+import {
+  isPageSlug,
+  rsvpPage,
+  sitePages,
+  type SiteDocument,
+  type SitePageData,
+} from "@dearest/blocks";
 import { slugFromText } from "../slug";
 
 // Each edit copies each object that it changes, so all the fields that the builder does
@@ -51,6 +57,14 @@ export function addPage(document: SiteDocument, id: string, title: string): Site
   const name = title.trim();
   if (!name) return document;
   const page = { id, kind: "page", slug: freeSlug(document, name), title: name, blocks: [] };
+  return { ...document, pages: [...document.pages, page] };
+}
+
+// A website has one RSVP page at most.
+export function addRsvpPage(document: SiteDocument, id: string): SiteDocument {
+  if (rsvpPage(document)) return document;
+  const title = "RSVP";
+  const page = { id, kind: "rsvp", slug: freeSlug(document, title), title, blocks: [] };
   return { ...document, pages: [...document.pages, page] };
 }
 

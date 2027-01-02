@@ -1,0 +1,139 @@
+/*
+ * One column in the centre, as on the gate page. The root uses `SitePage.module.css`.
+ * The `--site-*` properties come from `theme.ts`, in the `style` of the root.
+ */
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+  text-align: center;
+  /* A long name breaks, so it fits a phone. */
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--site-font-heading);
+}
+
+.text,
+.note {
+  margin: 0;
+}
+
+/* The note keeps the lines that the couple typed. */
+.note {
+  white-space: pre-line;
+}
+
+.alert {
+  margin: 0;
+  font-weight: 700;
+}
+
+.label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.forget {
+  justify-self: center;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+/* A `fieldset` is as wide as its content without `min-width: 0`. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 1rem;
+}
+
+.legend {
+  padding-inline: 0.5rem;
+  font-weight: 700;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1.5rem;
+}
+
+/* Each target is 44 px high or more. */
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.radio input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--site-color-accent);
+}
+
+/* iOS zooms if the font of an input is less than 1rem. */
+.input,
+.button,
+.choice {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.input {
+  /* The border shows where the field is, so it needs a contrast of 3:1 (WCAG 1.4.11). */
+  border-color: currentColor;
+  color: inherit;
+  background: transparent;
+}
+
+/* The text colour and the background colour change places, so the contrast stays. */
+.button {
+  border-color: var(--site-color-text);
+  color: var(--site-color-background);
+  background: var(--site-color-text);
+  cursor: pointer;
+}
+
+/* A button that is not the primary one has a border only. */
+.choice {
+  border-color: currentColor;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.input:focus-visible,
+.button:focus-visible,
+.choice:focus-visible,
+.radio input:focus-visible {
+  outline: 2px solid var(--site-color-accent);
+  outline-offset: 2px;
+}

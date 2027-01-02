@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ActionIcon, Button, Group, Text, TextInput, UnstyledButton } from "@mantine/core";
 import {
   DotsSixVerticalIcon,
+  EnvelopeSimpleIcon,
   FileTextIcon,
   HouseIcon,
   LockIcon,
@@ -23,6 +24,7 @@ export function PageList({
   disabled,
   onSelect,
   onAdd,
+  onAddRsvp,
   onMove,
   onDragging,
 }: {
@@ -34,6 +36,8 @@ export function PageList({
   disabled: boolean;
   onSelect: (id: string) => void;
   onAdd: (title: string) => void;
+  /** Absent when the website has an RSVP page. */
+  onAddRsvp: (() => void) | undefined;
   onMove: (id: string, overId: string) => void;
   onDragging: (dragging: boolean) => void;
 }) {
@@ -65,6 +69,16 @@ export function PageList({
           <li>
             <AddPage disabled={disabled} onAdd={onAdd} />
           </li>
+          {onAddRsvp && (
+            <li>
+              <div className={`${classes.row} ${classes.add}`}>
+                <UnstyledButton className={classes.page} disabled={disabled} onClick={onAddRsvp}>
+                  <PlusIcon size={18} aria-hidden="true" className={classes.icon} />
+                  <Text size="sm">Add RSVP page</Text>
+                </UnstyledButton>
+              </div>
+            </li>
+          )}
           {gate && (
             <li className={classes.gate}>
               {/* The title in the data is not for the couple. */}
@@ -91,7 +105,14 @@ function PageRow({
 }: PageRowProps & {
   handle?: ReactNode;
 }) {
-  const Icon = page.kind === "gate" ? LockIcon : page.slug === "" ? HouseIcon : FileTextIcon;
+  const Icon =
+    page.kind === "gate"
+      ? LockIcon
+      : page.slug === ""
+        ? HouseIcon
+        : page.kind === "rsvp"
+          ? EnvelopeSimpleIcon
+          : FileTextIcon;
   return (
     <div className={classes.row} data-selected={selected || undefined}>
       <UnstyledButton
