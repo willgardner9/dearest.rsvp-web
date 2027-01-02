@@ -181,6 +181,21 @@ describe("RsvpPart form", () => {
     expect(inputs(html, "n:g3")[0]).toContain('value="Mary Jones"');
   });
 
+  it("keeps_a_blank_name_that_the_guest_typed", () => {
+    const named = { ...plusOne, name: "Mary Jones" };
+    const html = render({
+      kind: "form",
+      rsvp: { ...rsvp, events: [{ ...reception, people: [named] }] },
+      typed: { "n:g3": "" },
+    });
+
+    expect(inputs(html, "n:g3")[0]).toContain('value=""');
+  });
+
+  it("limits_the_length_of_the_name", () => {
+    expect(inputs(form(), "n:g3")[0].toLowerCase()).toContain('maxlength="100"');
+  });
+
   it("shows_no_send_button_with_no_event", () => {
     const html = render({ kind: "form", rsvp: { ...rsvp, events: [] } });
 
