@@ -1,6 +1,5 @@
 import {
   Anchor,
-  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -26,6 +25,7 @@ import { AppAlert } from "../components/AppAlert";
 import { DrawerEscapeContext } from "../events/drawerEscape";
 import classes from "../events/InviteDrawer.module.css";
 import { InviteList } from "../events/InviteList";
+import { TagSearch } from "../events/TagSearch";
 import {
   filterRows,
   inviteErrorText,
@@ -34,7 +34,6 @@ import {
   setInvited,
   type PersonRow,
 } from "../events/invites";
-import { TagBadges } from "../guests/cells";
 import { tagsOf } from "../guests/guestList";
 
 const route = getRouteApi("/w/$tenantId/events/$eventId");
@@ -74,6 +73,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const [list, setList] = useState<List>(() => (event.guest_ids.length ? "invited" : "others"));
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
   // A later click must not hide the error of an earlier save.
   const [failure, setFailure] = useState<unknown>(null);
   const [removing, setRemoving] = useState(false);
@@ -87,7 +87,9 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
   const inList = rows.filter((row) => invited.has(row.id) === (list === "invited"));
   const invitedCount = rows.filter((row) => invited.has(row.id)).length;
   const tags = tagsOf(parties);
-  const shown = filterRows(inList, parties, query);
+  // A new load of the guest list can remove the selected tag.
+  const activeTag = tag !== null && tags.includes(tag) ? tag : null;
+  const shown = filterRows(inList, parties, activeTag, query);
   const shownIds = shown.map((row) => row.id);
   // A tick stays when the filter hides its row, so the button counts the full list.
   const selected = inList.map((row) => row.id).filter((id) => picked.has(id));
@@ -149,24 +151,7 @@ function Invites({ tenantId, event, parties }: InvitesProps) {
           { value: "others", label: `Not invited (${rows.length - invitedCount})` },
         ]}
       />
-      {/* One box for both: type a name, or pick a tag from the list below it. */}
-      <Autocomplete
-        aria-label="Search"
-        placeholder={tags.length > 0 ? "Search names, or pick a tag" : "Search names"}
-        value={query}
-        onChange={setQuery}
-        data={tags.map((name) => `#${name}`)}
-        // A selected tag must not hide the other tags.
-        filter={({ options, search }) =>
-          tags.some((name) => `#${name}` === search)
-            ? options
-            : options.filter((option) => "value" in option && option.value.includes(search))
-        }
-        clearable
-        clearButtonProps={{ "aria-label": "Clear search" }}
-        comboboxProps={{ zIndex: 300 }}
-        renderOption={({ option }) => <TagBadges tags={[option.value.slice(1)]} />}
-      />
+      <TagSearch query={query} onQuery={setQuery} tag={activeTag} onTag={setTag} tags={tags} />
       {shown.length === 0 ? (
         <Text c="dimmed">{inList.length === 0 ? nobody : "No guest matches your filter."}</Text>
       ) : (
