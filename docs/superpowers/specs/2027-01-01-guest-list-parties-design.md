@@ -237,3 +237,4 @@ These changes replace the earlier rules for the examples and the preview.
 - An empty list keeps the two columns, without the guest count.
 - The part that adds guests stays after a save.
 - Each row has one actions menu. It replaces the row of icon buttons. A row in edit keeps `Save` and `Cancel`.
+- A row shows a hover colour. A click on the row starts its edit. The tags, the arrow and the menu keep their own actions.

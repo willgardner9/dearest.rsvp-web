@@ -62,7 +62,7 @@ export function PartyTable({ tenantId, parties, allTags, edit, onEdit }: Props) 
   return (
     <Table.ScrollContainer minWidth={800}>
       {/* Fixed widths: a party that opens or closes must not move the columns. */}
-      <Table verticalSpacing={2} layout="fixed">
+      <Table verticalSpacing={2} layout="fixed" highlightOnHover>
         <Table.Thead>
           <Table.Tr>
             <Table.Th w="24%">Party and guests</Table.Th>

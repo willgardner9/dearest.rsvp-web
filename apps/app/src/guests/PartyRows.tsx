@@ -64,11 +64,22 @@ type RowProps = {
   actions: ReactNode;
   indent?: Level;
   lines?: TreeLine[];
+  /** A click on the row starts its edit. No `onClick` while a different action must end. */
+  onClick?: () => void;
 };
 
-function Row({ name, details, tags, actions, indent = 0, lines }: RowProps) {
+// The menu has `Edit` for the keyboard. A click on a button keeps its own action. The menu
+// and the question are outside the row in the page, but their clicks also come here.
+function Row({ name, details, tags, actions, indent = 0, lines, onClick }: RowProps) {
   return (
-    <Table.Tr h={ROW_HEIGHT}>
+    <Table.Tr
+      h={ROW_HEIGHT}
+      style={{ cursor: onClick ? "pointer" : undefined }}
+      onClick={(click) => {
+        const target = click.target as Element;
+        if (click.currentTarget.contains(target) && !target.closest("button")) onClick?.();
+      }}
+    >
       <Cell indent={indent} lines={lines}>
         {name}
       </Cell>
@@ -183,6 +194,7 @@ export function PartyRows(props: PartyRowsProps) {
     />
   );
 
+  const rowClick = (row: string) => (locked ? undefined : () => props.onEdit(row));
   const edit = (row: string) => (
     <Menu.Item leftSection={<PencilSimpleIcon />} onClick={() => props.onEdit(row)}>
       Edit
@@ -235,6 +247,7 @@ export function PartyRows(props: PartyRowsProps) {
     rows.push(
       <Row
         key="party"
+        onClick={rowClick("party")}
         name={
           <Group gap={4} wrap="nowrap">
             <ActionIcon
@@ -300,6 +313,7 @@ export function PartyRows(props: PartyRowsProps) {
       rows.push(
         <Row
           key={guest.id}
+          onClick={rowClick("flat")}
           indent={level}
           lines={guestLines}
           name={<Text size="sm">{guest.name}</Text>}
@@ -321,6 +335,7 @@ export function PartyRows(props: PartyRowsProps) {
       rows.push(
         <Row
           key={guest.id}
+          onClick={rowClick(guest.id)}
           indent={level}
           lines={guestLines}
           name={<Text size="sm">{guest.name}</Text>}
@@ -359,6 +374,7 @@ export function PartyRows(props: PartyRowsProps) {
         ) : (
           <Row
             key={plusOne.id}
+            onClick={rowClick(plusOne.id)}
             indent={plusOneLevel}
             lines={lines}
             name={<PlusOneName name={plusOne.name} />}
