@@ -33,7 +33,7 @@ import {
   toEventBody,
   type EventValues,
 } from "./eventForm";
-import { timeZoneNames } from "./timeZones";
+import { timeZoneOptions } from "./timeZones";
 import classes from "./InviteDrawer.module.css";
 
 type Props = {
@@ -132,7 +132,8 @@ export function EventDetails(props: Props) {
           required
           searchable
           allowDeselect={false}
-          data={timeZoneNames(form.values.time_zone)}
+          data={timeZoneOptions(form.values.time_zone)}
+          nothingFoundMessage="No time zone has that name"
           {...form.getInputProps("time_zone")}
         />
         <TextInput label="Place" maxLength={PLACE_MAX} {...form.getInputProps("place")} />

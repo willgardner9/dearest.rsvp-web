@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { WeddingEvent } from "../api";
-import { defaultTimeZone, timeZoneNames } from "./timeZones";
+import { defaultTimeZone, timeZoneNames, timeZoneOptions } from "./timeZones";
 
 const event = (id: string, time_zone: string): WeddingEvent => ({
   id,
@@ -31,5 +31,13 @@ describe("timeZones", () => {
     expect(names).toContain("Asia/Calcutta");
     expect(new Set(names).size).toBe(names.length);
     expect(names).toEqual([...names].sort());
+  });
+
+  // The search of the field reads the label.
+  it("a_label_has_spaces_and_the_value_is_the_iana_name", () => {
+    expect(timeZoneOptions("UTC")).toContainEqual({
+      value: "America/New_York",
+      label: "America/New York",
+    });
   });
 });
