@@ -104,6 +104,13 @@ describe("shownParties", () => {
     expect(shownParties(all, "aman", "2")).toEqual([smiths, priya]);
     expect(shownParties(all, "aman", null)).toEqual([smiths]);
   });
+
+  it("a_selected_tag_shows_the_parties_that_have_it", () => {
+    expect(shownParties(all, "", null, "uni")).toEqual([smiths]);
+    expect(shownParties(all, "", null, "fam")).toEqual([]);
+    expect(shownParties(all, "priya", null, "family")).toEqual([]);
+    expect(shownParties(all, "", "2", "family")).toEqual([smiths, priya]);
+  });
 });
 
 describe("removeQuestion", () => {

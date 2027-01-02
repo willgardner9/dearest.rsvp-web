@@ -1,8 +1,9 @@
-import { Box, Button, Drawer, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Box, Button, Drawer, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage, useParties } from "../api";
 import { AppAlert } from "../components/AppAlert";
+import { TagSearch } from "../events/TagSearch";
 import { AddParties } from "../guests/AddParties";
 import { countText, liveEdit, shownParties, tagsOf } from "../guests/guestList";
 import type { RowEdit } from "../guests/PartyRows";
@@ -20,8 +21,12 @@ function GuestList({ tenantId }: { tenantId: string }) {
   const { data: parties, isPending, isError, error } = useParties(tenantId);
   const [query, setQuery] = useState("");
   const [wantEdit, setEdit] = useState<RowEdit | null>(null);
+  const [tag, setTag] = useState<string | null>(null);
   const edit = liveEdit(parties ?? [], wantEdit);
-  const found = shownParties(parties ?? [], query, edit?.partyId ?? null);
+  const tags = tagsOf(parties ?? []);
+  // A new load of the guest list can remove the selected tag.
+  const activeTag = tag !== null && tags.includes(tag) ? tag : null;
+  const found = shownParties(parties ?? [], query, edit?.partyId ?? null, activeTag);
   const [adding, setAdding] = useState(false);
   const hasParties = parties !== undefined && parties.length > 0;
   // An empty list has no table, so the part that adds guests is in the page.
@@ -53,19 +58,14 @@ function GuestList({ tenantId }: { tenantId: string }) {
       )}
       {hasParties && (
         <Stack gap="sm">
-          <TextInput
-            aria-label="Search"
-            placeholder="Search names or #tags"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
+          <TagSearch query={query} onQuery={setQuery} tag={activeTag} onTag={setTag} tags={tags} />
           {found.length === 0 ? (
             <Text c="dimmed">No guest matches your search.</Text>
           ) : (
             <PartyTable
               tenantId={tenantId}
               parties={found}
-              allTags={tagsOf(parties)}
+              allTags={tags}
               edit={edit}
               onEdit={setEdit}
             />
