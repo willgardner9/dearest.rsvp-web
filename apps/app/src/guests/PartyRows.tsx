@@ -1,7 +1,8 @@
-import { ActionIcon, Button, Group, Popover, Stack, Table, Text } from "@mantine/core";
+import { ActionIcon, Button, Group, Menu, Popover, Stack, Table, Text } from "@mantine/core";
 import {
   CaretDownIcon,
   CaretRightIcon,
+  DotsThreeIcon,
   PencilSimpleIcon,
   TrashIcon,
   UserPlusIcon,
@@ -23,7 +24,6 @@ import {
 import {
   Cell,
   hostLine,
-  IconAction,
   PARTY_LINE,
   PlusOneMark,
   PlusOneName,
@@ -114,14 +114,26 @@ export function PartyRows(props: PartyRowsProps) {
     onCancel: () => props.onEdit(null),
   };
 
-  // The question shows above the row, so the row does not change its size.
-  function actions(target: string, buttons: ReactNode) {
+  // Each row has one menu. The question shows above it, so the row does not change its size.
+  function actions(target: string, name: string, items: ReactNode) {
     const asked = props.confirming === target;
     return (
       <Popover opened={asked} position="bottom-end" shadow="md" withArrow trapFocus>
         <Popover.Target>
-          <Group gap={2} justify="flex-end" wrap="nowrap">
-            {buttons}
+          <Group justify="flex-end" wrap="nowrap">
+            <Menu position="bottom-end" shadow="md" withinPortal>
+              <Menu.Target>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={`Actions for ${name}`}
+                  disabled={locked}
+                >
+                  <DotsThreeIcon weight="bold" />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>{items}</Menu.Dropdown>
+            </Menu>
           </Group>
         </Popover.Target>
         <Popover.Dropdown>
@@ -172,38 +184,32 @@ export function PartyRows(props: PartyRowsProps) {
   );
 
   const edit = (row: string) => (
-    <IconAction label="Edit" disabled={locked} onClick={() => props.onEdit(row)}>
-      <PencilSimpleIcon />
-    </IconAction>
+    <Menu.Item leftSection={<PencilSimpleIcon />} onClick={() => props.onEdit(row)}>
+      Edit
+    </Menu.Item>
   );
   const addGuest = (
-    <IconAction label="Add guest" disabled={locked} onClick={() => props.onEdit("new")}>
-      <UserPlusIcon />
-    </IconAction>
+    <Menu.Item leftSection={<UserPlusIcon />} onClick={() => props.onEdit("new")}>
+      Add guest
+    </Menu.Item>
   );
   const addPlusOne = (hostId: string) => (
-    <IconAction
-      label="Add plus one"
-      disabled={locked}
+    <Menu.Item
+      leftSection={<PlusOneMark />}
       onClick={() => props.onSave(withNewPlusOne(body(), hostId))}
     >
-      <PlusOneMark />
-    </IconAction>
+      Add plus one
+    </Menu.Item>
   );
   const deleteParty = (
-    <IconAction
-      label="Delete"
-      color="red"
-      disabled={locked}
-      onClick={() => props.onConfirm("party")}
-    >
-      <TrashIcon />
-    </IconAction>
+    <Menu.Item color="red" leftSection={<TrashIcon />} onClick={() => props.onConfirm("party")}>
+      Delete party
+    </Menu.Item>
   );
   const remove = (id: string) => (
-    <IconAction label="Remove" color="red" disabled={locked} onClick={() => props.onConfirm(id)}>
-      <TrashIcon />
-    </IconAction>
+    <Menu.Item color="red" leftSection={<TrashIcon />} onClick={() => props.onConfirm(id)}>
+      Remove
+    </Menu.Item>
   );
 
   // The rows are one list with a key for each row. A party can change between flat and
@@ -251,6 +257,7 @@ export function PartyRows(props: PartyRowsProps) {
         tags={tagCell("party", partyTitle(party), party.tags)}
         actions={actions(
           "party",
+          partyTitle(party),
           <>
             {edit("party")}
             {addGuest}
@@ -300,6 +307,7 @@ export function PartyRows(props: PartyRowsProps) {
           tags={tagCell("flat", guest.name, [...new Set([...party.tags, ...guest.tags])])}
           actions={actions(
             "party",
+            guest.name,
             <>
               {edit("flat")}
               {addGuest}
@@ -320,6 +328,7 @@ export function PartyRows(props: PartyRowsProps) {
           tags={tagCell(guest.id, guest.name, guest.tags)}
           actions={actions(
             guest.id,
+            guest.name,
             <>
               {edit(guest.id)}
               {addPlusOne(guest.id)}
@@ -357,6 +366,7 @@ export function PartyRows(props: PartyRowsProps) {
             tags={tagCell(plusOne.id, plusOne.name ?? "the TBC guest", plusOne.tags)}
             actions={actions(
               plusOne.id,
+              plusOne.name ?? "the TBC guest",
               <>
                 {edit(plusOne.id)}
                 {remove(plusOne.id)}

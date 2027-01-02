@@ -236,3 +236,4 @@ These changes replace the earlier rules for the examples and the preview.
 - A tag has one colour in the input, the preview and the table.
 - An empty list keeps the two columns, without the guest count.
 - The part that adds guests stays after a save.
+- Each row has one actions menu. It replaces the row of icon buttons. A row in edit keeps `Save` and `Cancel`.
