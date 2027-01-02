@@ -1,6 +1,7 @@
 import { Loader, Stack, Table, Text } from "@mantine/core";
 import {
   errorMessage,
+  useEvents,
   useParties,
   useReplies,
   type EventQuestion,
@@ -30,24 +31,30 @@ function ReplyTable({ questions, rows }: { questions: EventQuestion[]; rows: Rep
     >
       <Table.Thead>
         <Table.Tr>
-          <Table.Th w={asks ? NAME_WIDTH : undefined}>Name</Table.Th>
-          <Table.Th w={asks ? REPLY_WIDTH : undefined}>Reply</Table.Th>
+          <Table.Th scope="col" w={asks ? NAME_WIDTH : undefined}>
+            Name
+          </Table.Th>
+          <Table.Th scope="col" w={asks ? REPLY_WIDTH : undefined}>
+            Reply
+          </Table.Th>
           {questions.map((question) => (
-            <Table.Th key={question.id}>{question.label}</Table.Th>
+            <Table.Th scope="col" key={question.id}>
+              {question.label}
+            </Table.Th>
           ))}
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
         {rows.map((row) => (
           <Table.Tr key={row.guestId}>
-            <Table.Td>
+            <Table.Th scope="row" fw={400}>
               <Text size="sm">{row.name}</Text>
               {row.detail && (
                 <Text size="xs" c="dimmed">
                   {row.detail}
                 </Text>
               )}
-            </Table.Td>
+            </Table.Th>
             <Table.Td>{answerText(row.attending)}</Table.Td>
             {questions.map((question, index) => (
               <Table.Td key={question.id}>{row.answers[index]}</Table.Td>
@@ -76,15 +83,25 @@ type Props = { tenantId: string; event: WeddingEvent };
 
 /** The replies of an event, in the event drawer. */
 export function RepliesTab({ tenantId, event }: Props) {
+  // A different member can change the questions. `event` comes from the same list, so it is
+  // the new event after this load.
+  const events = useEvents(tenantId, { fresh: true });
+  // `isPending` is `false` while the old list from the cache loads again.
+  const loadingEvents = events.fetchStatus !== "idle";
   const replies = useReplies(tenantId, event.id);
   // A guest can give the name of a plus one with the reply.
   const parties = useParties(tenantId, { fresh: true });
-  const error = replies.error ?? parties.error;
-  const rows = replies.data && parties.data && replyRows(parties.data, event, replies.data);
+  const error = events.error ?? replies.error ?? parties.error;
+  // The answers do not agree with old questions, so the tab does not show them.
+  const current = !loadingEvents && !events.isError;
+  const rows =
+    current && replies.data && parties.data
+      ? replyRows(parties.data, event, replies.data)
+      : undefined;
 
   return (
     <Stack>
-      {(replies.isPending || parties.isPending) && <Loader />}
+      {(loadingEvents || replies.isPending || parties.isPending) && <Loader />}
       {error && (
         <AppAlert kind="error" title="Could not load the replies">
           {errorMessage(error)}

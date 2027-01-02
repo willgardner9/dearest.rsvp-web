@@ -1,7 +1,7 @@
 import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { configureApiClient } from "./clientConfig";
-import { eventKeys, invitesOptions, removeEventOptions } from "./events";
+import { eventKeys, eventsOptions, invitesOptions, removeEventOptions } from "./events";
 import { partiesOptions } from "./parties";
 import { repliesOptions } from "./replies";
 
@@ -52,12 +52,23 @@ describe("replies", () => {
     ["replies", (c: QueryClient) => c.fetchQuery(repliesOptions("t1", "e1"))],
     // A guest can give the name of a plus one with the reply.
     ["parties_of_the_tab", (c: QueryClient) => c.fetchQuery(partiesOptions("t1", { fresh: true }))],
+    // A different member can change the questions while the page is open.
+    ["events_of_the_tab", (c: QueryClient) => c.fetchQuery(eventsOptions("t1", { fresh: true }))],
   ])("%s_load_again_at_each_use", async (_, load) => {
     const fetchMock = mockFetch([]);
     const queryClient = client();
     await load(queryClient);
     await load(queryClient);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  // The other pages keep the events for the usual time.
+  it("events_without_fresh_do_not_load_again", async () => {
+    const fetchMock = mockFetch([]);
+    const queryClient = client();
+    await queryClient.fetchQuery(eventsOptions("t1"));
+    await queryClient.fetchQuery(eventsOptions("t1"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("a_change_of_invites_makes_the_replies_of_the_event_old", async () => {
