@@ -21,9 +21,13 @@ type Props = {
   event: WeddingEvent | null;
   weddingDate: string | null;
   onClose: () => void;
+  /** Asks to delete the event. The page shows the question above this dialog. */
+  onDelete: (event: WeddingEvent) => void;
+  /** True while a different dialog is above this one. Escape must close only that one. */
+  covered: boolean;
 };
 
-export function EventDialog({ tenantId, event, weddingDate, onClose }: Props) {
+export function EventDialog({ tenantId, event, weddingDate, onClose, onDelete, covered }: Props) {
   const add = useAddEvent(tenantId);
   const save = useSaveEvent(tenantId);
   const saving = add.isPending || save.isPending;
@@ -51,7 +55,12 @@ export function EventDialog({ tenantId, event, weddingDate, onClose }: Props) {
   });
 
   return (
-    <Modal opened onClose={onClose} title={event ? "Edit event" : "Add event"}>
+    <Modal
+      opened
+      onClose={onClose}
+      closeOnEscape={!covered}
+      title={event ? "Edit event" : "Add event"}
+    >
       <form onSubmit={onSubmit}>
         <Stack>
           {error && (
@@ -105,13 +114,22 @@ export function EventDialog({ tenantId, event, weddingDate, onClose }: Props) {
             maxLength={NOTE_MAX}
             {...form.getInputProps("note")}
           />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              Save
-            </Button>
+          <Group justify="space-between">
+            {event ? (
+              <Button variant="subtle" color="red" onClick={() => onDelete(event)}>
+                Delete event
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Group>
+              <Button variant="default" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                Save
+              </Button>
+            </Group>
           </Group>
         </Stack>
       </form>
