@@ -2,7 +2,7 @@ import { Group, TagsInput, Text, UnstyledButton } from "@mantine/core";
 import { useHover } from "@mantine/hooks";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { ONE_LINE_TAGS, TagBadges } from "./cells";
+import { ONE_LINE_TAGS, TagBadges, useTagPill } from "./cells";
 import { escapeCancels } from "./escape";
 import { cleanTags } from "./partyForm";
 
@@ -69,6 +69,7 @@ function TagButton({ tags, name, locked, onEdit }: Props) {
 
 // Enter on an empty field saves, and so does a click outside the field. Escape cancels.
 function TagField({ tags, name, saving, allTags, onSave, onCancel }: Props) {
+  const tagPill = useTagPill();
   const [value, setValue] = useState(tags);
   const [text, setText] = useState("");
   const cancelled = useRef(false);
@@ -104,6 +105,7 @@ function TagField({ tags, name, saving, allTags, onSave, onCancel }: Props) {
       w="100%"
       ml={-7}
       styles={ONE_LINE_TAGS}
+      renderPill={tagPill}
       data={allTags}
       maxTags={MAX_TAGS}
       splitChars={[",", " "]}

@@ -143,6 +143,7 @@ The invites are the "Guests" tab of the event drawer. The address of the event s
   remove it. It shows only the people of the tag, and a search by name can limit them. A
   party tag names all people of the party. A guest tag names that person and the plus ones
   of that person.
+- Each tag has its own colour, the same in the guest list and in the drawer.
 - The date and the place of the event are in the header of the drawer, below the name.
 - "Select all" selects the people on the screen. A tick stays when the filter hides its
   row, and the bar gives the number of those.

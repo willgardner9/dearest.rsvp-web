@@ -1,6 +1,18 @@
 // The parts of a table row that the row in view and the row in edit both use.
 
-import { ActionIcon, Badge, Group, Table, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Group,
+  Table,
+  Text,
+  Tooltip,
+  Pill,
+  type ComboboxRenderPillInput,
+} from "@mantine/core";
+import { useParams } from "@tanstack/react-router";
+import { useParties } from "../api";
+import { tagColor, tagOrder } from "./guestList";
 import type { ReactNode } from "react";
 
 /** One height for a row in view and in edit, so an edit does not move the other rows. */
@@ -53,7 +65,7 @@ const Lines = ({ lines, indent }: { lines: TreeLine[]; indent: Level }) =>
     </span>
   ));
 
-/** The colour of a tag, the same in the input, the preview and the table. */
+/** The colour of a tag in the text of the bulk add, which has no list of tags yet. */
 export const TAG_COLOR = "wine";
 
 /** The letters of a tag. The view changes the case only. The stored tag does not change. */
@@ -83,12 +95,6 @@ export const ONE_LINE_TAGS = {
     flexWrap: "nowrap",
     overflowX: "auto",
     scrollbarWidth: "none",
-  },
-  pill: {
-    background: `var(--mantine-color-${TAG_COLOR}-light)`,
-    color: `var(--mantine-color-${TAG_COLOR}-light-color)`,
-    fontWeight: 700,
-    ...TAG_FONT,
   },
 } as const;
 
@@ -153,21 +159,55 @@ export const Cell = ({
   </Table.Td>
 );
 
-export const TagBadges = ({ tags }: { tags: string[] }) => (
-  <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
-    {tags.map((tag) => (
-      <Badge
-        key={tag}
-        size="sm"
-        variant="light"
-        color={TAG_COLOR}
-        style={{ flex: "none", ...TAG_FONT }}
-      >
-        {tag}
-      </Badge>
-    ))}
-  </Group>
-);
+/** The colour of each tag of the wedding in the address. */
+function useTagColor() {
+  const { tenantId } = useParams({ strict: false });
+  const { data: parties } = useParties(tenantId ?? "");
+  const order = tagOrder(parties ?? []);
+  return (tag: string) => tagColor(tag, order);
+}
+
+const pillStyle = (color: string) => ({
+  background: `var(--mantine-color-${color}-light)`,
+  color: `var(--mantine-color-${color}-light-color)`,
+  fontWeight: 700,
+  ...TAG_FONT,
+});
+
+/** A tag in an input, with a button to remove it. For `renderPill` of a `TagsInput`. */
+export function useTagPill() {
+  const colorOf = useTagColor();
+  return ({ value, onRemove, disabled }: ComboboxRenderPillInput) => (
+    <Pill
+      key={String(value)}
+      withRemoveButton={!disabled}
+      onRemove={onRemove}
+      removeButtonProps={{ "aria-label": `Remove tag ${value}`, "aria-hidden": false }}
+      styles={{ root: pillStyle(colorOf(String(value))) }}
+    >
+      {value}
+    </Pill>
+  );
+}
+
+export function TagBadges({ tags }: { tags: string[] }) {
+  const colorOf = useTagColor();
+  return (
+    <Group gap={4} wrap="nowrap" style={{ overflow: "hidden" }}>
+      {tags.map((tag) => (
+        <Badge
+          key={tag}
+          size="sm"
+          variant="light"
+          color={colorOf(tag)}
+          style={{ flex: "none", ...TAG_FONT }}
+        >
+          {tag}
+        </Badge>
+      ))}
+    </Group>
+  );
+}
 
 export const PlusOneName = ({ name }: { name: string | null }) => (
   <Group gap={6} wrap="nowrap">

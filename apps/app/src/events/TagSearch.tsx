@@ -1,5 +1,5 @@
 import { CloseButton, Combobox, Pill, PillsInput, useCombobox } from "@mantine/core";
-import { ONE_LINE_TAGS, TagBadges } from "../guests/cells";
+import { TagBadges, useTagPill } from "../guests/cells";
 
 type Props = {
   query: string;
@@ -12,6 +12,7 @@ type Props = {
 
 /** One box for a search by name and for one tag. The selected tag shows in the box. */
 export function TagSearch({ query, onQuery, tag, onTag, tags }: Props) {
+  const tagPill = useTagPill();
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   });
@@ -45,16 +46,12 @@ export function TagSearch({ query, onQuery, tag, onTag, tags }: Props) {
           }
         >
           <Pill.Group>
-            {tag !== null && (
-              <Pill
-                withRemoveButton
-                onRemove={() => onTag(null)}
-                removeButtonProps={{ "aria-label": `Remove tag ${tag}`, "aria-hidden": false }}
-                styles={{ root: ONE_LINE_TAGS.pill }}
-              >
-                {tag}
-              </Pill>
-            )}
+            {tag !== null &&
+              tagPill({
+                value: tag,
+                option: { value: tag, label: tag },
+                onRemove: () => onTag(null),
+              })}
             <Combobox.EventsTarget>
               <PillsInput.Field
                 aria-label="Search"

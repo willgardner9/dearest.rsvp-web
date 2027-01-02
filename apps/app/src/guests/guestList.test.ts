@@ -10,6 +10,8 @@ import {
   searchParties,
   shownParties,
   tagsOf,
+  tagColor,
+  TAG_COLORS,
 } from "./guestList";
 
 const plusOne = (id: string, name: string | null = null): PlusOne => ({
@@ -147,5 +149,26 @@ describe("table helpers", () => {
   ])("the_edit_of_party_%s_row_%s_stays_%s", (partyId, row, stays) => {
     const edit = { partyId, row };
     expect(liveEdit(all, edit)).toEqual(stays ? edit : null);
+  });
+});
+
+describe("tag colours", () => {
+  const order = ["groomsman", "Family", "uni"];
+
+  it("each_tag_of_the_list_has_its_own_colour", () => {
+    expect(new Set(order.map((tag) => tagColor(tag, order))).size).toBe(3);
+  });
+
+  it("a_new_tag_at_the_end_does_not_change_the_other_colours", () => {
+    expect(tagColor("family", [...order, "golf"])).toBe(tagColor("family", order));
+  });
+
+  it("a_tag_that_is_not_saved_yet_gets_the_next_colour", () => {
+    expect(tagColor("golf", order)).toBe(tagColor("golf", [...order, "golf"]));
+  });
+
+  it("the_colours_start_again_after_the_last_one", () => {
+    const many = Array.from({ length: TAG_COLORS.length + 1 }, (_, i) => `t${i}`);
+    expect(tagColor(many.at(-1)!, many)).toBe(tagColor("t0", many));
   });
 });

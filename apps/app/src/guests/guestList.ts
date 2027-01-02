@@ -85,6 +85,24 @@ export function tagsOf(parties: Party[]): string[] {
   return [...new Set(tags)].sort();
 }
 
+/** The colours of the tags. Red is not here, because it is for destructive actions. */
+export const TAG_COLORS = ["wine", "blue", "teal", "orange", "violet", "lime", "cyan", "grape"];
+
+/**
+ * Each tag one time, in the order of its first use in the list. A new tag of a new party
+ * comes last, so it does not change the colours of the other tags.
+ */
+export function tagOrder(parties: Party[]): string[] {
+  const tags = parties.flatMap((party) => [party, ...peopleOf(party)].flatMap((item) => item.tags));
+  return [...new Set(tags.map((tag) => tag.toLowerCase()))];
+}
+
+/** The colour of a tag. A tag that is not saved yet gets the colour after the last one. */
+export function tagColor(tag: string, order: string[]): string {
+  const index = order.findIndex((name) => name.toLowerCase() === tag.toLowerCase());
+  return TAG_COLORS[(index < 0 ? order.length : index) % TAG_COLORS.length];
+}
+
 /** The row in edit, or `null` if a new load of the list removed its party or guest. */
 export function liveEdit<T extends { partyId: string; row: string }>(
   parties: Party[],
