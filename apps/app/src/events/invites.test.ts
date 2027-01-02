@@ -81,7 +81,8 @@ describe("person rows", () => {
     guests: [{ ...person("z", ["university"]), phone: "07700 900123", plus_ones: [] }],
   };
   const all = [party, other];
-  const ids = (query: string) => filterRows(personRows(all), all, query).map((row) => row.id);
+  const ids = (query: string, tag: string | null = null) =>
+    filterRows(personRows(all), all, tag, query).map((row) => row.id);
 
   it("each_person_is_a_row_in_the_order_of_the_guest_list", () => {
     expect(ids("")).toEqual(["h", "p", "g", "z"]);
@@ -93,6 +94,12 @@ describe("person rows", () => {
     expect(p.detail).toBe("Guest of h");
     expect(z.detail).toBe("The Others");
     expect(h.tags).toEqual(["family", "uni"]);
+  });
+
+  it("a_selected_tag_and_a_name_both_limit_the_rows", () => {
+    expect(ids("", "uni")).toEqual(["h", "p"]);
+    expect(ids("p", "uni")).toEqual(["p"]);
+    expect(ids("z", "family")).toEqual([]);
   });
 
   it("a_full_tag_shows_the_people_that_the_tag_names", () => {

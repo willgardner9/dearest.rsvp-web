@@ -69,10 +69,16 @@ export function personRows(parties: Party[]): PersonRow[] {
 const digits = (text: string) => text.replace(/\D/g, "");
 
 /**
- * The rows that match the query. `#` looks at tags only. A full tag shows the people that
+ * The rows of the selected tag that match the query. `#` looks at tags only. A full tag shows the people that
  * the tag names, and a part of a tag shows the people that have such a tag.
  */
-export function filterRows(rows: PersonRow[], parties: Party[], query: string): PersonRow[] {
+export function filterRows(
+  rows: PersonRow[],
+  parties: Party[],
+  selected: string | null,
+  query: string,
+): PersonRow[] {
+  const tagged = selected === null ? null : new Set(tagIds(parties, selected));
   const text = query.trim().toLowerCase();
   const number = /^[\d\s+().-]+$/.test(text) ? digits(text) : "";
   const people = new Map(
@@ -89,9 +95,10 @@ export function filterRows(rows: PersonRow[], parties: Party[], query: string): 
           .flatMap((name) => tagIds(parties, name)),
   );
   return rows.filter((row) => {
+    if (tagged && !tagged.has(row.id)) return false;
     if (text === "") return true;
     if (named.size > 0) return named.has(row.id);
-    if (tag !== null) return row.tags.some((t) => t.includes(tag));
+    if (tag !== null) return row.tags.some((t) => t.toLowerCase().includes(tag));
     const person = people.get(row.id);
     return (
       [row.name, row.party.name, person?.email, ...row.tags].some((value) =>

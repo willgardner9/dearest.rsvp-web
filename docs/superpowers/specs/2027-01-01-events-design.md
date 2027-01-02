@@ -139,7 +139,8 @@ The invites are the "Guests" tab of the event drawer. The address of the event s
 - A tick only selects a person. The button at the bottom invites or removes the selected
   people of the list.
 - A tick on a host changes its plus ones also. A tick on a plus one changes only that one.
-- The search box also lists the tags. A selected tag shows only the people of the tag. A
+- The search box also lists the tags. The selected tag shows in the box, with an "x" to
+  remove it. It shows only the people of the tag, and a search by name can limit them. A
   party tag names all people of the party. A guest tag names that person and the plus ones
   of that person.
 - The date and the place of the event are in the header of the drawer, below the name.

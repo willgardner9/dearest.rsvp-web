@@ -45,3 +45,11 @@
   padding-block: 8px;
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
+
+/* Each row has the same columns, so the tags are below each other. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}

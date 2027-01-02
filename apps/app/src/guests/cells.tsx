@@ -54,7 +54,13 @@ const Lines = ({ lines, indent }: { lines: TreeLine[]; indent: Level }) =>
   ));
 
 /** The colour of a tag, the same in the input, the preview and the table. */
-export const TAG_COLOR = "teal";
+export const TAG_COLOR = "wine";
+
+/** The letters of a tag. The view changes the case only. The stored tag does not change. */
+export const TAG_FONT = {
+  fontFamily: "var(--mantine-font-family-monospace)",
+  textTransform: "lowercase",
+} as const;
 
 /**
  * A tags field on one line. More tags scroll to the side. The left space and the pills
@@ -82,6 +88,7 @@ export const ONE_LINE_TAGS = {
     background: `var(--mantine-color-${TAG_COLOR}-light)`,
     color: `var(--mantine-color-${TAG_COLOR}-light-color)`,
     fontWeight: 700,
+    ...TAG_FONT,
   },
 } as const;
 
@@ -154,8 +161,7 @@ export const TagBadges = ({ tags }: { tags: string[] }) => (
         size="sm"
         variant="light"
         color={TAG_COLOR}
-        tt="none"
-        style={{ flex: "none" }}
+        style={{ flex: "none", ...TAG_FONT }}
       >
         {tag}
       </Badge>
