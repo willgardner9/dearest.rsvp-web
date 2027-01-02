@@ -28,7 +28,7 @@ function GuestList({ tenantId }: { tenantId: string }) {
   const empty = parties !== undefined && parties.length === 0;
 
   return (
-    <Stack>
+    <Stack maw={960}>
       <Group justify="space-between">
         <Group align="baseline">
           <Title order={2}>Guest list</Title>
